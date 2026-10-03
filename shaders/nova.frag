@@ -551,12 +551,7 @@ vec3 debris(vec2 p,float t,int n,float spread){
 // Auto-generated ASCII banner bitmap: 137 rows x 84 cols, brightness bucket 0..7.
 // bannerBitmap(cx, cy) -> the brightness bucket of that cell (0 = blank).
 // Encoded as 7 "bucket>=k" bit-planes (32-bit words); bucket = #planes set.
-float bannerBitmap(float cx,float cy){
- int col=int(cx), row=int(cy);
- if(row<0||row>=137)return 0.;
- if(col<0||col>=84)return 0.;
- int bit=col%32, word=col/32;
- int P[7][411]=int[7][411](
+ int P[2877]=int[2877](
   7 0 0 511 0 0 383 0 0 255 0 0 7 0,
   0 7 0 0 7 0 0 12295 0 0 131067 0 0 120827,
   0 0 131071 0 0 3 0 0 3 0 0 127 0 0,
@@ -764,15 +759,17 @@ float bannerBitmap(float cx,float cy){
   0 0 0 0 0 0 0 0 0 0 0 0 0 0,
   0 0 0 0 0 0 0
 );
- float b=0.;
- b+=int(floor(float(P[0][row*3+word]%int(pow(2.0,float(bit)+1.0)))/pow(2.0,float(bit))))%2;
- b+=int(floor(float(P[1][row*3+word]%int(pow(2.0,float(bit)+1.0)))/pow(2.0,float(bit))))%2;
- b+=int(floor(float(P[2][row*3+word]%int(pow(2.0,float(bit)+1.0)))/pow(2.0,float(bit))))%2;
- b+=int(floor(float(P[3][row*3+word]%int(pow(2.0,float(bit)+1.0)))/pow(2.0,float(bit))))%2;
- b+=int(floor(float(P[4][row*3+word]%int(pow(2.0,float(bit)+1.0)))/pow(2.0,float(bit))))%2;
- b+=int(floor(float(P[5][row*3+word]%int(pow(2.0,float(bit)+1.0)))/pow(2.0,float(bit))))%2;
- b+=int(floor(float(P[6][row*3+word]%int(pow(2.0,float(bit)+1.0)))/pow(2.0,float(bit))))%2;
- return b;
+float bannerBitmap(float cx,float cy,int row,int word,int bit){
+ int b=0;
+ float s=pow(2.0,float(bit));
+ b+=int(floor(float(P[0*411+row*3+word]%int(2.0*pow(2.0,float(bit))))/s))%2;
+ b+=int(floor(float(P[1*411+row*3+word]%int(2.0*pow(2.0,float(bit))))/s))%2;
+ b+=int(floor(float(P[2*411+row*3+word]%int(2.0*pow(2.0,float(bit))))/s))%2;
+ b+=int(floor(float(P[3*411+row*3+word]%int(2.0*pow(2.0,float(bit))))/s))%2;
+ b+=int(floor(float(P[4*411+row*3+word]%int(2.0*pow(2.0,float(bit))))/s))%2;
+ b+=int(floor(float(P[5*411+row*3+word]%int(2.0*pow(2.0,float(bit))))/s))%2;
+ b+=int(floor(float(P[6*411+row*3+word]%int(2.0*pow(2.0,float(bit))))/s))%2;
+ return float(b);
 }
 // ---- ASCII-art banner with an "asc" (ascent) reveal effect ----
 // The banner is a 3D bitmap panel (the show's ASCII art) projected through the
@@ -814,9 +811,14 @@ vec3 banner(vec2 p,float t){
  // bitmap grid coords
  float cx=uv.x+panelW*0.5;       // [0,panelW]
  float cy=panelH*0.5-uv.y;       // [0,panelH]  (row 0 at top)
- float gx=(cx/panelW)*W;
- float gy=(cy/panelH)*H;
- float b=bannerBitmap(gx,gy);
+  float gx=(cx/panelW)*W;
+  float gy=(cy/panelH)*H;
+  int brow=int(gy), bword=int(gx)/32, bbit=int(gx)%32;
+  float b=bannerBitmap(gx,gy,brow,bword,bbit);
+  float smear=bannerBitmap(gx,gy-1.0,brow,bword,bbit)*0.4
+             +bannerBitmap(gx,gy+1.0,brow,bword,bbit)*0.4
+             +bannerBitmap(gx,gy-2.0,brow,bword,bbit)*0.2
+             +bannerBitmap(gx,gy+2.0,brow,bword,bbit)*0.2;
  // per-cell twinkle: deterministic random + music shimmer (less synthetic).
  float cellid=floor(gx)*7.13+floor(gy)*3.7;
  float twk=0.75+0.25*sin(t*3.0+cellid)*(0.4+0.6*uEnergy)
@@ -837,11 +839,9 @@ vec3 banner(vec2 p,float t){
  float cellGlow=0.25+0.9*inten;
  float a=cellGlow*twk*pulse*(0.55+0.45*reveal);
  // hot edge: white-hot line + vertical smear
- float lineGlow=hot*(0.6+0.9*inten);
- // vertical bloom smear (sample 3 cells above/below for a soft column glow)
- float smear=bannerBitmap(gx,gy-1.0)*0.4+bannerBitmap(gx,gy+1.0)*0.4
-            +bannerBitmap(gx,gy-2.0)*0.2+bannerBitmap(gx,gy+2.0)*0.2;
- col+=base*a;
+  float lineGlow=hot*(0.6+0.9*inten);
+  // (smear computed above with the 5-arg bannerBitmap)
+  col+=base*a;
  col+=vec3(1.0,0.9,0.6)*lineGlow;
  col+=base*smear*0.35*twk;
  // a soft cyan rim on revealed cells for extra eye-candy
