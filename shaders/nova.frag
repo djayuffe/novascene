@@ -159,23 +159,29 @@ int rowBits(int ch,int y){if(ch<0||ch>32)return 0;y=clamp(y,0,6);
  if(ch==31){int r[7]=int[7](4,4,4,4,4,0,4);return r[y];}
  if(ch==32){int r[7]=int[7](1,2,2,4,8,8,16);return r[y];}
  return 0;}
-float glyph(vec2 p,int ch){ivec2 g=ivec2(floor(p*vec2(5.,7.)));if(g.x<0||g.x>4||g.y<0||g.y>6)return 0.;int bits=rowBits(ch,6-g.y);return float((bits&(1<<(4-g.x)))!=0);}
-// Clean readable font char: maps a 5x7 glyph into a 1x1.4 cell (glyph width 5
-// -> cell width 1.4, so 1:1.4 advance), supersampled AA so glyphs are crisp at
-// any scale (fixes the smeared/scrolled look of the raw glyph()).
-// Maps a centered 1.4-wide x 1-tall cell (p.x in [-0.7,0.7], p.y in [-0.5,0.5],
-// both centered on 0 as the callers produce) to the unit square glyph()
-// expects. glyph() input is (0..1, 0=top..1=bottom), so the cell's y
-// (up-positive) flips to glyph y (0.5 - p.y) and the centered x maps
-// [-0.7,0.7] -> [0,1]. Supersampled 3x3 sub-pixel taps around center for AA.
+// Bulletproof bitmap sampler: given continuous glyph-local coords u in [0,5]
+// (col), v in [0,7] (row, 0=top), returns 1 if that 5x7 cell is set for ch.
+// Uses the rowBits bit directly (no ivec2, no fragile int-grid) so it is
+// robust across Apple/Metal GL drivers. row = 6 - floor(v) maps v=0 (top) to
+// row 6 of the bit array (the topmost row of the glyph).
+float glyphCell(float u,float v,int ch){
+ if(u<0.0||u>5.0||v<0.0||v>7.0)return 0.0;
+ int col=int(floor(u+0.5));      // 0..4 (centered per cell)
+ int row=int(floor(v+0.5));      // 0..6
+ if(col<0||col>4||row<0||row>6)return 0.0;
+ int bits=rowBits(ch,6-row);     // flip: row 0 (top of v) = top row of glyph
+ return float((bits&(1<<(4-col)))!=0);
+}
+// Robust, scale-free font char: maps a centered 1.4-wide x 1-tall cell
+// (p.x in [-0.7,0.7], p.y in [-0.5,0.5]) to glyph-local (u in [0,5], v in [0,7])
+// and returns whether the 5x7 cell under the pixel is on. One continuous
+// coverage sample - no supersample loops, no fragile ivec2 - so it renders
+// reliably on any GLSL 4.10 driver (including Apple/Metal). Edges are softened
+// by the cell-center test, which is already scale-free.
 float fontChar(vec2 p,int ch){
- vec2 g=vec2((p.x+0.7)/1.4,0.5-p.y);
- float acc=0.;
- for(int y=0;y<3;y++){for(int x=0;x<3;x++){
-  vec2 s=vec2(float(x)-1.0,float(y)-1.0)*(1.0/5.0)/3.0;
-  acc+=glyph(g+s,ch);
- }}
- return clamp(acc/9.0,0.0,1.0);
+ vec2 g=vec2((p.x+0.7)/1.4,0.5-p.y);   // glyph unit-square: g.x in [0,1] L->R, g.y in [0,1] top->bottom
+ vec2 uv=g*vec2(5.0,7.0);               // glyph-local: u in [0,5], v in [0,7]
+ return glyphCell(uv.x,uv.y,ch);
 }
 // Horizontal scroller: msg() chars at a fixed 1.4-unit advance, scrolling at a
 // music-driven speed; anti-aliased + glow. The current cell draws its own char
@@ -188,43 +194,46 @@ float textBand(vec2 p,float t){
   vec2 g=vec2(p.x*adv-float(cell)*adv-0.7,p.y);
    int chA=msg(cell%72);            // msg() is 72 chars (greetings scroller)
    int chB=msg((cell+1)%72);
-  float a=fontChar(g,chA);          // this cell's char, centered in [0,1.4)
+ float a=fontChar(g,chA);          // this cell's char, centered in [0,1.4)
   float b=fontChar(g-adv,chB);      // next cell's char, centered in [1.4,2.8)
- float m=max(a,b);
- float mask=step(abs(p.y),.5);    // glyph is 7 units tall -> +/-0.5
- return m*mask+(a+b)*.15;         // + soft glow
+  float m=max(a,b);
+  float mask=step(abs(p.y),.5);    // glyph is 7 units tall -> +/-0.5
+  return m*mask+(a+b)*.35;         // + soft glow (brighter)
 }
 // Vertical credits block: two scrolling columns with real names.
 // Demoscene title card: a centered "title" line + subtitle, each char placed
 // at its correct advance (an object, not a smear), anti-aliased + glow, with a
 // music-driven glow pulse.
+// The wordmark hero. sc = glyph height in screen units (a glyph cell is 1 unit
+// tall in fontChar's input, so we divide by sc to render it sc units tall).
+// The word is centered at x=0. 9 chars * 1.4*sc width + gaps fit the 16:9 band
+// at sc=.18 (each glyph ~.18 tall, ~.25 wide, clear gaps between letters).
 vec3 titleCard(vec2 p,float t,float yTitle,float ySub){
- float adv=1.6, sc=1.05;
- vec3 col=vec3(0);
- // Title: N O V A S C E N E  -> msg codes for N,O,V,A,S,C,E,N,E
- {
-  int title[9]=int[9](14,15,22,1,19,3,5,14,5);  // N O V A S C E N E
-  // Center the 9-char word at x=0: char i center at x0+i*adv, so
-  // x0 = -(9-1)/2*adv = -4*adv. (An off-center x0 pushed the word off-screen.)
-  float x0=-4.0*adv;
-  for(int i=0;i<9;i++){
-    vec2 g=(p-vec2(x0+float(i)*adv,yTitle))*sc;
-    col+=pal(t*.05+float(i)*.03)*fontChar(g,title[i]);
+  float sc=0.20;                      // glyph height in screen units
+  float adv=1.5*sc;                   // per-letter advance (1.4*sc + a small gap)
+  vec3 col=vec3(0);
+  // Title: N O V A S C E N E
+  {
+   int title[9]=int[9](14,15,22,1,19,3,5,14,5);  // N O V A S C E N E
+   float x0=-4.0*adv;               // center the 9-char word at x=0
+   for(int i=0;i<9;i++){
+    vec2 g=(p-vec2(x0+float(i)*adv,yTitle))/sc;
+    col+=pal(t*.05+float(i)*.03)*fontChar(g,title[i])*1.6;   // bright
+   }
   }
- }
- // Subtitle: "G L O R I O U S" smaller, dimmer, below.
- {
-  int sub[8]=int[8](7,12,15,18,9,15,21,19);     // G L O R I O U S
-  float subAdv=adv*.72;
-  float x1=-3.5*subAdv;   // center the 8-char subtitle at x=0
-  for(int i=0;i<8;i++){
-    vec2 g=(p-vec2(x1+float(i)*subAdv,ySub))*sc*.62;
-    col+=vec3(.6,.8,1.0)*fontChar(g,sub[i])*.55;
+  // Subtitle: "G L O R I O U S" smaller, dimmer, below.
+  {
+   int sub[8]=int[8](7,12,15,18,9,15,21,19);     // G L O R I O U S
+   float sSc=sc*.6, sAdv=1.5*sSc;
+   float x1=-3.5*sAdv;                 // center the 8-char subtitle at x=0
+   for(int i=0;i<8;i++){
+    vec2 g=(p-vec2(x1+float(i)*sAdv,ySub))/sSc;
+    col+=vec3(.6,.8,1.0)*fontChar(g,sub[i])*1.0;
+   }
   }
- }
- // Glow pulse behind the title.
- col+=pal(t*.04)*exp(-7.0*length(p-vec2(0.0,yTitle)))*(.15+.25*beatPulse());
- return col;
+  // Glow pulse behind the title.
+  col+=pal(t*.04)*exp(-6.0*length(p-vec2(0.0,yTitle)))*(.25+.35*beatPulse());
+  return col;
 }
 // UBER logo (demoscene intro object): big "UBER" letters that scale/slide in
 // with the intro progress (uLocal), chromatic-split glow, a beat pulse, and a
@@ -251,13 +260,13 @@ vec3 uberLogo(vec2 p,float t,float prog){
  // Beat pulse + a glow halo behind the wordmark.
  float halo=exp(-6.0*length(p-vec2(xOff,y)));
  col+=vec3(1.0,0.8,0.4)*halo*(0.25+0.6*beatPulse()+0.3*uKick);
- // Subtitle "PRESENTS" smaller + dimmer below (P=16 R=18 E=5 S=19 E=5 N=14 T=20 S=19).
- int S[8]=int[8](16,18,5,19,5,14,20,19);
- float sAdv=0.9, sY=y-0.42, sX0=-3.5*sAdv;
- for(int i=0;i<8;i++){
-  vec2 g=(p-vec2(sX0+float(i)*sAdv,sY));
-  col+=vec3(0.7,0.9,1.0)*fontChar(g,S[i])*0.5;
- }
+  // Subtitle "PRESENTS" smaller + dimmer below (P=16 R=18 E=5 S=19 E=5 N=14 T=20 S=19).
+  int S[8]=int[8](16,18,5,19,5,14,20,19);
+  float sSc=sc*.4, sAdv=1.5*sSc, sY=y-0.42, sX0=-3.5*sAdv;
+  for(int i=0;i<8;i++){
+   vec2 g=(p-vec2(sX0+float(i)*sAdv,sY))/sSc;
+   col+=vec3(0.7,0.9,1.0)*fontChar(g,S[i])*0.8;
+  }
  // Fade the whole logo in with the intro progress.
  return col*smoothstep(0.0,0.15,prog);
 }
@@ -1258,12 +1267,12 @@ vec3 datastream(vec2 p,float t){
   float col=step(abs(p.x-x),.02);
   c+=vec3(.2,1.,.5)*col*step(y,p.y)*exp(-10.*(p.y-y));
   c+=vec3(.2,1.,.5)*col*pulse(p.y-y,.0008)*.8;
-  // Falling glyph characters (matrix-style) in each column.
-  float row=floor(p.y*9.0);
-  int ch=int(mod(fi*13.0+row*7.0+t*6.0,14.0))+1;
-  vec2 gp=vec2((p.x-x)*8.0,fract(p.y*9.0)*7.0);
-  float g=glyph(gp,ch)*col*step(y,p.y+0.12);
-  c+=vec3(.4,1.,.6)*g*.5*exp(-12.0*(p.y-y));
+   // Falling glyph characters (matrix-style) in each column.
+   float row=floor(p.y*9.0);
+   int ch=int(mod(fi*13.0+row*7.0+t*6.0,14.0))+1;
+   vec2 gp=vec2((p.x-x)*5.0,fract(p.y*9.0)*7.0);   // glyph-local u in [0,5], v in [0,7]
+   float g=glyphCell(gp.x,gp.y,ch)*col*step(y,p.y+0.12);
+   c+=vec3(.4,1.,.6)*g*.5*exp(-12.0*(p.y-y));
  }
  float head=pulse(p.y-.35,.001)*step(abs(p.x+.2),.03);
  c+=vec3(.2,1.,.5)*head*.6;
