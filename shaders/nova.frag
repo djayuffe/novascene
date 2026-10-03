@@ -307,79 +307,110 @@ vec3 titleCard(vec2 p,float t,float yTitle,float ySub){
     float b=texture(uLogo,vec3(uv-vec2(ca,0.0),layer)).b;
     return vec3(r,g,b);
    }
-   // Map the opener progress (prog 0->1) to a card index + the local phase
-   // within that card's segment. Each card holds 1/uLogoCount of the opener.
-   // Returns the active layer in [0,count) and a 0->1 phase through the card.
-   void cardPhase(float prog,out float layer,out float phase){
-    float f=clamp(prog,0.0,0.9999)*uLogoCount;
-    layer=floor(f);
-    phase=f-layer;
-   }
-   // Distinct transition effect woven BETWEEN two adjacent cards, blended by
-   // `amt` (0=card A, 1=card B). Different card-pairs get different wipes so
-   // every handoff between cards looks different (the "correct cards" effects):
-   //  0 = vertical wipe      1 = radial iris   2 = horizontal shutter
-   //  3 = diagonal sweep     4 = pixelate/blur dissolve  5 = shockwave ring
-    float cardTransition(vec2 p,float phase,int aKind){
-    float amt=smoothstep(0.5,1.0,phase);          // A->B over the card's 2nd half
-    vec2 cc=vec2(0.0);
-    float m;
-    if(aKind==0){ m=step(p.y, mix(-1.0,1.0,amt)); }                       // vertical wipe
-    else if(aKind==1){ m=1.0-step(length(p-cc), mix(0.0,1.6,amt)); }      // radial iris
-    else if(aKind==2){ m=step(p.x, mix(1.0,-1.0,amt)); }                  // horizontal shutter
-    else if(aKind==3){ m=step(p.x+p.y, mix(-2.2,2.2,amt)); }              // diagonal sweep
-    else if(aKind==4){ m=smoothstep(.5,.5+amt*1.4, noise(p*14.0)); }      // noise dissolve
-    else { float r=mix(0.0,1.8,amt); m=1.0-step(abs(length(p)-r),0.06); } // shockwave ring
-    return m;   // 0 -> show card A, 1 -> show card B
-   }
+    // Map the opener progress (prog 0->1) to a card index + the local phase
+    // within that card's segment. Each card holds 1/uLogoCount of the opener.
+    // AUDIO-REACTIVE PACING: the cut rate breathes with the music - the raw
+    // progress is warped so the sequence runs a touch faster on high energy /
+    // kicks (a living, music-driven cut rate) while staying a monotonic ramp
+    // (it still spans the whole opener exactly once). Returns the active layer
+    // in [0,count) and a 0->1 phase through the card.
+    void cardPhase(float prog,out float layer,out float phase){
+     float drive=uEnergy*0.35+uKick*0.25;          // 0..~0.6 music drive
+     // Warped, still-monotonic progress: p' = p + drive*sin-like bulge. We use
+     // p*(1+drive*0.15) so the end still hits 1 (no card is skipped/duplicated).
+     float f=clamp(prog,0.0,0.9999)*uLogoCount*(1.0+drive*0.15);
+     f=clamp(f,0.0,uLogoCount-0.0001);             // never run past the last card
+     layer=floor(f);
+     phase=f-layer;
+    }
+    // Distinct transition effect woven BETWEEN two adjacent cards, returning a
+    // SOFT (feathered) blend mask in [0,1]: 0 = show card A, 1 = show card B.
+    // Different card-pairs get different wipes so every handoff looks different
+    // (the "correct cards" effects). A feather band (f) makes each wipe a
+    // cross-DISSOLVE along its edge rather than a hard snap:
+    //  0 = vertical wipe      1 = radial iris   2 = horizontal shutter
+    //  3 = diagonal sweep     4 = noise dissolve  5 = shockwave ring
+     float cardTransition(vec2 p,float phase,int aKind){
+     float amt=smoothstep(0.45,0.98,phase);        // A->B over the card's 2nd half
+     float f=0.12;                                 // feather width of the blend edge
+     vec2 cc=vec2(0.0);
+     float m;
+     if(aKind==0){ m=smoothstep(-f,f, p.y-mix(-1.0,1.0,amt)); }            // vertical wipe
+     else if(aKind==1){ m=1.0-smoothstep(-f,f, length(p-cc)-mix(0.0,1.6,amt)); } // radial iris
+     else if(aKind==2){ m=smoothstep(-f,f, mix(1.0,-1.0,amt)-p.x); }        // horizontal shutter
+     else if(aKind==3){ m=smoothstep(-f,f, mix(-2.2,2.2,amt)-(p.x+p.y)); }  // diagonal sweep
+     else if(aKind==4){ m=smoothstep(0.5-f,0.5+f, mix(1.0,0.0,amt)*0.5+0.5*noise(p*14.0)); } // noise
+     else { float r=mix(0.0,1.8,amt); m=1.0-smoothstep(-f,f, abs(length(p)-r)-0.05); } // shockwave ring
+     return clamp(m,0.0,1.0);   // 0 -> card A, 1 -> card B (feathered crossfade)
+    }
    // The UBER logo: the active card from the sequence, with its transition to
    // the next card woven in over the latter half of its segment. Scales/slides
    // in over the intro, letterboxed to the card's aspect (16:9 fills a 16:9
    // screen exactly; other aspects letterbox), beat-pulsed + music-reactive.
    // Returns the card's HDR color (0 when no image is loaded).
-   vec3 logoImage(vec2 p,float t,float prog){
-    if(uLogoValid<=0)return vec3(0.0);
-    float layer,phase;
-    cardPhase(prog,layer,phase);
-    float L=clamp(layer,0.0,uLogoCount-1.0);
-    // Fit the card (aspect uLogoAspect.x) INSIDE the screen, preserving aspect.
-    // (All cards are 16:9; on a 16:9 screen this fills the frame exactly.)
-    float resAspect=uResolution.x/uResolution.y;
-    float screenHalfW=resAspect*0.5;
-    float cardW=uLogoAspect.x, cardH=1.0;
-    if(cardW>2.0*screenHalfW){cardH=cardW/(2.0*screenHalfW);cardW=2.0*screenHalfW;}
-    // ---- Effects woven INTO the card ----
-    // 1. The card eases from 1.10x -> 1.0x as it settles into place (per-card
-    //    intro on the FIRST 40% of its segment, so each card "arrives").
-    float intro=mix(1.10,1.0,clamp(phase/0.4,0.0,1.0));
-    // 2. Ken-Burns camera drift: a slow, per-card pan + zoom so each card has
-    //    its own living camera move (phase + card-index seeded, so they differ).
-    float seed=L*1.7;
-    float drift=0.02*sin(t*.22+seed)+0.018*(phase-0.5);
-    float zoom=mix(1.03,1.0,phase)+0.015*beatPulse();
-    // 3. Beat/kick: the card breathes (scales up a hair) and splits its RGB.
-    float beatScale=1.0+0.025*beatPulse()+0.035*uKick;
-    float ca=0.005+0.03*uKick;                    // chromatic aberration amount
-    cardW*=intro*zoom*beatScale; cardH*=intro*zoom*beatScale;
-    // Slow drift of the whole card (screen units).
-    vec2 pp=p+vec2(-drift,0.015*sin(t*.17+seed));
-    // ---- The transition to the NEXT card (woven between the correct cards) ----
-    // Over the 2nd half of this card's segment, crossfade to card L+1 with a
-    // distinct effect chosen by the card index (aKind = L mod 6).
-    float trans=cardTransition(pp,phase,int(mod(L,6.0)));
-    vec2 q=vec2(pp.x/(cardW*0.5), pp.y/(cardH*0.5));   // card-local in [-1,1]
-    if(abs(q.x)>1.05||abs(q.y)>1.05)return vec3(0.0);
-    vec3 colA=logoSample(q,L,ca);
-    vec3 colB=logoSample(q,fract(L+1.0),ca);          // next card (wraps at end)
-    vec3 col=mix(colA,colB,trans);
-    // A soft bloom on the logo's own lit areas so the effects live ON the logo.
-    float lum=dot(col,vec3(0.299,0.587,0.114));
-    col+=vec3(1.0,0.85,0.5)*pow(lum,2.0)*(0.12+0.35*beatPulse()+0.28*uKick);
-    // Fade in over the intro (from black) + a gentle beat pulse so it lives.
-    float fadeIn=smoothstep(0.0,0.12,prog);           // from black at the very start
-    float pulse=0.92+0.09*beatPulse()+0.11*uKick;
-    return col*fadeIn*pulse;
-   }
+    vec3 logoImage(vec2 p,float t,float prog){
+     if(uLogoValid<=0)return vec3(0.0);
+     float layer,phase;
+     cardPhase(prog,layer,phase);
+     float L=clamp(layer,0.0,uLogoCount-1.0);
+     // Fit the card (aspect uLogoAspect.x) INSIDE the screen, preserving aspect.
+     // (All cards are 16:9; on a 16:9 screen this fills the frame exactly.)
+     float resAspect=uResolution.x/uResolution.y;
+     float screenHalfW=resAspect*0.5;
+     float cardW=uLogoAspect.x, cardH=1.0;
+     if(cardW>2.0*screenHalfW){cardH=cardW/(2.0*screenHalfW);cardW=2.0*screenHalfW;}
+     // ---- Effects woven INTO the card ----
+     // 1. The card eases from 1.10x -> 1.0x as it settles into place (per-card
+     //    intro on the FIRST 40% of its segment, so each card "arrives").
+     float intro=mix(1.10,1.0,clamp(phase/0.4,0.0,1.0));
+     // 2. Ken-Burns camera drift: a slow, per-card pan + zoom so each card has
+     //    its own living camera move (phase + card-index seeded, so they differ).
+     float seed=L*1.7;
+     float drift=0.02*sin(t*.22+seed)+0.018*(phase-0.5);
+     float zoom=mix(1.03,1.0,phase)+0.015*beatPulse();
+     // 3. Beat/kick: the card breathes (scales up a hair) and splits its RGB.
+     float beatScale=1.0+0.025*beatPulse()+0.035*uKick;
+     // 4. Arrival POP: a punchy scale + brightness flash the instant a new card
+     //    cuts in (phase near 0), like a real demo intro. Decays fast.
+     float arrive=exp(-phase*9.0);
+     float pop=1.0+0.06*arrive+0.05*uKick;
+     float ca=0.005+0.03*uKick+0.02*arrive;       // chromatic aberration amount
+     cardW*=intro*zoom*beatScale*pop; cardH*=intro*zoom*beatScale*pop;
+     // Slow drift of the whole card (screen units).
+     vec2 pp=p+vec2(-drift,0.015*sin(t*.17+seed));
+     // ---- The transition to the NEXT card (woven between the correct cards) ----
+     // Over the 2nd half of this card's segment, a feathered crossfade to card
+     // L+1 with a distinct effect chosen by the card index (aKind = L mod 6).
+     // BOTH cards are sampled and blended by the soft mask (true crossfade).
+     float trans=cardTransition(pp,phase,int(mod(L,6.0)));
+     vec2 q=vec2(pp.x/(cardW*0.5), pp.y/(cardH*0.5));   // card-local in [-1,1]
+     if(abs(q.x)>1.08||abs(q.y)>1.08)return vec3(0.0);
+     vec3 colA=logoSample(q,L,ca);
+     vec3 colB=logoSample(q,fract(L+1.0),ca);          // next card (wraps at end)
+     vec3 col=mix(colA,colB,trans);
+     // A soft bloom on the logo's own lit areas so the effects live ON the logo.
+     float lum=dot(col,vec3(0.299,0.587,0.114));
+     col+=vec3(1.0,0.85,0.5)*pow(lum,2.0)*(0.12+0.35*beatPulse()+0.28*uKick);
+     // Arrival flash: a brief brightness bump as the card pops in.
+     col*=(1.0+0.5*arrive);
+     // Fade in over the intro (from black) + a gentle beat pulse so it lives.
+     float fadeIn=smoothstep(0.0,0.12,prog);           // from black at the very start
+     float pulse=0.92+0.09*beatPulse()+0.11*uKick;
+     return col*fadeIn*pulse;
+    }
+    // Dominant color of the ACTIVE card (a small center sample), so the plasma
+    // background can be tinted to follow the logo's palette (true integration
+    // between the logo and the effect layers). Cheap: one center tap.
+    vec3 logoHue(float prog){
+     if(uLogoValid<=0)return vec3(0.5,0.5,0.5);
+     float layer,phase;
+     cardPhase(prog,layer,phase);
+     float L=clamp(layer,0.0,uLogoCount-1.0);
+     float trans=cardTransition(vec2(0.0),phase,int(mod(L,6.0)));
+     vec3 a=logoSample(vec2(0.0),L,0.0);
+     vec3 b=logoSample(vec2(0.0),fract(L+1.0),0.0);
+     return mix(a,b,trans);
+    }
  // Vertical scrolling greetings in two columns: the people the show greets.
 // Column 1 (left):  AGA  RUNAR  STIAN
 // Column 2 (right): HAVARD  THOMAS
@@ -808,15 +839,21 @@ vec3 banner(vec2 p,float t){
      vec3 col=pal(v*.095+t*.025+uKick*.09+fi*.045)*(.5+.5*fil)*(.5+.3*fi/4.);
      c+=col*(.50-.10*fi);                        // near layers brighter
     }
-    // Plasma background: dark while the logo is the hero, brightens for handoff.
-    // (logoPresence = how strongly the logo is showing right now.)
-    float logoPresence=smoothstep(0.0,0.30,uLocal)*(1.0-smoothstep(0.85,1.0,uLocal));
-    float plasmaLevel=mix(0.16,1.0,smoothstep(0.55,0.95,uLocal));
-    c*=(.72+.42*uMelody+.15*uEnergy)*plasmaLevel;
-    c+=pal(t*.03+.2)*pow(.5+.5*sin(length(p)*12.+t),9.)*.45*uSnare*plasmaLevel;
-    c+=pal2(t*.05)*pow(noise(p*3.0-t*.3),4.)*.2*uBass*plasmaLevel;
-    c+=debris(p,t,30,1.0)*(.55+.4*uKick)*plasmaLevel;   // destructive sparks on hits
-    c+=vec3(1.)*shock(p,t,.02)*(.5+.3*uKick)*plasmaLevel;
+     // Plasma background: dark while the logo is the hero, brightens for handoff.
+     // (logoPresence = how strongly the logo is showing right now.)
+     float logoPresence=smoothstep(0.0,0.30,uLocal)*(1.0-smoothstep(0.85,1.0,uLocal));
+     float plasmaLevel=mix(0.16,1.0,smoothstep(0.55,0.95,uLocal));
+     // INTEGRATION: tint the plasma toward the active logo card's dominant color
+     // so the background palette follows the logo (the effect layers and the
+     // hero are color-coordinated, not random). Fades out as the logo hands off.
+     vec3 logoTint=mix(vec3(0.5,0.5,0.5),logoHue(uLocal),uLogoValid>0?1.0:0.0);
+     vec3 plasmaTint=mix(vec3(1.0),normalize(logoTint+0.001),0.35*logoPresence);
+     c*=plasmaTint;
+     c*=(.72+.42*uMelody+.15*uEnergy)*plasmaLevel;
+     c+=pal(t*.03+.2)*pow(.5+.5*sin(length(p)*12.+t),9.)*.45*uSnare*plasmaLevel;
+     c+=pal2(t*.05)*pow(noise(p*3.0-t*.3),4.)*.2*uBass*plasmaLevel;
+     c+=debris(p,t,30,1.0)*(.55+.4*uKick)*plasmaLevel;   // destructive sparks on hits
+     c+=vec3(1.)*shock(p,t,.02)*(.5+.3*uKick)*plasmaLevel;
       // ---- UBER logo, the hero ----
       // The pre-rendered card image when loaded, else the shader-drawn wordmark.
       // It emerges from black (its own fade-in), stays visible through the
@@ -827,11 +864,13 @@ vec3 banner(vec2 p,float t){
       //  1. a shock ring that passes over the logo (additive white ring)
       //  2. a soft glow halo that breathes on the beat (bloom behind the logo)
       //  3. debris sparks clustered around the logo's edges
-      float ring=shock(p,t,.03)*(0.4+0.9*uKick);
-      vec2 lc=vec2(0.0);                       // logo center (screen units)
-      float halo=exp(-4.0*length(p-lc))*(0.25+0.55*beatPulse()+0.35*uKick);
-      vec3 logoGlow=vec3(1.0,0.85,0.5)*halo*logoHold*0.8;
-      vec3 logoDebris=debris(p*1.2-lc,t+7.0,14,0.7)*logoHold*0.7;
+       float ring=shock(p,t,.03)*(0.4+0.9*uKick);
+       vec2 lc=vec2(0.0);                       // logo center (screen units)
+       float halo=exp(-4.0*length(p-lc))*(0.25+0.55*beatPulse()+0.35*uKick);
+       // The glow + debris follow the active card's palette (integration).
+       vec3 glowCol=mix(vec3(1.0,0.85,0.5),logoHue(uLocal),uLogoValid>0?0.6:0.0);
+       vec3 logoGlow=glowCol*halo*logoHold*0.8;
+       vec3 logoDebris=debris(p*1.2-lc,t+7.0,14,0.7)*logoHold*0.7*glowCol;
       // Additive (screen-ish) composite so the logo lights up over the plasma
       // instead of a flat paste: result = bg + logo*(1-bg) + effects.
       vec3 bg=c;
