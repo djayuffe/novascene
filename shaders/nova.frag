@@ -240,14 +240,17 @@ int rowBits(int ch,int y){if(ch<0||ch>32)return 0;y=clamp(y,0,6);
 // Bulletproof bitmap sampler: given continuous glyph-local coords u in [0,5]
 // (col), v in [0,7] (row, 0=top), returns 1 if that 5x7 cell is set for ch.
 // Uses the rowBits bit directly (no ivec2, no fragile int-grid) so it is
-// robust across Apple/Metal GL drivers. row = 6 - floor(v) maps v=0 (top) to
-// row 6 of the bit array (the topmost row of the glyph).
+// robust across Apple/Metal GL drivers. rowBits(ch,y) stores the glyph
+// TOP-FIRST (y=0 is the top row, y=6 the bottom), and here row 0 == the top of
+// the glyph (v=0 is the top), so we index straight through: no flip. (The old
+// 6-row flip assumed rowBits was bottom-first and rendered every glyph
+// upside-down.)
 float glyphCell(float u,float v,int ch){
  if(u<0.0||u>5.0||v<0.0||v>7.0)return 0.0;
  int col=int(floor(u+0.5));      // 0..4 (centered per cell)
- int row=int(floor(v+0.5));      // 0..6
+ int row=int(floor(v+0.5));      // 0..6, 0 = top of the glyph
  if(col<0||col>4||row<0||row>6)return 0.0;
- int bits=rowBits(ch,6-row);     // flip: row 0 (top of v) = top row of glyph
+ int bits=rowBits(ch,row);
  return float((bits&(1<<(4-col)))!=0);
 }
 // Robust, scale-free font char: maps a centered 1.4-wide x 1-tall cell
@@ -451,12 +454,13 @@ vec3 titleCard(vec2 p,float t,float yTitle,float ySub){
      // Over the 2nd half of this card's segment, a feathered crossfade to card
      // L+1 with a distinct effect chosen by the card index (aKind = L mod 6).
      // BOTH cards are sampled and blended by the soft mask (true crossfade).
-     float trans=cardTransition(pp,phase,int(mod(L,6.0)));
-     vec2 q=vec2(pp.x/(cardW*0.5), pp.y/(cardH*0.5));   // card-local in [-1,1]
-     if(abs(q.x)>1.08||abs(q.y)>1.08)return vec3(0.0);
-     vec3 colA=logoSample(q,L,ca);
-     vec3 colB=logoSample(q,fract(L+1.0),ca);          // next card (wraps at end)
-     vec3 col=mix(colA,colB,trans);
+      float trans=cardTransition(pp,phase,int(mod(L,6.0)));
+      vec2 q=vec2(pp.x/(cardW*0.5), pp.y/(cardH*0.5));   // card-local in [-1,1]
+      if(abs(q.x)>1.08||abs(q.y)>1.08)return vec3(0.0);
+      vec3 colA=logoSample(q,L,ca);
+      float nextL=mod(L+1.0,uLogoCount);                // next card, explicit wrap (L+1 mod count)
+      vec3 colB=logoSample(q,nextL,ca);
+      vec3 col=mix(colA,colB,trans);
      // A soft bloom on the logo's own lit areas so the effects live ON the logo.
      float lum=dot(col,vec3(0.299,0.587,0.114));
      col+=vec3(1.0,0.85,0.5)*pow(lum,2.0)*(0.12+0.35*beatPulse()+0.28*uKick);
@@ -475,10 +479,10 @@ vec3 titleCard(vec2 p,float t,float yTitle,float ySub){
      float layer,phase;
      cardPhase(prog,layer,phase);
      float L=clamp(layer,0.0,uLogoCount-1.0);
-     float trans=cardTransition(vec2(0.0),phase,int(mod(L,6.0)));
-     vec3 a=logoSample(vec2(0.0),L,0.0);
-     vec3 b=logoSample(vec2(0.0),fract(L+1.0),0.0);
-     return mix(a,b,trans);
+      float trans=cardTransition(vec2(0.0),phase,int(mod(L,6.0)));
+      vec3 a=logoSample(vec2(0.0),L,0.0);
+      vec3 b=logoSample(vec2(0.0),mod(L+1.0,uLogoCount),0.0);   // explicit wrap
+      return mix(a,b,trans);
     }
  // Vertical scrolling greetings in two columns: the people the show greets.
 // Column 1 (left):  AGA  RUNAR  STIAN
@@ -654,7 +658,20 @@ vec3 debris(vec2 p,float t,int n,float spread){
    float z=dot(rel,fw);                 // depth along the view axis
    return vec3(dot(relr,rt),dot(relr,up),z);
   }
- // Camera-motion parallax: offset a screen-space point by the camera's own
+  // Inline projection given an ALREADY-computed camera (avoids recomputing
+  // camPos/camTgt/camRoll - each of which does several FBM noise calls - per
+  // call). Used by scenes that project many points in a loop (vectorStorm).
+  vec3 projCam(vec3 world,vec3 ro,vec3 ta,float roll){
+    vec3 fw=normalize(ta-ro);
+    vec3 ref=abs(fw.y)<0.99?vec3(0,1,0):vec3(1,0,0);
+    vec3 rt=normalize(cross(fw,ref));
+    vec3 up=cross(rt,fw);
+    vec3 rel=world-ro;
+    float cr=cos(roll),sr=sin(roll);
+    vec3 relr=vec3(rel.x*cr-rel.y*sr,rel.x*sr+rel.y*cr,rel.z);
+    return vec3(dot(relr,rt),dot(relr,up),dot(rel,fw));
+  }
+  // Camera-motion parallax: offset a screen-space point by the camera's own
  // position scaled by (1/depth) so near layers sway more as the camera moves.
  vec2 camParallax(vec2 p,float depth){
   vec3 ro=camPos(uTime);
@@ -680,8 +697,8 @@ vec3 debris(vec2 p,float t,int n,float spread){
  }
  // Arty: a spiral vortex of glowing filaments spiraling into a center, twisting
  // with the bass and flaring on the kick. A global overlay.
- vec3 vortex(vec2 p,float t){
-  float r=length(p),a=atan(p.y,p.x);
+  vec3 vortex(vec2 p,float t){
+   float r=length(p),a=r<1e-4?0.0:atan(p.y,p.x);   // guard atan(0,0) at center
   float swirl=2.2-2.0*exp(-r*1.6)+uBass*.8;        // tighter at the core
   vec3 c=vec3(0);
   for(int i=0;i<5;i++){
@@ -1274,21 +1291,35 @@ vec3 fractal(vec2 p,float t){
   }
   c+=vec3(1.)*shock(p,t,.025)*.35;
   return c;}
- vec3 vectorStorm(vec2 p,float t){
-  // 3D vector storm: layered-depth vector lines sampled through the SHARED
-  // camera; every layer shares the gravity warp + kick so the storm coherently
-  // bends toward the sun and bursts on the beat.
-  vec3 c=vec3(0);
-  float fl=1.5;
-  for(int i=0;i<18;i++){
-   if(float(i)>18.*uQuality+.5)break;
-   float fi=float(i),h=hash1(fi*2.1);
-   float depth=.6+.6*h;
+  vec3 vectorStorm(vec2 p,float t){
+   // 3D vector storm: layered-depth vector lines sampled through the SHARED
+   // camera; every layer shares the gravity warp + kick so the storm coherently
+   // bends toward the sun and bursts on the beat. The camera (ro/ta/roll) and
+   // the per-pixel ray (rd) are invariant across the 18 line layers, so they are
+   // computed ONCE here instead of 18x per pixel (each camPos does several FBM
+   // noise calls).
+   vec3 c=vec3(0);
+   float fl=1.5;
+   vec3 ro=camPos(t),ta=camTgt(t);
+   float roll=camRoll(t);
    vec3 rd=camDir(p,fl);
-   vec2 pp=vec2(proj(camPos(t)+rd*(2.0/depth)).xy);
-   pp+=gravityWarp(pp,.2+uBass*.3);
-   pp+=kickDeform(pp,t)*.5;
-   float a=fi*.349+t*(.24+.015*fi);
+   vec2 sunS=vec2();
+   {
+    vec3 s=proj(vec3(2.4,1.4,-2.8));   // sun screen pos, once
+    sunS=vec2(s.x,s.y)/max(s.z,.4);
+   }
+   for(int i=0;i<18;i++){
+    if(float(i)>18.*uQuality+.5)break;
+    float fi=float(i),h=hash1(fi*2.1);
+    float depth=.6+.6*h;
+    vec2 pp=vec2(projCam(ro+rd*(2.0/depth),ro,ta,roll).xy);
+    // gravityWarp (inlined: sunS already computed) + kick shock.
+    vec2 toSun=sunS-pp;
+    float gd=length(toSun);
+    pp+=toSun*(.2+uBass*.3)*.5/(0.6+gd*gd);
+    float klen=length(pp);
+    pp+=(pp/max(klen,.02))*shock(pp,t,.02)*.35*.5;
+    float a=fi*.349+t*(.24+.015*fi);
    vec2 n=vec2(cos(a),sin(a));
    float d=abs(dot(pp,n)-(.18*sin(t*.31+fi)+.35*sin(fi*2.1)));
    float dash=.5+.5*sin(dot(pp,vec2(-n.y,n.x))*34.+t*3.+fi);
@@ -1453,8 +1484,9 @@ vec3 warp(vec2 p,float t){
  c+=vec3(1.)*uMelody*.06;
  return c;}
 vec3 prism(vec2 p,float t){
- float a=atan(p.y,p.x);
- float seg=3.0;
+  // Guard atan(0,0) at the exact screen-center pixel (undefined in GLSL).
+  float a=length(p)<1e-4?0.0:atan(p.y,p.x);
+  float seg=3.0;
  float aa=mod(a+t*.25,PI/seg)-PI/(2.*seg);
  vec2 d=vec2(cos(aa),sin(aa));
  float dist=dot(p,d);
@@ -1503,22 +1535,30 @@ vec3 orbits(vec2 p,float t){
  c+=vec3(1.,.6,.3)*exp(-22.*r)*(.3+.9*uKick);
  return c;}
 vec3 datastream(vec2 p,float t){
- vec3 c=vec3(0);
- for(int i=0;i<26;i++){
-  float fi=float(i);
-  float x=fract(fi*7.13)*1.8-.9;
-  float spd=.4+hash1(fi)*1.2;
-  float y=fract(t*spd+fi*.37);
-  float col=step(abs(p.x-x),.02);
-  c+=vec3(.2,1.,.5)*col*step(y,p.y)*exp(-10.*(p.y-y));
-  c+=vec3(.2,1.,.5)*col*pulse(p.y-y,.0008)*.8;
-   // Falling glyph characters (matrix-style) in each column.
-   float row=floor(p.y*9.0);
-   int ch=int(mod(fi*13.0+row*7.0+t*6.0,14.0))+1;
-   vec2 gp=vec2((p.x-x)*5.0,fract(p.y*9.0)*7.0);   // glyph-local u in [0,5], v in [0,7]
-   float g=glyphCell(gp.x,gp.y,ch)*col*step(y,p.y+0.12);
-   c+=vec3(.4,1.,.6)*g*.5*exp(-12.0*(p.y-y));
- }
+  vec3 c=vec3(0);
+  for(int i=0;i<26;i++){
+   float fi=float(i);
+   float x=fract(fi*7.13)*1.8-.9;
+   float spd=.4+hash1(fi)*1.2;
+   float y=fract(t*spd+fi*.37);
+   // Widen the column so a full 5x7 glyph is visible (the old .02-wide test
+   // only ever showed the leftmost 1-px slice of each "character"). The glyph
+   // cell is 1.4 wide in fontChar units, so a 5-col glyph is ~1.2 screen-units;
+   // at 2.5 cols/unit a 0.16-wide column shows it fully while staying distinct
+   // from the neighbouring columns (26 cols over a 1.8 span).
+   float colw=.16;
+   float col=step(abs(p.x-x),colw);
+   c+=vec3(.2,1.,.5)*col*step(y,p.y)*exp(-10.*(p.y-y));
+   c+=vec3(.2,1.,.5)*col*pulse(p.y-y,.0008)*.8;
+    // Falling glyph characters (matrix-style) in each column: map the column
+    // width across the full 5-unit glyph width (u in [0,5]) and each 1/9
+    // screen-row across the 7-unit glyph height (v in [0,7]).
+    float row=floor(p.y*9.0);
+    int ch=int(mod(fi*13.0+row*7.0+t*6.0,14.0))+1;
+    vec2 gp=vec2((p.x-x)/colw*2.5+2.5, fract(p.y*9.0)*7.0);
+    float g=glyphCell(gp.x,gp.y,ch)*col*step(y,p.y+0.12);
+    c+=vec3(.4,1.,.6)*g*.7*exp(-12.0*(p.y-y));
+  }
  float head=pulse(p.y-.35,.001)*step(abs(p.x+.2),.03);
  c+=vec3(.2,1.,.5)*head*.6;
  c+=vec3(1.)*uHigh*.04;

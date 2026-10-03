@@ -26,8 +26,12 @@ private:
   static constexpr int kBandBits=8;
   std::atomic<uint32_t>bands_{};  // bits [7:0] low, [15:8] mid, [23:16] high, [31:24] level (0..1 * 255)
   std::atomic<int>impRow_{-1};    // row of the most recent impulse burst
-  float loF_{},midF_{},hiF_{},lvlF_{};
-  float lowPrev_{},midPrev_{},highPrev_{};
-  int lastRow_{-1};
+  // Onset baselines: written on the SDL audio thread (render), read on the
+  // render thread (impulse). Plain floats here were a data race (UB); make
+  // them atomic (relaxed access - they are per-frame advisory values).
+  std::atomic<float>lowPrev_{},midPrev_{},highPrev_{};
+  // Seek requests are routed to the audio thread (openmpt is single-threaded);
+  // -1 = no pending request.
+  std::atomic<double>seekReq_{-1.0};
 };
 }

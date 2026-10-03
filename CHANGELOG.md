@@ -1,3 +1,53 @@
+# v2.7.0 — NovaScene (deep audit: upright text, thread-safe audio, per-run seed, perf)
+
+Deep audit pass over all 24 scenes, the post pipeline, the C++ runtime, and the
+docs. Fixed the highest-impact real bugs and removed a data race + a
+thread-safety violation.
+
+## Text now renders upright (was upside-down)
+`glyphCell` flipped the bitmap row (`rowBits(ch,6-row)`) on the assumption that
+`rowBits` is stored bottom-first. It is stored **top-first** (verified: 'L' =
+16×6,31; 'A' = 14,17,17,31,17,17,17), and `fontChar` already maps screen-top to
+row 0 — so the flip rendered **every** piece of text (title card, UBER logo,
+credits, banner, scroller, datastream glyphs) vertically mirrored. Removed the
+flip (`rowBits(ch,row)`) in both `nova.frag` and `text.frag`.
+
+## Thread-safe audio (no more UB on the onset baselines)
+- `lowPrev_/midPrev_/highPrev_` are now `std::atomic<float>`: the SDL audio
+  thread writes them in `render()` and the render thread reads them in
+  `impulse()`. Plain floats here were a data race (undefined behavior) that
+  silently corrupted kick/snare/hat onset detection.
+- `seek()` no longer calls `openmpt_module_set_position_seconds` on the main
+  thread. libopenmpt objects are single-threaded and the audio thread is the
+  only one allowed to touch the module (`SDL_LockAudioDevice` would only stop
+  *new* callbacks, not serialize against one already in flight). The seek is
+  now published as an atomic request that the **audio thread** applies at the
+  top of `render()`.
+
+## Per-run variation seed actually varies
+`seed_` used `std::rand()` which was never seeded, so every launch was identical
+despite the "per-run variation" design. Now seeded from `std::random_device` +
+a wall-clock tick.
+
+## Scene fixes + performance
+- `prism` / `vortex`: guarded the `atan(0,0)` at the exact screen-center pixel
+  (undefined in GLSL) so the center pixel can't produce a 1-px artifact.
+- UBER logo next-card transition: the wrap now uses an explicit
+  `mod(L+1.0,uLogoCount)` instead of `fract(L+1.0)`, which only worked because
+  `uLogoCount` is integral (fragile otherwise).
+- `datastream`: the falling "glyphs" widened from a 0.02-unit column (which only
+  ever showed the leftmost 1-px slice) to a full 5×7 character, mapped across
+  the glyph width.
+- `vectorStorm`: hoisted the camera (`camPos`/`camTgt`/`camRoll` + the sun
+  projection) out of the 18-line per-pixel loop — each `camPos` runs several FBM
+  noise calls, so this removed ~18× redundant per-pixel work (the single most
+  expensive scene). Added a `projCam` helper that takes a precomputed camera.
+
+## Docs
+- `docs/SCENE_STORYBOARD.md` was stale (still listed the dropped "Boot" scene
+  and omitted Quantum). Rewritten to the actual 24-scene, Plasma-1-order +
+  Quantum final chapter timeline with cumulative order offsets.
+
 # v2.6.0 — NovaScene (UBER 20-card logo-sequence opener, per-scene color, glimmer, HDR roll-off, per-run variation)
 
 ## UBER 20-card logo-sequence opener

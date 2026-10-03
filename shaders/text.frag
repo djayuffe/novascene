@@ -51,13 +51,14 @@ int rowBits(int ch,int y){if(ch<0||ch>32)return 0;y=clamp(y,0,6);
   if(ch==32){int r[7]=int[7](1,2,2,4,8,8,16);return r[y];}
   return 0;}
 // Robust scale-free bitmap sampler (same as nova.frag). u in [0,5] col,
-// v in [0,7] row (0=top). col=floor(u+.5), row=floor(v+.5).
+// v in [0,7] row (0=top). col=floor(u+.5), row=floor(v+.5). rowBits is stored
+// top-first and row 0 is the top, so index straight through (no flip).
 float glyphCell(float u,float v,int ch){
  if(u<0.0||u>5.0||v<0.0||v>7.0)return 0.0;
  int col=int(floor(u+0.5));
  int row=int(floor(v+0.5));
  if(col<0||col>4||row<0||row>6)return 0.0;
- int bits=rowBits(ch,6-row);
+ int bits=rowBits(ch,row);
  return float((bits&(1<<(4-col)))!=0);
 }
 // fontChar: centered 1.4x1 cell -> glyph-local (u in [0,5], v in [0,7]).

@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
+#include <random>
+#include <chrono>
 // stb_image (public domain, single header) - the one and only place the
 // implementation is compiled in. Used to decode the pre-rendered UBER logo
 // card JPGs/PNGs into RGB textures.
@@ -225,7 +227,15 @@ void Renderer::makeFbo(){
     #undef U
     // Per-run variation seed: a fresh random value every time the app starts,
     // so each play of the show varies (palettes, noise, glimmer all differ).
-    seed_=float(std::rand()%1000)/1000.0f;
+    // std::rand() is never seeded by default, so seed it from a
+    // non-deterministic source first (otherwise every launch is identical).
+    // Two independent non-deterministic sources so the seed genuinely varies
+    // per launch (a wall-clock tick alone can collide between fast restarts).
+    std::random_device rd;
+    const uint32_t a=rd();
+    const uint32_t b=uint32_t(std::chrono::steady_clock::now().time_since_epoch().count());
+    std::mt19937 rng(a^uint32_t(b<<1));
+    seed_=float(rng()%1000)/1000.0f;
     u_logo=loc(sceneProg_,"uLogo");
     u_logoValid=loc(sceneProg_,"uLogoValid");
     u_logoAspect=loc(sceneProg_,"uLogoAspect");
