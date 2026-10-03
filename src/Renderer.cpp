@@ -1,5 +1,17 @@
 #include "Renderer.hpp"
+#include <iostream>
 namespace ss {
+const char* Renderer::glErrorName(GLenum e){
+  switch(e){
+   case GL_NO_ERROR: return "none";
+   case GL_INVALID_ENUM: return "INVALID_ENUM";
+   case GL_INVALID_VALUE: return "INVALID_VALUE";
+   case GL_INVALID_OPERATION: return "INVALID_OPERATION";
+   case GL_OUT_OF_MEMORY: return "OUT_OF_MEMORY";
+   case GL_INVALID_FRAMEBUFFER_OPERATION: return "INVALID_FRAMEBUFFER_OPERATION";
+   default: return "?";
+  }
+}
 Renderer::~Renderer(){ shutdown(); }
 void Renderer::shutdown(){
   if(sceneProg_){glDeleteProgram(sceneProg_);sceneProg_=0;}
@@ -107,6 +119,20 @@ void Renderer::draw(const MusicalControls&c,const SceneState&s){
   glUniform1f(u_.stereo,c.stereo);glUniform1f(u_.low,c.low);glUniform1f(u_.mid,c.mid);glUniform1f(u_.high,c.high);
   glBindVertexArray(vao_);   // empty VAO: triangle comes from gl_VertexID
   glDrawArrays(GL_TRIANGLES,0,3);
+  // One-time render diagnostic: catch any GL error from pass 1 and report the
+  // FBO status, so a black screen can be pinpointed (context vs. scene vs. post).
+  if(!diagDone_){diagDone_=true;
+   const GLenum e=glGetError();
+   const GLenum fbo=glCheckFramebufferStatus(GL_FRAMEBUFFER);
+   // Read back the center pixel of the scene FBO (still bound) to see whether
+   // pass 1 actually produced non-black content. This pins down scene-vs-post.
+   unsigned char px[4]={0,0,0,0};
+   glReadPixels(w_/2,h_/2,1,1,GL_RGBA,GL_UNSIGNED_BYTE,px);
+   std::cerr<<"[diag] pass1 glError="<<glErrorName(e)
+            <<" fboStatus="<<fbo
+            <<" sceneCenterPixel=("<<(int)px[0]<<","<<(int)px[1]<<","<<(int)px[2]
+            <<") sceneTex="<<sceneTex_<<" size="<<w_<<"x"<<h_<<"\n";
+  }
   // Pass 2: post -> screen
   glBindFramebuffer(GL_FRAMEBUFFER,0);
   glViewport(0,0,w_,h_);
@@ -118,6 +144,10 @@ void Renderer::draw(const MusicalControls&c,const SceneState&s){
   glUniform1f(p_.time,float(c.seconds));
   glUniform1f(p_.kick,c.kick);glUniform1f(p_.snare,c.snare);
   glUniform1f(p_.energy,c.energy);glUniform1f(p_.beat,c.beat);glUniform1f(p_.quality,q);
-  glDrawArrays(GL_TRIANGLES,0,3);
-}
-}
+   glDrawArrays(GL_TRIANGLES,0,3);
+   if(!diagDone_){diagDone_=true;
+    const GLenum e2=glGetError();
+    std::cerr<<"[diag] pass2(post) glError="<<glErrorName(e2)<<"\n";
+   }
+  }
+ }

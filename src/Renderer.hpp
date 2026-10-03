@@ -27,6 +27,8 @@ private:
   GLuint sceneProg_{}; GLuint postProg_{}; GLuint vao_{}; GLuint vbo_{};
   GLuint sceneFbo_{}; GLuint sceneTex_{}; GLuint sceneRbo_{};
   int w_{1280}, h_{720};
+  bool diagDone_{false};
+  static const char* glErrorName(GLenum e);
   static GLuint compile(GLenum, const std::string&);
   static GLuint link(GLuint, GLuint, const char*);
   GLint loc(GLuint prog, const char* n) const;
