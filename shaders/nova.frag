@@ -110,15 +110,23 @@ float calcAO(vec3 p,vec3 n){
  return clamp(1.0-2.0*occ,0.0,1.0);
 }
 
-// 5x7 bitmap font: A-Z space . / - ( ) !
-int msg(int i){i=i%74;if(i<0)i+=74;
- if(i==0||i==11||i==18||i==25||i==33||i==46||i==61)return 0;
- if(i==1)return 19;if(i==2)return 8;if(i==3)return 15;if(i==4)return 3;if(i==5)return 11;if(i==6)return 19;if(i==7)return 3;if(i==8)return 5;if(i==9)return 14;if(i==10)return 5;
- if(i==12)return 15;if(i==13)return 16;if(i==14)return 5;if(i==15)return 14;if(i==16)return 7;if(i==17)return 12;if(i==19)return 20;if(i==20)return 18;if(i==21)return 1;if(i==22)return 3;if(i==23)return 11;if(i==24)return 5;if(i==26)return 19;if(i==27)return 25;if(i==28)return 14;if(i==29)return 3;if(i==30)return 8;if(i==31)return 5;if(i==32)return 4;
- if(i==34)return 5;if(i==35)return 6;if(i==36)return 6;if(i==37)return 5;if(i==38)return 3;if(i==39)return 20;if(i==40)return 19;if(i==41)return 0;if(i==42)return 2;if(i==43)return 25;if(i==44)return 0;if(i==45)return 21;if(i==47)return 12;if(i==48)return 6;if(i==49)return 0;if(i==50)return 2;if(i==51)return 5;if(i==52)return 18;if(i==53)return 20;if(i==54)return 9;if(i==55)return 12;if(i==56)return 19;if(i==57)return 19;if(i==58)return 15;if(i==59)return 14;if(i==60)return 0;
- if(i==62)return 18;if(i==63)return 5;if(i==64)return 1;if(i==65)return 12;if(i==66)return 20;if(i==67)return 9;if(i==68)return 13;if(i==69)return 5;if(i==70)return 0;if(i==71)return 7;if(i==72)return 12;
+// 5x7 bitmap font, legible A-Z + punctuation. Code map: A=1 B=2 C=3 D=4 E=5
+// F=6 G=7 H=8 I=9 J=10 K=11 L=12 M=13 N=14 O=15 P=16 Q=17 R=18 S=19 T=20
+// U=21 V=22 W=23 X=24 Y=25 Z=26 . =27 ' '=28 ',' =29 '-' =30 '!' =31 '/' =32.
+// Greetings scroller: "GREETS TO AGA RUNAR STIAN HAVARD THOMAS - NOVASCENE
+// SHOCK SCENE GLORIOUS". Håvard renders as HAVARD (no ring glyph in the font).
+int msg(int i){i=i%72;if(i<0)i+=72;
+ if(i==0)return 7; if(i==1)return 18; if(i==2)return 5; if(i==3)return 5; if(i==4)return 20; if(i==5)return 19; if(i==6)return 28; if(i==7)return 20;
+ if(i==8)return 15; if(i==9)return 28; if(i==10)return 1; if(i==11)return 7; if(i==12)return 1; if(i==13)return 28; if(i==14)return 18; if(i==15)return 21;
+ if(i==16)return 14; if(i==17)return 1; if(i==18)return 18; if(i==19)return 28; if(i==20)return 19; if(i==21)return 20; if(i==22)return 9; if(i==23)return 1;
+ if(i==24)return 14; if(i==25)return 28; if(i==26)return 8; if(i==27)return 1; if(i==28)return 22; if(i==29)return 1; if(i==30)return 18; if(i==31)return 4;
+ if(i==32)return 28; if(i==33)return 20; if(i==34)return 8; if(i==35)return 15; if(i==36)return 13; if(i==37)return 1; if(i==38)return 19; if(i==39)return 28;
+ if(i==40)return 30; if(i==41)return 28; if(i==42)return 14; if(i==43)return 15; if(i==44)return 22; if(i==45)return 1; if(i==46)return 19; if(i==47)return 3;
+ if(i==48)return 5; if(i==49)return 14; if(i==50)return 5; if(i==51)return 28; if(i==52)return 19; if(i==53)return 8; if(i==54)return 15; if(i==55)return 3;
+ if(i==56)return 11; if(i==57)return 28; if(i==58)return 19; if(i==59)return 3; if(i==60)return 5; if(i==61)return 14; if(i==62)return 5; if(i==63)return 28;
+ if(i==64)return 7; if(i==65)return 12; if(i==66)return 15; if(i==67)return 18; if(i==68)return 9; if(i==69)return 15; if(i==70)return 21; if(i==71)return 19;
  return 0;}
-int rowBits(int ch,int y){if(ch==0)return 0;y=clamp(y,0,6);
+int rowBits(int ch,int y){if(ch<0||ch>32)return 0;y=clamp(y,0,6);
  if(ch==1){int r[7]=int[7](14,17,17,31,17,17,17);return r[y];}
  if(ch==2){int r[7]=int[7](30,17,17,30,17,17,30);return r[y];}
  if(ch==3){int r[7]=int[7](14,17,16,16,16,17,14);return r[y];}
@@ -128,7 +136,7 @@ int rowBits(int ch,int y){if(ch==0)return 0;y=clamp(y,0,6);
  if(ch==7){int r[7]=int[7](14,17,16,23,17,17,15);return r[y];}
  if(ch==8){int r[7]=int[7](17,17,17,31,17,17,17);return r[y];}
  if(ch==9){int r[7]=int[7](14,4,4,4,4,4,14);return r[y];}
- if(ch==10){int r[7]=int[7](7,2,2,2,18,18,12);return r[y];}
+ if(ch==10){int r[7]=int[7](7,2,2,2,2,18,12);return r[y];}
  if(ch==11){int r[7]=int[7](17,18,20,24,20,18,17);return r[y];}
  if(ch==12){int r[7]=int[7](16,16,16,16,16,16,31);return r[y];}
  if(ch==13){int r[7]=int[7](17,27,21,21,17,17,17);return r[y];}
@@ -137,20 +145,20 @@ int rowBits(int ch,int y){if(ch==0)return 0;y=clamp(y,0,6);
  if(ch==16){int r[7]=int[7](30,17,17,30,16,16,16);return r[y];}
  if(ch==17){int r[7]=int[7](14,17,17,17,21,18,13);return r[y];}
  if(ch==18){int r[7]=int[7](30,17,17,30,20,18,17);return r[y];}
- if(ch==19){int r[7]=int[7](15,16,16,14,1,1,30);return r[y];}
+ if(ch==19){int r[7]=int[7](15,17,16,14,1,17,30);return r[y];}
  if(ch==20){int r[7]=int[7](31,4,4,4,4,4,4);return r[y];}
  if(ch==21){int r[7]=int[7](17,17,17,17,17,17,14);return r[y];}
  if(ch==22){int r[7]=int[7](17,17,17,17,17,10,4);return r[y];}
- if(ch==23){int r[7]=int[7](17,17,17,21,21,21,10);return r[y];}
+ if(ch==23){int r[7]=int[7](17,17,17,21,21,27,17);return r[y];}
  if(ch==24){int r[7]=int[7](17,17,10,4,10,17,17);return r[y];}
  if(ch==25){int r[7]=int[7](17,17,10,4,4,4,4);return r[y];}
- if(ch==26){int r[7]=int[7](0,0,16,8,4,2,1);return r[y];}
- if(ch==27){int r[7]=int[7](1,2,4,8,16,0,0);return r[y];}
- if(ch==28){int r[7]=int[7](16,16,16,16,16,16,16);return r[y];}
- if(ch==29){int r[7]=int[7](0,0,0,16,0,0,0);return r[y];}
- if(ch==30){int r[7]=int[7](14,11,11,11,11,11,14);return r[y];}
- if(ch==31){int r[7]=int[7](1,1,1,1,1,1,1);return r[y];}
- int r[7]=int[7](31,1,2,4,8,16,31);return r[y];}
+ if(ch==26){int r[7]=int[7](31,1,2,4,8,16,31);return r[y];}
+ if(ch==27){int r[7]=int[7](0,0,0,0,0,0,2);return r[y];}
+ if(ch==29){int r[7]=int[7](0,0,0,0,0,2,4);return r[y];}
+ if(ch==30){int r[7]=int[7](0,0,0,14,0,0,0);return r[y];}
+ if(ch==31){int r[7]=int[7](4,4,4,4,4,0,4);return r[y];}
+ if(ch==32){int r[7]=int[7](1,2,2,4,8,8,16);return r[y];}
+ return 0;}
 float glyph(vec2 p,int ch){ivec2 g=ivec2(floor(p*vec2(5.,7.)));if(g.x<0||g.x>4||g.y<0||g.y>6)return 0.;int bits=rowBits(ch,6-g.y);return float((bits&(1<<(4-g.x)))!=0);}
 // Clean readable font char: maps a 5x7 glyph into a 1x1.4 cell (glyph width 5
 // -> cell width 1.4, so 1:1.4 advance), supersampled AA so glyphs are crisp at
@@ -172,8 +180,8 @@ float textBand(vec2 p,float t){
  float x=(p.x*adv)+t*(.55+.25*uEnergy);
  int cell=int(floor(x/adv));
  vec2 g=vec2(p.x*adv-float(cell)*adv,p.y);
- int chA=msg(cell%74);            // int (GLSL 4.10: no implicit float->int for calls)
- int chB=msg((cell+1)%74);
+  int chA=msg(cell%72);            // msg() is 72 chars (greetings scroller)
+  int chB=msg((cell+1)%72);
  float a=fontChar(g,chA);         // covers g.x in [0,1.4)
  float b=fontChar(g-adv,chB);     // covers g.x in [1.4,2.8)
  float m=max(a,b);
@@ -189,8 +197,7 @@ vec3 titleCard(vec2 p,float t,float yTitle,float ySub){
  vec3 col=vec3(0);
  // Title: N O V A S C E N E  -> msg codes for N,O,V,A,S,C,E,N,E
  {
-  int N=15;
-  int title[9]=int[9](15,2,3,1,19,4,6,15,6);   // N O V A S C E N E
+  int title[9]=int[9](14,15,22,1,19,3,5,14,5);  // N O V A S C E N E
   float x0=-4.2;
   for(int i=0;i<9;i++){
    vec2 g=(p-vec2(x0+float(i)*adv,yTitle))*sc;
@@ -199,7 +206,7 @@ vec3 titleCard(vec2 p,float t,float yTitle,float ySub){
  }
  // Subtitle: "G L O R I O U S" smaller, dimmer, below.
  {
-  int sub[8]=int[8](14,15,16,15,12,19,18,5);   // G L O R I O U S
+  int sub[8]=int[8](7,12,15,18,9,15,21,19);     // G L O R I O U S
   float x1=-3.4;
   for(int i=0;i<8;i++){
    vec2 g=(p-vec2(x1+float(i)*adv*.72,ySub))*sc*.62;
@@ -214,8 +221,8 @@ vec3 titleCard(vec2 p,float t,float yTitle,float ySub){
 // with the intro progress (uLocal), chromatic-split glow, a beat pulse, and a
 // subtitle. Returns an HDR vec3 (unbounded light, tone-mapped by the post pass).
 vec3 uberLogo(vec2 p,float t,float prog){
- // U B E R -> rowBits glyph codes (the font is a scrambled cipher): U=25 B=18 E=6 R=14
- int L[4]=int[4](25,18,6,14);
+ // U B E R -> glyph codes in the A-Z font: U=21 B=2 E=5 R=18
+ int L[4]=int[4](21,2,5,18);
  vec3 col=vec3(0);
  // Intro animation: scale up + slide, driven by prog (0->1 over the opener).
  float sc=mix(2.4,1.25,prog);
@@ -235,8 +242,8 @@ vec3 uberLogo(vec2 p,float t,float prog){
  // Beat pulse + a glow halo behind the wordmark.
  float halo=exp(-6.0*length(p-vec2(xOff,y)));
  col+=vec3(1.0,0.8,0.4)*halo*(0.25+0.6*beatPulse()+0.3*uKick);
- // Subtitle "PRESENTS" smaller + dimmer below (P=13 R=14 E=6 S=19 E=6 N=15 T=22 S=19).
- int S[8]=int[8](13,14,6,19,6,15,22,19);
+ // Subtitle "PRESENTS" smaller + dimmer below (P=16 R=18 E=5 S=19 E=5 N=14 T=20 S=19).
+ int S[8]=int[8](16,18,5,19,5,14,20,19);
  float sAdv=0.9, sY=y-0.42, sX0=-3.5*sAdv;
  for(int i=0;i<8;i++){
   vec2 g=(p-vec2(sX0+float(i)*sAdv,sY));
@@ -245,32 +252,24 @@ vec3 uberLogo(vec2 p,float t,float prog){
  // Fade the whole logo in with the intro progress.
  return col*smoothstep(0.0,0.15,prog);
 }
+// Vertical scrolling greetings in two columns: the people the show greets.
+// Column 1 (left):  AGA  RUNAR  STIAN
+// Column 2 (right): HAVARD  THOMAS
+// Each name is a stack of glyphs scrolling upward (demoscene credits style).
 float creditsBlock(vec2 p,float t){
- float c=0.;
- float y=fract((p.y+t*.06)*2.2);
- float col=step(abs(p.x+.32),.16);
- c+=col*glyph(vec2((p.x+.32)*8.0,(y)*7.0),19);
- c+=col*glyph(vec2((p.x+.32)*8.0,(y+.02)*7.0),11);
- c+=col*glyph(vec2((p.x+.32)*8.0,(y+.04)*7.0),20);
- c+=col*glyph(vec2((p.x+.32)*8.0,(y+.06)*7.0),1);
- c+=col*glyph(vec2((p.x+.32)*8.0,(y+.08)*7.0),15);
- c+=col*glyph(vec2((p.x+.32)*8.0,(y+.10)*7.0),19);
- c+=col*glyph(vec2((p.x+.32)*8.0,(y+.12)*7.0),5);
- c+=col*glyph(vec2((p.x+.32)*8.0,(y+.14)*7.0),11);
- c+=col*glyph(vec2((p.x+.32)*8.0,(y+.16)*7.0),19);
- c+=col*glyph(vec2((p.x+.32)*8.0,(y+.18)*7.0),3);
- float y2=fract((p.y+t*.06)*2.2+.5);
- float col2=step(abs(p.x-.32),.16);
- c+=col2*glyph(vec2((p.x-.32)*8.0,(y2)*7.0),19);
- c+=col2*glyph(vec2((p.x-.32)*8.0,(y2+.02)*7.0),3);
- c+=col2*glyph(vec2((p.x-.32)*8.0,(y2+.04)*7.0),15);
- c+=col2*glyph(vec2((p.x-.32)*8.0,(y2+.06)*7.0),11);
- c+=col2*glyph(vec2((p.x-.32)*8.0,(y2+.08)*7.0),20);
- c+=col2*glyph(vec2((p.x-.32)*8.0,(y2+.10)*7.0),5);
- c+=col2*glyph(vec2((p.x-.32)*8.0,(y2+.12)*7.0),19);
- c+=col2*glyph(vec2((p.x-.32)*8.0,(y2+.14)*7.0),1);
-  c+=col2*glyph(vec2((p.x-.32)*8.0,(y2+.16)*7.0),3);
-  c+=col2*glyph(vec2((p.x-.32)*8.0,(y2+.18)*7.0),23);
+  float c=0.;
+  // ---- Column 1: AGA RUNAR STIAN (13 chars) ----
+  float y=fract((p.y+t*.05)*2.2);
+  float col=step(abs(p.x+.32),.16);
+  int n1[13]=int[13](1,7,1,18,21,14,1,18,19,20,9,1,14);
+  for(int i=0;i<13;i++)
+   c+=col*glyph(vec2((p.x+.32)*8.0,(y+float(i)*.02)*7.0),n1[i]);
+  // ---- Column 2: HAVARD THOMAS (12 chars) ----
+  float y2=fract((p.y+t*.05)*2.2+.5);
+  float col2=step(abs(p.x-.32),.16);
+  int n2[12]=int[12](8,1,22,1,18,4,20,8,15,13,1,19);
+  for(int i=0;i<12;i++)
+   c+=col2*glyph(vec2((p.x-.32)*8.0,(y2+float(i)*.02)*7.0),n2[i]);
   return c;
 }
 
