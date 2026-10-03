@@ -163,11 +163,16 @@ float glyph(vec2 p,int ch){ivec2 g=ivec2(floor(p*vec2(5.,7.)));if(g.x<0||g.x>4||
 // Clean readable font char: maps a 5x7 glyph into a 1x1.4 cell (glyph width 5
 // -> cell width 1.4, so 1:1.4 advance), supersampled AA so glyphs are crisp at
 // any scale (fixes the smeared/scrolled look of the raw glyph()).
+// Maps a centered 1.4-wide x 1-tall cell (p.x in [-0.7,0.7], p.y in [-0.5,0.5],
+// both centered on 0 as the callers produce) to the unit square glyph()
+// expects. glyph() input is (0..1, 0=top..1=bottom), so the cell's y
+// (up-positive) flips to glyph y (0.5 - p.y) and the centered x maps
+// [-0.7,0.7] -> [0,1]. Supersampled 3x3 sub-pixel taps around center for AA.
 float fontChar(vec2 p,int ch){
- vec2 g=p*vec2(5.0/1.4,7.0);
+ vec2 g=vec2((p.x+0.7)/1.4,0.5-p.y);
  float acc=0.;
  for(int y=0;y<3;y++){for(int x=0;x<3;x++){
-  vec2 s=vec2(x,y)/3.0+vec2(.5)/3.0;
+  vec2 s=vec2(float(x)-1.0,float(y)-1.0)*(1.0/5.0)/3.0;
   acc+=glyph(g+s,ch);
  }}
  return clamp(acc/9.0,0.0,1.0);
@@ -179,11 +184,12 @@ float textBand(vec2 p,float t){
  float adv=1.4;
  float x=(p.x*adv)+t*(.55+.25*uEnergy);
  int cell=int(floor(x/adv));
- vec2 g=vec2(p.x*adv-float(cell)*adv,p.y);
-  int chA=msg(cell%72);            // msg() is 72 chars (greetings scroller)
-  int chB=msg((cell+1)%72);
- float a=fontChar(g,chA);         // covers g.x in [0,1.4)
- float b=fontChar(g-adv,chB);     // covers g.x in [1.4,2.8)
+  // cell-local x in [0,1.4); center it (fontChar wants p.x in [-0.7,0.7]).
+  vec2 g=vec2(p.x*adv-float(cell)*adv-0.7,p.y);
+   int chA=msg(cell%72);            // msg() is 72 chars (greetings scroller)
+   int chB=msg((cell+1)%72);
+  float a=fontChar(g,chA);          // this cell's char, centered in [0,1.4)
+  float b=fontChar(g-adv,chB);      // next cell's char, centered in [1.4,2.8)
  float m=max(a,b);
  float mask=step(abs(p.y),.5);    // glyph is 7 units tall -> +/-0.5
  return m*mask+(a+b)*.15;         // + soft glow
@@ -255,21 +261,34 @@ vec3 uberLogo(vec2 p,float t,float prog){
 // Vertical scrolling greetings in two columns: the people the show greets.
 // Column 1 (left):  AGA  RUNAR  STIAN
 // Column 2 (right): HAVARD  THOMAS
-// Each name is a stack of glyphs scrolling upward (demoscene credits style).
+// Each name is a stack of chars scrolling upward (demoscene credits style),
+// using fontChar (the smooth centered wrapper) so the names are legible.
+// fontChar wants a vector centered on the char (char centered at vec2(0,0),
+// occupying x in [-0.7,0.7], y in [-0.5,0.5]). So for a char whose center is
+// at screen (cx,cy) we pass fontChar(p - vec2(cx,cy), ch).
 float creditsBlock(vec2 p,float t){
   float c=0.;
-  // ---- Column 1: AGA RUNAR STIAN (13 chars) ----
-  float y=fract((p.y+t*.05)*2.2);
-  float col=step(abs(p.x+.32),.16);
+  float adv=.26;                 // vertical advance between stacked chars
+  float h=13*adv;                // total scroll height of column 1
+  // ---- Column 1 (left, x=-0.32): AGA RUNAR STIAN (13 chars) ----
+  float col=step(abs(p.x+.32),.30);
+  float off1=mod(t*.10, h);      // scroll offset (upward)
   int n1[13]=int[13](1,7,1,18,21,14,1,18,19,20,9,1,14);
-  for(int i=0;i<13;i++)
-   c+=col*glyph(vec2((p.x+.32)*8.0,(y+float(i)*.02)*7.0),n1[i]);
-  // ---- Column 2: HAVARD THOMAS (12 chars) ----
-  float y2=fract((p.y+t*.05)*2.2+.5);
-  float col2=step(abs(p.x-.32),.16);
+  for(int i=0;i<13;i++){
+   float cx=-0.32;
+   float cy=-h*.5 + float(i)*adv + off1;   // this char's row center (screen y)
+   c+=col*fontChar(p-vec2(cx,cy),n1[i]);
+  }
+  // ---- Column 2 (right, x=+0.32): HAVARD THOMAS (12 chars) ----
+  float h2=12*adv;
+  float col2=step(abs(p.x-.32),.30);
+  float off2=mod(t*.10+3.0, h2);
   int n2[12]=int[12](8,1,22,1,18,4,20,8,15,13,1,19);
-  for(int i=0;i<12;i++)
-   c+=col2*glyph(vec2((p.x-.32)*8.0,(y2+float(i)*.02)*7.0),n2[i]);
+  for(int i=0;i<12;i++){
+   float cx=0.32;
+   float cy=-h2*.5 + float(i)*adv + off2;
+   c+=col2*fontChar(p-vec2(cx,cy),n2[i]);
+  }
   return c;
 }
 
