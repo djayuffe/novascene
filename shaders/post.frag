@@ -1,4 +1,4 @@
-#version 150
+#version 410
 in vec2 uv; out vec4 fragColor;
 uniform vec2 uResolution; uniform float uTime,uKick,uSnare,uEnergy,uBeat,uQuality;
 uniform sampler2D uScene;

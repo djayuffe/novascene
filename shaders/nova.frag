@@ -1,4 +1,4 @@
-#version 150
+#version 410
 out vec4 fragColor; in vec2 uv;
 uniform vec2 uResolution;
 uniform float uTime,uBeat,uBeatPhase,uKick,uSnare,uHat,uBass,uMelody,uEnergy,uDrop,uMix,uSection,uLocal,uQuality,uTransition,uStereo,uLow,uMid,uHigh;

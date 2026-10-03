@@ -36,13 +36,18 @@ int App::run(int argc, char** argv) {
   }
 
   try {
+// Request an OpenGL 4.1 core context so the shaders can declare #version 410
+// (GLSL 4.10) - the modern, strictly-defined language version. The Metal/GL
+// driver on macOS reports 4.1; requesting 4.1 gives the full 4.10 GLSL feature
+// set (robust int/array semantics) instead of the 1.50-era profile the 3.2
+// context was returning.
 #if defined(__APPLE__)
-    setGlAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3, "major");
-    setGlAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 2, "minor");
+    setGlAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4, "major");
+    setGlAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1, "minor");
     setGlAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG, "flags");
 #else
-    setGlAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3, "major");
-    setGlAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3, "minor");
+    setGlAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4, "major");
+    setGlAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1, "minor");
 #endif
     setGlAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE, "profile");
     setGlAttribute(SDL_GL_DOUBLEBUFFER, 1, "doublebuffer");
