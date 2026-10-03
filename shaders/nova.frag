@@ -802,7 +802,7 @@ float mapIco(vec3 p){
  return min(ico,sphere(s,.22));
 }
 // ---- Quantum scene: sun + rotating torus-knot "sacred structure" ----
-vec3 torusKnotSDF(vec3 p,float R,float r){
+ float torusKnotSDF(vec3 p,float R,float r){
  float a=atan(p.z,p.x);
  float rad=length(p.xz);
  float theta=a*3.0;               // 3-lobe (p=3,q=5 style) knot

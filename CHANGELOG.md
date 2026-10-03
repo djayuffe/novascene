@@ -1,3 +1,22 @@
+# v2.3.2 — NovaScene (GLSL 4.10 return-type fix, issue #4)
+
+Fixed the remaining renderer compile failure under GLSL 4.10 (issue #4):
+"Expression in 'return' statement must match return type of function".
+
+Root cause: `torusKnotSDF` (the Quantum scene's torus-knot SDF) was declared
+`vec3` but returns a **float** signed-distance value (`length(p-cc)-r`). The
+compiler rejects a float return from a `vec3` function, which also flagged the
+callers (`mapKnot`, and the `min(...)` chain in `mapQuantum`).
+
+Fix: declared `torusKnotSDF` as `float` (it is an SDF distance field, not a
+vector). `mapKnot`/`mapQuantum`/`quantum` were already using it as a float, so
+no other code changed.
+
+Audited the whole shader for the same class of hazard (every function's
+declared return type vs each of its `return` statements, plus the GLSL-4.10
+float↔int and vec-type mismatches) — `torusKnotSDF` was the only one.
+
+---
 # v2.3.1 — NovaScene (GLSL 4.10 compile fix, issue #3)
 
 Fixed the renderer failing to initialize under GLSL 4.10 (issue #3):
