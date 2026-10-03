@@ -299,11 +299,49 @@ vec3 debris(vec2 p,float t,int n,float spread){
 }
   // Depth parallax: offset a layer by (1/depth) so near layers move more.
   vec2 parallax(vec2 p,float depth){return p*depth;}
-  // 3D value noise + FBM (temporary trivial stubs for compile-diagnosis).
+  // 3D value noise + FBM (for organic, non-synthetic warps).
+  // NOTE: the base helper is named 'noise3v', not 'noise3' - the literal
+  // identifier 'noise3' collides with a built-in symbol in the Metal/Apple
+  // GLSL driver (the reference glslangValidator does not define it, which is
+  // why it only reproduced on the Mac). Renaming to 'noise3v' resolves it.
   float hash3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
-  float noise3(vec3 p){return hash1(dot(p,vec3(12.9898,78.233,37.719)));}
-  float fbm3(vec3 p){return noise3(p);}
-  vec3 warp3(vec3 p,float amp,float t){return p;}
+  float noise3v(vec3 p){
+   vec3 ip=floor(p);
+   vec3 fp=fract(p);
+   vec3 u=fp*fp*(3.0-2.0*fp);
+   float c000=hash3(ip);
+   float c100=hash3(ip+vec3(1.0,0.0,0.0));
+   float c010=hash3(ip+vec3(0.0,1.0,0.0));
+   float c110=hash3(ip+vec3(1.0,1.0,0.0));
+   float c001=hash3(ip+vec3(0.0,0.0,1.0));
+   float c101=hash3(ip+vec3(1.0,0.0,1.0));
+   float c011=hash3(ip+vec3(0.0,1.0,1.0));
+   float c111=hash3(ip+vec3(1.0,1.0,1.0));
+   float x0=mix(c000,c100,u.x);
+   float x1=mix(c010,c110,u.x);
+   float x2=mix(c001,c101,u.x);
+   float x3=mix(c011,c111,u.x);
+   float y0=mix(x0,x1,u.y);
+   float y1=mix(x2,x3,u.y);
+   return mix(y0,y1,u.z);
+  }
+  float fbm3(vec3 p){
+   float v=0.0;
+   float a=0.5;
+   for(int i=0;i<4;i++){
+    v+=a*noise3v(p);
+    p=p*2.02;
+    a=a*0.5;
+   }
+   return v;
+  }
+  // 3D domain warp: displaces a world point by a music-driven FBM field.
+  vec3 warp3(vec3 p,float amp,float t){
+   vec3 q=vec3(noise3v(p*1.3+vec3(0.,0.,t*.2)),
+              noise3v(p*1.3+vec3(5.2,1.3,t*.17)),
+              noise3v(p*1.3+vec3(1.7,9.2,t*.23)));
+   return p+amp*(q-.5);
+  }
   // ---- Shared 3D camera: music-driven fly-around + correct perspective/FOV ----
   // A single camera flies along a vertex path driven by the music: it orbits
   // (speed by energy), bobs on the bass, dips/rolls with the kick, and "surfs"
@@ -326,7 +364,7 @@ vec3 debris(vec2 p,float t,int n,float spread){
    vec3 w=waveField(ro*.4,t);
    ro+=w*.12*(.4+.6*uEnergy);
    // Organic FBM sway so the camera never feels mechanical.
-   ro+=vec3(noise3(vec3(t*.2,0.,0.)),noise3(vec3(0.,t*.19,1.)),noise3(vec3(2.,0.,t*.21)))*.18;
+   ro+=vec3(noise3v(vec3(t*.2,0.,0.)),noise3v(vec3(0.,t*.19,1.)),noise3v(vec3(2.,0.,t*.21)))*.18;
    return ro;
   }
   vec3 camTgt(float t){
