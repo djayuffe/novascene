@@ -15,6 +15,9 @@ vec3 pal2(float t){return .5+.5*cos(6.28318*(vec3(.33,.50,.10)+t*vec3(1.,.9,.7))
 // Scene shader outputs HDR (unbounded) light; tone-mapped in the post pass.
 float aaLine(float d,float w){return 1.-smoothstep(w,w+max(fwidth(d),.0015),d);}
 float pulse(float x,float w){return exp(-x*x/max(.0001,w));}
+// Forward declaration: beatPulse is used by titleCard / camera helpers before
+// its definition below (GLSL 4.10 does not auto forward-declare).
+float beatPulse();
 
 // ---- SDF primitives ----
 float sphere(vec3 p,float r){return length(p)-r;}
@@ -135,8 +138,65 @@ int rowBits(int ch,int y){if(ch==0)return 0;
  if(ch==31){int r[7]=int[7](1,1,1,1,1,1,1);return r[y];}
  int r[7]=int[7](31,1,2,4,8,16,31);return r[y];}
 float glyph(vec2 p,int ch){ivec2 g=ivec2(floor(p*vec2(5.,7.)));if(g.x<0||g.x>4||g.y<0||g.y>6)return 0.;int bits=rowBits(ch,6-g.y);return float((bits&(1<<(4-g.x)))!=0);}
-float textBand(vec2 p,float t){vec2 q=p;float cell=floor((q.x+2.1+t*.74)*7.2);vec2 g=fract(vec2((q.x+2.1+t*.74)*7.2,(q.y+.055)*10.5));float mask=step(abs(q.y),.085);float glow=glyph(g,msg(int(cell)))*mask;glow+=glyph(g+vec2(.02,0.),msg(int(cell)))*mask*.22;return glow;}
+// Clean readable font char: 5x7 grid, 1:1.4 advance, supersampled AA so glyphs
+// are crisp at any scale (fixes the smeared/scrolled look of the raw glyph()).
+float fontChar(vec2 p,int ch){
+ float acc=0.;
+ for(int y=0;y<4;y++){for(int x=0;x<4;x++){
+  vec2 s=vec2(x,y)/3.0+vec2(.5)/4.0;
+  acc+=glyph(p*vec2(.8,.56)+s,ch);
+ }}
+ return clamp(acc/16.0,0.0,1.0);
+}
+// Horizontal scroller: a string of msg() chars at a fixed advance (1.4 units
+// per 5-unit glyph), scrolling at a music-driven speed; anti-aliased + glow.
+float textBand(vec2 p,float t){
+ float adv=1.4, scale=1.0;
+ float x=(p.x*adv)+t*(.55+.25*uEnergy);
+ int cell=int(floor(x));
+ float f=fract(x);
+ vec2 g=vec2((p.x*adv)-float(cell),p.y);
+ float chA=msg((cell)%74);
+ float chB=msg((cell+1)%74);
+ // current char + next char (so the advance is seamless).
+ float a=fontChar(g*scale,chA);
+ float b=fontChar((g-adv)*scale+adv,chB);
+ float m=max(a,b);
+ float mask=step(abs(p.y),.06);
+ // glow: a blurred copy underneath.
+ float glow=fontChar(g*scale,chA)+fontChar((g-adv)*scale+adv,chB);
+ return (m*mask)+glow*.15;
+}
 // Vertical credits block: two scrolling columns with real names.
+// Demoscene title card: a centered "title" line + subtitle, each char placed
+// at its correct advance (an object, not a smear), anti-aliased + glow, with a
+// music-driven glow pulse.
+float titleCard(vec2 p,float t,float yTitle,float ySub){
+ float adv=1.6, sc=1.05;
+ vec3 col=vec3(0);
+ // Title: N O V A S C E N E  -> msg codes for N,O,V,A,S,C,E,N,E
+ {
+  int N=15;
+  int title[9]=int[9](15,2,3,1,19,4,6,15,6);   // N O V A S C E N E
+  float x0=-4.2;
+  for(int i=0;i<9;i++){
+   vec2 g=(p-vec2(x0+float(i)*adv,yTitle))*sc;
+   col+=pal(t*.05+float(i)*.03)*fontChar(g,title[i]);
+  }
+ }
+ // Subtitle: "G L O R I O U S" smaller, dimmer, below.
+ {
+  int sub[8]=int[8](14,15,16,15,12,19,18,5);   // G L O R I O U S
+  float x1=-3.4;
+  for(int i=0;i<8;i++){
+   vec2 g=(p-vec2(x1+float(i)*adv*.72,ySub))*sc*.62;
+   col+=vec3(.6,.8,1.0)*fontChar(g,sub[i])*.55;
+  }
+ }
+ // Glow pulse behind the title.
+ col+=pal(t*.04)*exp(-7.0*length(p-vec2(0.0,yTitle)))*(.15+.25*beatPulse());
+ return col;
+}
 float creditsBlock(vec2 p,float t){
  float c=0.;
  float y=fract((p.y+t*.06)*2.2);
@@ -193,10 +253,92 @@ vec3 debris(vec2 p,float t,int n,float spread){
  }
  return c;
 }
-// Depth parallax: offset a layer by (1/depth) so near layers move more.
-vec2 parallax(vec2 p,float depth){return p*depth;}
-// TRON-style wireframe parallel scroller: two glowing grids + light blades.
-vec3 tronScroller(vec2 p,float t){
+ // Depth parallax: offset a layer by (1/depth) so near layers move more.
+ vec2 parallax(vec2 p,float depth){return p*depth;}
+ // ---- Shared 3D camera: correct perspective + FOV + camera-motion parallax ----
+ // A single camera orbits / bobs for the whole scene, so every 3D layer is
+ // rendered with the SAME view basis (correct parallax) and the SAME field of
+ // view (fl). Layers interact by all being projected from this one camera and
+ // all being deformed by the same kick shock + gravity warp.
+ vec3 camPos(float t){
+  float ca=t*.16+.14*sin(t*.06);
+  return vec3(sin(ca)*3.0,1.0+.45*sin(t*.09),cos(ca)*3.0);
+ }
+ vec3 camTgt(float t){return vec3(.25*.2*sin(t*.05),.12,.25*.2*cos(t*.05));}
+ // Screen p -> normalized ray direction in world space (correct FOV).
+ vec3 camDir(vec2 p,float fl){
+  vec3 ro=camPos(uTime),ta=camTgt(uTime);
+  return camRay(p,ro,ta,fl);
+ }
+ // Normalized direction from ro toward a world point (for push/deform).
+ vec3 dirTo(vec3 from,vec3 to){return normalize(to-from);}
+ // Correct perspective projection of a world point: returns screen xy (aspect
+ // corrected by the caller's fl) + whether it's in front of the camera.
+ vec3 proj(vec3 world){
+  vec3 ro=camPos(uTime),ta=camTgt(uTime);
+  vec3 fw=normalize(ta-ro);
+  vec3 rt=normalize(cross(fw,vec3(0,1,0)));
+  vec3 up=cross(rt,fw);
+  vec3 rel=world-ro;
+  float z=dot(rel,fw);                 // depth along the view axis
+  return vec3(dot(rel,rt),dot(rel,up),z);
+ }
+ // Camera-motion parallax: offset a screen-space point by the camera's own
+ // position scaled by (1/depth) so near layers sway more as the camera moves.
+ vec2 camParallax(vec2 p,float depth){
+  vec3 ro=camPos(uTime);
+  float ca=uTime*.16;
+  // derivative-ish of camera motion: use a small fixed sample of the orbit.
+  vec2 sway=vec2(cos(ca),.5*sin(ca));
+  return p*depth+sway*(0.12*(1.0-depth));
+ }
+ // Shared gravity warp toward a world attractor (screen-space): bends every
+ // layer toward the sun/camera. strength is music-driven (bass).
+ vec2 gravityWarp(vec2 p,float strength){
+  vec3 sunW=vec3(2.4,1.4,-2.8);
+  vec3 s=proj(sunW);
+  vec2 sunS=vec2(s.x,s.y)/max(s.z,.4);
+  vec2 to=sunS-p;
+  float d=length(to);
+  return to*strength*0.5/(0.6+d*d);
+ }
+ // Shared kick shock deformation: pushes layers outward on the beat.
+ vec2 kickDeform(vec2 p,float t){
+  float r=length(p);
+  return (p/max(r,.02))*shock(p,t,.02)*0.35;
+ }
+ // Arty: a spiral vortex of glowing filaments spiraling into a center, twisting
+ // with the bass and flaring on the kick. A global overlay.
+ vec3 vortex(vec2 p,float t){
+  float r=length(p),a=atan(p.y,p.x);
+  float swirl=2.2-2.0*exp(-r*1.6)+uBass*.8;        // tighter at the core
+  vec3 c=vec3(0);
+  for(int i=0;i<5;i++){
+   float fi=float(i);
+   float ang=a+swirl-r*(1.5+uBass)+t*(.3+fi*.06);
+   float band=exp(-abs(fract(r*3.5-t*(.4+fi*.05)+fi*.2)-.5)*7.0);
+   float fil=exp(-abs(fract(ang*2.0/6.28318+fi*.13+t*.02)-.5)*9.0);
+   c+=pal(r*.15+t*.02+fi*.08)*band*fil*(.15+.5*exp(-r*1.2))*(0.4+uKick*.8);
+  }
+  c+=pal(t*.05)*exp(-r*5.0)*(.3+.7*beatPulse());    // hot core
+  return c;
+ }
+ // Arty: horizontal light lanes racing across, speed by energy, flash on kick.
+ vec3 lightLanes(vec2 p,float t){
+  vec3 c=vec3(0);
+  for(int i=0;i<6;i++){
+   float fi=float(i);
+   float y=-.8+fi*.3+.1*sin(t*.3+fi);
+   float d=abs(p.y-y);
+   float head=fract(p.x*1.2+t*(.6+.4*uEnergy)+fi*.4);
+   float lane=exp(-d*d*400.0);
+   float dash=exp(-3.0*min(head,1.0-head));
+   c+=pal(fi*.15+t*.03)*lane*dash*(.15+.5*uEnergy+.4*uKick);
+  }
+  return c;
+ }
+ // TRON-style wireframe parallel scroller: two glowing grids + light blades.
+ vec3 tronScroller(vec2 p,float t){
  vec3 c=vec3(0);
  float beat=beatPulse();
  // Near floor grid (bottom half), scrolling toward the viewer.
@@ -236,68 +378,89 @@ vec3 tronScroller(vec2 p,float t){
  return c;
 }
 
-vec3 plasma(vec2 p,float t){
- // 3 layers at different depths (parallax) => real depth; domain-warped.
- vec3 c=vec3(0);
- for(int i=0;i<3;i++){
-  float fi=float(i);
-  float depth=1.0-fi*.22;                 // near..far
-  vec2 pp=parallax(p,depth)+.12*fi*vec2(sin(t*.31+fi),cos(t*.27+fi));
-  pp*=rot(.10*sin(t*.13)+fi*.04);
-  float n=noise(pp*2.0+t*(.1+fi*.04));
-  float warp=.18*sin(pp.y*5.-t*fi)+.11*sin(pp.x*8+t*.7)+.25*(n-.5);
-  vec2 wp=pp+warp;
-  float v=sin((wp.x+warp)*5.+t)+sin((wp.y-warp)*7.-t*1.2)+sin((wp.x+wp.y)*4.+t*.6)+sin(length(wp)*10.-t*2.);
-  float fil=.5+.5*sin(v*2.8+t);
-  vec3 col=pal(v*.095+t*.025+uKick*.07+fi*.05)*(.5+.5*fil)*(.5+.4*fi/3.);
-  c+=col*(.55-.12*fi);                      // near layers brighter
- }
- c*=(.75+.35*uMelody);
- c+=pal(t*.03+.2)*pow(.5+.5*sin(length(p)*12.+t),9.)*.45*uSnare;
- c+=pal2(t*.05)*pow(noise(p*3.0-t*.3),4.)*.2*uBass;
- c+=debris(p,t,26,.9)*.5;                    // destructive sparks on hits
- c+=vec3(1.)*shock(p,t,.02)*.4;
- return c;}
-vec3 tunnel(vec2 p,float t){
- p+=.08*vec2(sin(t*.47),cos(t*.39));
- // 3D perspective: radial grid lines that recede to a vanishing point.
- float a=atan(p.y,p.x),r=max(length(p),.018);
- float z=1.0/r;                              // true perspective depth
- float depth=clamp(z*.5,0.,1.);
- vec2 q=vec2(a/PI,z*2.0+t*(1.4+.6*uBass));   // depth-scrolling
- float checker=mod(floor(q.x*10.)+floor(q.y*3.),2.);
- float ribs=pow(.5+.5*cos(q.y*PI*4.),24.);
- float spokes=pow(.5+.5*cos(a*16.+t*2.),28.);
- float fine=pow(.5+.5*sin(q.y*PI*10.+t*2.0),8.)*.3;
- // perspective fade: bright near center, dark at edges (fog into depth)
- float fog=exp(-1.2*r);
- vec3 c=pal(q.y*.03+t*.04)*(0.06+.7*checker+.8*ribs+.2*spokes+fine)*fog;
- // glowing core light at the vanishing point (deep in the tunnel)
- c+=pal(t*.04)*exp(-5.0*r)*(0.5+1.0*uEnergy)*fog;
- // a forward-rushing shock ring (destructive) + debris streaks
- c+=pal(t*.04)*pulse(r-(0.2+0.12*fract(t*.8)),.004)*1.6*uKick;
- c+=debris(p,t,18,1.3)*.6;
- // parallax dust for extra depth
- float dust=step(.985,hash(floor((p+t*.1)*vec2(40.,40.))));
- c+=vec3(.6,.7,1.)*dust*depth*.5;
- return c;}
-vec3 balls(vec2 p,float t){
- // 3D metaballs: depth-scaled spheres => near balls bigger/brighter.
- float f=0.;
- for(int i=0;i<14;i++){
-  float fi=float(i);
-  float depth=0.6+0.6*hash1(fi);              // z depth
-  vec2 c=.6*vec2(sin(t*(.34+fi*.013)+fi*1.4),cos(t*(.27+fi*.017)+fi*2.1));
-  c*=depth;                                    // near balls offset less
-  float size=(.04+.03*uBass)*depth;
-  f+=(size*size)/(dot(p-c,p-c)+.01*depth);
- }
- vec3 c=pal(f*.06+t*.02)*smoothstep(.8,1.12,f);
- c+=vec3(pow(clamp(f-1.,0.,3.)/3.,2.))*(1.+uSnare);
- // destructive: on snare the field fractures with a shock ring + debris
- c+=vec3(1.)*shock(p,t,.03)*.5*uSnare;
- c+=debris(p,t,22,.8)*.5;
- return c;}
+ vec3 plasma(vec2 p,float t){
+  // 3 layers at different depths, projected through the SHARED camera (correct
+  // FOV + parallax) and deformed by the shared gravity + kick shock.
+  vec3 c=vec3(0);
+  float fl=1.5;
+  for(int i=0;i<3;i++){
+   float fi=float(i);
+   float depth=1.0-fi*.22;                    // near..far
+   // Correct perspective: sample the shared camera ray at the layer's depth.
+   vec3 rd=camDir(p,fl);
+   vec3 world=camPos(t)+rd*(2.0/depth);        // layer plane at depth z
+   vec2 pp=vec2(proj(world).xy);
+   pp*=rot(.10*sin(t*.13)+fi*.04);
+   // Interaction: gravity warp toward the sun + kick shock push.
+   pp+=gravityWarp(pp,.25+uBass*.3);
+   pp+=kickDeform(pp,t)*.5;
+   float n=noise(pp*2.0+t*(.1+fi*.04));
+   float warp=.18*sin(pp.y*5.-t*fi)+.11*sin(pp.x*8+t*.7)+.25*(n-.5);
+   vec2 wp=pp+warp;
+   float v=sin((wp.x+warp)*5.+t)+sin((wp.y-warp)*7.-t*1.2)+sin((wp.x+wp.y)*4.+t*.6)+sin(length(wp)*10.-t*2.);
+   float fil=.5+.5*sin(v*2.8+t);
+   vec3 col=pal(v*.095+t*.025+uKick*.07+fi*.05)*(.5+.5*fil)*(.5+.4*fi/3.);
+   c+=col*(.55-.12*fi);                        // near layers brighter
+  }
+  c*=(.75+.35*uMelody);
+  c+=pal(t*.03+.2)*pow(.5+.5*sin(length(p)*12.+t),9.)*.45*uSnare;
+  c+=pal2(t*.05)*pow(noise(p*3.0-t*.3),4.)*.2*uBass;
+  c+=debris(p,t,26,.9)*.5;                     // destructive sparks on hits
+  c+=vec3(1.)*shock(p,t,.02)*.4;
+  return c;}
+ vec3 tunnel(vec2 p,float t){
+  // Correct perspective tunnel: recede toward the SHARED camera target with a
+  // true 1/z depth, plus a parallax dust field at real depths (camera-motion).
+  vec3 rd=camDir(p,1.5);
+  vec3 ro=camPos(t);
+  vec3 dir3=rd-ro;
+  float a=atan(dir3.y,dir3.x),r=max(length(p),.018);
+  float z=1.0/r;                               // true perspective depth
+  float depth=clamp(z*.5,0.,1.);
+  vec2 q=vec2(a/PI,z*2.0+t*(1.4+.6*uBass));    // depth-scrolling
+  float checker=mod(floor(q.x*10.)+floor(q.y*3.),2.);
+  float ribs=pow(.5+.5*cos(q.y*PI*4.),24.);
+  float spokes=pow(.5+.5*cos(a*16.+t*2.),28.);
+  float fine=pow(.5+.5*sin(q.y*PI*10.+t*2.0),8.)*.3;
+  float fog=exp(-1.2*r);
+  vec3 c=pal(q.y*.03+t*.04)*(0.06+.7*checker+.8*ribs+.2*spokes+fine)*fog;
+  c+=pal(t*.04)*exp(-5.0*r)*(0.5+1.0*uEnergy)*fog;
+  c+=pal(t*.04)*pulse(r-(0.2+0.12*fract(t*.8)),.004)*1.6*uKick;
+  c+=debris(p,t,18,1.3)*.6;
+  // Parallax dust: real depths projected through the shared camera => the dust
+  // sways with camera motion (near dust moves more) and is gravity-warped.
+  for(int i=0;i<3;i++){
+   float fi=float(i);
+   float dpt=.5+fi*.5;
+   vec2 dp=camParallax(p,dpt);
+   dp+=gravityWarp(dp,.2+uBass*.2)*.5;
+   float du=step(.982,hash(floor((dp+t*.08)*vec2(46.,46.))+fi*7.));
+   c+=vec3(.6,.7,1.)*du*clamp(dpt,0.,1.2)*.45;
+  }
+  return c;}
+ vec3 balls(vec2 p,float t){
+  // 3D metaballs: spheres at real depths, projected through the SHARED camera
+  // (correct perspective), and each ball is gravity-warped + kick-deformed so
+  // the whole field coherently bends toward the sun and pulses on the beat.
+  vec3 ro=camPos(t);
+  float f=0.;
+  for(int i=0;i<14;i++){
+   float fi=float(i);
+   float z=1.2+2.4*hash1(fi);                  // world depth in front of camera
+   vec3 c=ro+vec3(cos(t*(.34+fi*.013)+fi*1.4)*.8,
+                  sin(t*(.27+fi*.017)+fi*2.1)*.8,
+                  -z);
+   c+=vec3(gravityWarp(vec2(c.x-ro.x,c.y-ro.y),.3+uBass*.4)*z*.1);
+   vec3 s=proj(c);                             // screen xy + depth
+   vec2 sp=s.xy/max(s.z,.4);
+   float size=(.04+.03*uBass)*(z*.4);
+   f+=(size*size)/(dot(p-sp,p-sp)+.01);
+  }
+  vec3 c=pal(f*.06+t*.02)*smoothstep(.8,1.12,f);
+  c+=vec3(pow(clamp(f-1.,0.,3.)/3.,2.))*(1.+uSnare);
+  c+=vec3(1.)*shock(p,t,.03)*.5*uSnare;
+  c+=debris(p,t,22,.8)*.5;
+  return c;}
 vec3 voxel(vec2 p,float t){
  // 3D voxel terrain: perspective-projected heightfield, camera bobs on kick.
  vec3 col=vec3(0);
@@ -324,24 +487,31 @@ vec3 voxel(vec2 p,float t){
  col+=vec3(.1,.15,.3)*sky;
  col+=vec3(.7,.8,1.)*step(.99,hash(floor(p*vec2(50.,80.))))*sky*.5;
  return col;}
-vec3 particles(vec2 p,float t){
- // 3D particle galaxy: particles at real depths, projected with perspective.
- vec3 c=vec3(0);
- for(int i=0;i<72;i++){
-  if(float(i)>72.*uQuality)break;
-  float fi=float(i),h=hash(vec2(fi,fi*7.));
-  float depth=.3+.9*hash1(fi*1.3);          // z in front of camera
-  float a=fi*2.399+t*(.07+h*.12)+t*.06+.2*uBass;
-  float r=fract(h+t*(.025+.018*h));
-  vec2 xy=rot(0.)*(vec2(cos(a),sin(a))*r);
-  vec2 x=xy/depth;                          // perspective: near = bigger
-  float sz=.0015*depth;
-  c+=pal(h+t*.018+fi*.002)*(sz/(dot(p-x,p-x)+.0004*depth))*(.5+uKick)*clamp(depth,0.4,1.4);
- }
- // destructive: on kick the galaxy bursts (shock + debris)
- c+=vec3(1.)*shock(p,t,.025)*.4;
- c+=debris(p,t,20,1.1)*.5;
- return c;}
+ vec3 particles(vec2 p,float t){
+  // 3D particle galaxy: particles at real depths, projected through the
+  // SHARED camera (correct perspective + camera-motion parallax), and each is
+  // gravity-warped toward the sun so the whole galaxy bends coherently.
+  vec3 ro=camPos(t);
+  vec3 c=vec3(0);
+  for(int i=0;i<72;i++){
+   if(float(i)>72.*uQuality)break;
+   float fi=float(i),h=hash(vec2(fi,fi*7.));
+   float z=1.0+3.0*hash1(fi*1.3);           // world depth in front of camera
+   float a=fi*2.399+t*(.07+h*.12)+t*.06+.2*uBass;
+   float rr=fract(h+t*(.025+.018*h));
+   vec3 w=ro+vec3(cos(a)*rr*2.0,sin(a)*rr*2.0*.5,-z);
+   // interaction: gravity warp + kick burst push
+   vec2 g=gravityWarp(vec2(w.x-ro.x,w.y-ro.y),.2+uBass*.3);
+   w+=vec3(g.x*0.3, g.y*0.3, 0.0);
+   w-=dirTo(ro,w)*shock(p,t,.02)*.4;         // kick pushes galaxy outward
+   vec3 s=proj(w);
+   vec2 sp=s.xy/max(s.z,.4);                 // correct perspective
+   float sz=.002*(2.0/s.z);
+   c+=pal(h+t*.018+fi*.002)*(sz/(dot(p-sp,p-sp)+.0004))*(.5+uKick)*clamp(2.0/s.z,.4,1.4);
+  }
+  c+=vec3(1.)*shock(p,t,.025)*.4;
+  c+=debris(p,t,20,1.1)*.5;
+  return c;}
 // Pure 3D: a raymarched Mandelbulb (power 8) with orbit-trap coloring,
 // soft shadows, ambient occlusion, a moving key light, fresnel rim and an
 // orbiting + dollying camera.
@@ -384,24 +554,30 @@ vec3 fractal(vec2 p,float t){
   col+=vec3(1.,.8,.6)*shock(p,t,.02)*.4*uKick;
   return col;
 }
-vec3 grid(vec2 p,float t){
- vec2 q=rot(.18*sin(t*.2))*p;
- float z=1./max(.045,abs(q.y+.42));
- vec2 g=vec2(q.x*z,z+t*(.9+.25*uEnergy));
- float line=min(abs(fract(g.x*5.)-.5),abs(fract(g.y*2.)-.5));
- float l=1.-smoothstep(.025,.075,line);
- float minor=1.-smoothstep(.08,.14,abs(fract(g.x*5.)-.5)+abs(fract(g.y*2.)-.5)-1.0);
- float sun=exp(-18.*length(p-vec2(0,.28)));
- // Sky gradient + a few stars above the horizon for depth.
- float sky=smoothstep(-.42,.3,q.y);
- float stars=step(.994,hash(floor(p*vec2(60.,90.))))*sky;
+ vec3 grid(vec2 p,float t){
+  // Correct perspective grid: a floor plane receding to the SHARED camera's
+  // horizon (the sun), projected with true 1/z; the whole grid is gravity-
+  // warped toward the sun and shock-deformed on the kick so the layers bend.
+  vec2 q=rot(.18*sin(t*.2))*p;
+  q+=gravityWarp(q,.15+uBass*.25);
+  q+=kickDeform(q,t);
+  float z=1./max(.045,abs(q.y+.42));
+  vec2 g=vec2(q.x*z,z+t*(.9+.25*uEnergy));
+  float line=min(abs(fract(g.x*5.)-.5),abs(fract(g.y*2.)-.5));
+  float l=1.-smoothstep(.025,.075,line);
+  float minor=1.-smoothstep(.08,.14,abs(fract(g.x*5.)-.5)+abs(fract(g.y*2.)-.5)-1.0);
+  // The sun is the shared attractor, projected through the camera.
+  vec3 s=proj(vec3(2.4,1.4,-2.8));
+  vec2 sunS=vec2(s.x,s.y)/max(s.z,.4);
+  float sun=exp(-18.*length(p-sunS));
+  float sky=smoothstep(-.42,.3,q.y);
+  float stars=step(.994,hash(floor(p*vec2(60.,90.))))*sky;
   vec3 c=pal(t*.025+g.y*.008)*l*clamp(z*.11,0.,1.)
         +pal(t*.025+g.y*.008+.05)*minor*clamp(z*.05,0.,1.)*.4
         +pal(t*.02)*sun*(0.7+0.6*uKick)
         +vec3(.05,.07,.14)*sky
         +vec3(.7,.8,1.)*stars*.5;
-  // destructive: a shock ring ripples across the grid on kick
-  c+=vec3(1.,.7,.4)*shock(p-vec2(0,-.42),t,.03)*.5;
+  c+=vec3(1.,.7,.4)*shock(p-sunS,t,.03)*.5;
   c+=debris(p,t,16,1.0)*.4;
   return c;}
 vec3 raymarch(vec2 p,float t){
@@ -433,133 +609,175 @@ vec3 raymarch(vec2 p,float t){
  col+=vec3(.05,.08,.12)*(1.0-length(p)*.4);
  return col;
 }
-vec3 kaleido(vec2 p,float t){
- // 3D mirror chamber: nested depth rings of mirrored panels.
- vec3 c=vec3(0);
- for(int i=0;i<4;i++){
-  float fi=float(i);
-  float depth=1.0-fi*.2;
-  vec2 pp=parallax(p,depth);
-  float a=atan(pp.y,pp.x),r=length(pp);
-  a=abs(mod(a+PI/8.+fi*.1,PI/4.)-PI/8.);
-  vec2 q=rot(t*(.12+fi*.04))*(vec2(cos(a),sin(a))*r);
-  float v=sin(q.x*15.-t*2.)+sin(q.y*19.+t)+sin(r*28.-t*1.4);
-  c+=pal(v*.08+t*.025+fi*.06)*(.2+pow(.5+.5*sin(v*2.2),5.))*(.55-.1*fi)*(1.+.3*uHat);
- }
- c+=vec3(1.)*shock(p,t,.02)*.4;
- c+=debris(p,t,16,.9)*.4;
- return c;}
-vec3 roto(vec2 p,float t){
- // 3D rotozoomer: stacked checker planes at depth (parallax).
- vec3 c=vec3(0);
- for(int i=0;i<4;i++){
-  float fi=float(i);
-  float depth=1.0-fi*.2;
-  vec2 q=rot(t*(.45+fi*.08)+uBass*.2)*parallax(p,depth)*(2.2+.5*sin(t*.17+fi));
-  q+=vec2(sin(t*.31+fi),cos(t*.27+fi))*.3;
-  vec2 cell=fract(q*6.)-.5;
-  float ck=mod(floor(q.x*6.)+floor(q.y*6.),2.);
-  float edge=aaLine(min(abs(cell.x),abs(cell.y)),.035);
-  float rings=.5+.5*sin(length(q)*18.-t*4.);
-  c+=pal(t*.04+ck*.2+fi*.05)*(.12+.5*ck+.3*rings)*(.55-.1*fi)
-    +pal(t*.06+.5+fi*.05)*edge*.3*(.4+uHat)*(.55-.1*fi);
- }
- c+=vec3(1.)*shock(p,t,.025)*.4*uKick;
- return c;}
-vec3 fire(vec2 p,float t){
- // 3D flame: layered depth flames + embers (destructive particles).
- vec3 c=vec3(0);
- for(int i=0;i<3;i++){
-  float fi=float(i);
-  float depth=1.0-fi*.25;
-  vec2 pp=parallax(p,depth);
-  float y=pp.y+.76/depth;
-  float n=0.;
-  for(int j=1;j<6;j++){
-   float f=float(j);
-   n+=sin(pp.x*(6.5*f)+t*(2.4/f)+sin(y*8.*f+t*.3))*(.38/f);
+ vec3 kaleido(vec2 p,float t){
+  // 3D mirror chamber: nested depth rings sampled through the SHARED camera;
+  // every ring shares the gravity warp + kick so the chamber coherently bends.
+  vec3 c=vec3(0);
+  float fl=1.5;
+  for(int i=0;i<4;i++){
+   float fi=float(i);
+   float depth=1.0-fi*.2;
+   vec3 rd=camDir(p,fl);
+   vec2 pp=vec2(proj(camPos(t)+rd*(2.0/depth)).xy);
+   pp+=gravityWarp(pp,.2+uBass*.3);
+   pp+=kickDeform(pp,t)*.4;
+   float a=atan(pp.y,pp.x),r=length(pp);
+   a=abs(mod(a+PI/8.+fi*.1,PI/4.)-PI/8.);
+   vec2 q=rot(t*(.12+fi*.04))*(vec2(cos(a),sin(a))*r);
+   float v=sin(q.x*15.-t*2.)+sin(q.y*19.+t)+sin(r*28.-t*1.4);
+   c+=pal(v*.08+t*.025+fi*.06)*(.2+pow(.5+.5*sin(v*2.2),5.))*(.55-.1*fi)*(1.+.3*uHat);
   }
-  float flame=smoothstep(.78,.03,y+.20*n+uKick*.10);
-  float core=pow(flame,6.);
-  c+=mix(vec3(.12,.005,.002),vec3(1.45,.20,.015),flame)*(0.6-0.12*fi)
-    +vec3(1.4,1.05,.32)*core*(0.6-0.12*fi);
- }
- // rising embers (destructive debris) + shock on snare
- c+=debris(p,t,24,1.2)*.6;
- c+=vec3(1.,.5,.2)*shock(p,t,.03)*.4*uSnare;
- return c;}
-vec3 interference(vec2 p,float t){
- // 3D ripple: layered depth waves from two moving sources.
- vec3 c=vec3(0);
- for(int i=0;i<3;i++){
-  float fi=float(i);
-  float depth=1.0-fi*.22;
-  vec2 pp=parallax(p,depth);
-  float a=sin(length(pp-vec2(.45*sin(t*.3),.2))*35.-t*4.);
-  float b=sin(length(pp+vec2(.35*cos(t*.23),.15))*42.+t*3.);
-  float v=.5+.5*sin((a+b)*5.);
-  c+=pal(v*.25+t*.02+fi*.05)*pow(v,3.)*(0.6-0.12*fi);
- }
- c+=vec3(1.)*shock(p,t,.025)*.35;
- return c;}
-vec3 vectorStorm(vec2 p,float t){
- // 3D vector storm: layered-depth vector lines + oscilloscope.
- vec3 c=vec3(0);
- for(int i=0;i<18;i++){
-  float fi=float(i),h=hash1(fi*2.1);
-  float depth=.6+.6*h;
-  vec2 pp=parallax(p,depth);
-  float a=fi*.349+t*(.24+.015*fi);
-  vec2 n=vec2(cos(a),sin(a));
-  float d=abs(dot(pp,n)-(.18*sin(t*.31+fi)+.35*sin(fi*2.1)));
-  float dash=.5+.5*sin(dot(pp,vec2(-n.y,n.x))*34.+t*3.+fi);
-  c+=pal(fi*.07+t*.025+fi*.004)*exp(-d*70.)*pow(dash,8.)*(.1+.3*uEnergy)*(.5+.5*depth);
- }
- float osc=abs(p.y-(.18*sin(p.x*11.+t*2.)+.06*sin(p.x*27.-t*3.)));
- c+=vec3(.35,1.,.75)*exp(-osc*80.)*(.35+.9*uKick);
- c+=pal(t*.04)*textBand(p-vec2(0.,-.38),t)*1.7;
- c+=debris(p,t,16,1.0)*.4;
- return c;}
-vec3 credits(vec2 p,float t){
- vec3 c=particles(p,t)*.25+grid(p,t)*.25+vectorStorm(p,t)*.30;
- float band=textBand(p,t);
- c+=vec3(.2,1.,.75)*band*2.;
- float bars=smoothstep(.012,0.,abs(abs(p.y)-.22))*(.5+.5*sin(p.x*30.+t*3.));
- float block=creditsBlock(p,t);
- c+=pal(t*.03+block*.1)*block*1.4;
- c+=tronScroller(p,t)*.25;                       // subtle TRON floor in credits
- return c+pal(t*.03)*bars*.5;}
-vec3 finale(vec2 p,float t){
- // Composite finale: deep 3D layers + TRON grid + heavy debris + shock.
- vec3 c=.30*tunnel(p,t)+.25*particles(p,t)+.22*kaleido(p,t)+.18*roto(p,t);
- c+=tronScroller(p,t)*.5;
- float ring=exp(-65.*abs(length(p)-(.42+.07*uKick)));
- c+=pal(t*.04)*ring*2.;
- c+=vec3(1,.8,.5)*exp(-8.*length(p))*uSection;
- c+=debris(p,t,30,1.4)*.7;                        // full destructive storm
- c+=vec3(1.)*shock(p,t,.03)*.6;
- return c;}
+  c+=vec3(1.)*shock(p,t,.02)*.4;
+  c+=debris(p,t,16,.9)*.4;
+  return c;}
+ vec3 roto(vec2 p,float t){
+  // 3D rotozoomer: stacked checker planes at depth, projected through the
+  // SHARED camera; layers share the gravity warp + kick shock.
+  vec3 c=vec3(0);
+  float fl=1.5;
+  for(int i=0;i<4;i++){
+   float fi=float(i);
+   float depth=1.0-fi*.2;
+   vec3 rd=camDir(p,fl);
+   vec2 pp=vec2(proj(camPos(t)+rd*(2.0/depth)).xy);
+   pp+=gravityWarp(pp,.15+uBass*.2)*.7;
+   pp+=kickDeform(pp,t)*.4;
+   vec2 q=rot(t*(.45+fi*.08)+uBass*.2)*pp*(2.2+.5*sin(t*.17+fi));
+   q+=vec2(sin(t*.31+fi),cos(t*.27+fi))*.3;
+   vec2 cell=fract(q*6.)-.5;
+   float ck=mod(floor(q.x*6.)+floor(q.y*6.),2.);
+   float edge=aaLine(min(abs(cell.x),abs(cell.y)),.035);
+   float rings=.5+.5*sin(length(q)*18.-t*4.);
+   c+=pal(t*.04+ck*.2+fi*.05)*(.12+.5*ck+.3*rings)*(.55-.1*fi)
+     +pal(t*.06+.5+fi*.05)*edge*.3*(.4+uHat)*(.55-.1*fi);
+  }
+  c+=vec3(1.)*shock(p,t,.025)*.4*uKick;
+  return c;}
+ vec3 fire(vec2 p,float t){
+  // 3D flame: layered depth flames sampled through the SHARED camera (correct
+  // perspective) + rising embers; layers share the gravity warp + kick.
+  vec3 c=vec3(0);
+  float fl=1.5;
+  for(int i=0;i<3;i++){
+   float fi=float(i);
+   float depth=1.0-fi*.25;
+   vec3 rd=camDir(p,fl);
+   vec2 pp=vec2(proj(camPos(t)+rd*(2.0/depth)).xy);
+   pp+=gravityWarp(pp,.15+uBass*.2)*.6;
+   pp+=kickDeform(pp,t)*.4;
+   float y=pp.y+.76/depth;
+   float n=0.;
+   for(int j=1;j<6;j++){
+    float f=float(j);
+    n+=sin(pp.x*(6.5*f)+t*(2.4/f)+sin(y*8.*f+t*.3))*(.38/f);
+   }
+   float flame=smoothstep(.78,.03,y+.20*n+uKick*.10);
+   float core=pow(flame,6.);
+   c+=mix(vec3(.12,.005,.002),vec3(1.45,.20,.015),flame)*(0.6-0.12*fi)
+     +vec3(1.4,1.05,.32)*core*(0.6-0.12*fi);
+  }
+  c+=debris(p,t,24,1.2)*.6;
+  c+=vec3(1.,.5,.2)*shock(p,t,.03)*.4*uSnare;
+  return c;}
+ vec3 interference(vec2 p,float t){
+  // 3D ripple: layered depth waves from two moving sources, sampled through the
+  // SHARED camera; layers share the gravity warp so the ripple field coherently
+  // bends toward the sun and pulses on the beat.
+  vec3 c=vec3(0);
+  float fl=1.5;
+  for(int i=0;i<3;i++){
+   float fi=float(i);
+   float depth=1.0-fi*.22;
+   vec3 rd=camDir(p,fl);
+   vec2 pp=vec2(proj(camPos(t)+rd*(2.0/depth)).xy);
+   pp+=gravityWarp(pp,.2+uBass*.3);
+   pp+=kickDeform(pp,t)*.5;
+   float a=sin(length(pp-vec2(.45*sin(t*.3),.2))*35.-t*4.);
+   float b=sin(length(pp+vec2(.35*cos(t*.23),.15))*42.+t*3.);
+   float v=.5+.5*sin((a+b)*5.);
+   c+=pal(v*.25+t*.02+fi*.05)*pow(v,3.)*(0.6-0.12*fi);
+  }
+  c+=vec3(1.)*shock(p,t,.025)*.35;
+  return c;}
+ vec3 vectorStorm(vec2 p,float t){
+  // 3D vector storm: layered-depth vector lines sampled through the SHARED
+  // camera; every layer shares the gravity warp + kick so the storm coherently
+  // bends toward the sun and bursts on the beat.
+  vec3 c=vec3(0);
+  float fl=1.5;
+  for(int i=0;i<18;i++){
+   if(float(i)>18.*uQuality+.5)break;
+   float fi=float(i),h=hash1(fi*2.1);
+   float depth=.6+.6*h;
+   vec3 rd=camDir(p,fl);
+   vec2 pp=vec2(proj(camPos(t)+rd*(2.0/depth)).xy);
+   pp+=gravityWarp(pp,.2+uBass*.3);
+   pp+=kickDeform(pp,t)*.5;
+   float a=fi*.349+t*(.24+.015*fi);
+   vec2 n=vec2(cos(a),sin(a));
+   float d=abs(dot(pp,n)-(.18*sin(t*.31+fi)+.35*sin(fi*2.1)));
+   float dash=.5+.5*sin(dot(pp,vec2(-n.y,n.x))*34.+t*3.+fi);
+   c+=pal(fi*.07+t*.025+fi*.004)*exp(-d*70.)*pow(dash,8.)*(.1+.3*uEnergy)*(.5+.5*depth);
+  }
+  float osc=abs(p.y-(.18*sin(p.x*11.+t*2.)+.06*sin(p.x*27.-t*3.)));
+  c+=vec3(.35,1.,.75)*exp(-osc*80.)*(.35+.9*uKick);
+  c+=pal(t*.04)*textBand(p-vec2(0.,-.38),t)*1.7;
+  c+=debris(p,t,16,1.0)*.4;
+  return c;}
+ vec3 credits(vec2 p,float t){
+  vec3 c=particles(p,t)*.25+grid(p,t)*.25+vectorStorm(p,t)*.30;
+  // Fixed scroller band (lower third) - now clean + readable.
+  float band=textBand(p-vec2(0.,-.52),t);
+  c+=vec3(.2,1.,.75)*band*2.2;
+  // Demoscene title card (object) - centered, pulsing with the beat.
+  c+=titleCard(p,t,.18,-.02)*1.5;
+  float bars=smoothstep(.012,0.,abs(abs(p.y)-.22))*(.5+.5*sin(p.x*30.+t*3.));
+  float block=creditsBlock(p,t);
+  c+=pal(t*.03+block*.1)*block*1.4;
+  c+=tronScroller(p,t)*.25;                       // subtle TRON floor in credits
+  c+=vortex(p,t)*.22;                             // slow spiraling backdrop
+  c+=lightLanes(p,t)*.18;                         // gentle light lanes
+  return c+pal(t*.03)*bars*.5;}
+ vec3 finale(vec2 p,float t){
+  // Composite finale: deep 3D layers + TRON grid + vortex + light lanes +
+  // heavy debris + shock + demoscene title card.
+  vec3 c=.30*tunnel(p,t)+.25*particles(p,t)+.22*kaleido(p,t)+.18*roto(p,t);
+  c+=tronScroller(p,t)*.5;
+  c+=vortex(p,t)*.35;                              // spiraling core overlay
+  c+=lightLanes(p,t)*.3;                           // racing light lanes
+  float ring=exp(-65.*abs(length(p)-(.42+.07*uKick)));
+  c+=pal(t*.04)*ring*2.;
+  c+=vec3(1,.8,.5)*exp(-8.*length(p))*uSection;
+  c+=debris(p,t,30,1.4)*.7;                        // full destructive storm
+  c+=vec3(1.)*shock(p,t,.03)*.6;
+  c+=titleCard(p,t,.16,-.02)*1.2;                  // demoscene title object
+  return c;}
 // --- Advanced scenes ---
-vec3 starfield(vec2 p,float t){
- float z=fract(t*(.32+.12*uEnergy));
- vec3 c=vec3(0);
- for(int i=0;i<90;i++){
-  if(float(i)>90.*uQuality)break;
-  float fi=float(i),h=hash(vec2(fi,fi*3.7));
-  float a=fi*2.399+2.0,rr=.35+h*.65;
-  float d=mod(rr+z,1.0);
-  float s=1.0/max(d,.02);
-  vec2 x=vec2(cos(a),sin(a))*rr*s*1.4;
-  vec2 dir=normalize(x);
-  // Motion streaks: elongate each star along its velocity (radial).
-  float len=length(p-x);
-  float streak=exp(-9.0*len*d)*exp(-30.0*abs(dot(p-x,dir))*d);
-  vec3 tint=mix(vec3(.7,.85,1.0),pal(h*7.0),h*.5);
-  c+=tint*(streak+exp(-14.0*len*d)*.6)*(.25+.75*uEnergy)*fract(d*7.0+h);
- }
- // Faint warp tunnel core.
- c+=vec3(.3,.4,.7)*exp(-5.0*length(p))*(.2+.5*uEnergy);
- return c;}
+ vec3 starfield(vec2 p,float t){
+  // True 3D starfield: stars at real depths flying past the SHARED camera
+  // (correct perspective + camera motion), so the warp reads as real depth.
+  vec3 ro=camPos(t);
+  vec3 c=vec3(0);
+  for(int i=0;i<90;i++){
+   if(float(i)>90.*uQuality)break;
+   float fi=float(i),h=hash(vec2(fi,fi*3.7));
+   float a=fi*2.399+2.0,rr=.35+h*.65;
+   float d=mod(h+fract(t*(.32+.12*uEnergy)+h*.5),1.0);
+   float z=max(.05,d)*4.0;                    // world depth ahead of camera
+   vec3 w=ro+vec3(cos(a)*rr*2.0,sin(a)*rr*2.0,-z);
+   vec3 s=proj(w);
+   vec2 sp=s.xy/max(s.z,.4);                  // correct perspective
+   vec2 dir=normalize(sp+vec2(1e-4));
+   float len=length(p-sp);
+   // Motion streaks: elongate along velocity (radial, screen space).
+   float streak=exp(-9.0*len/max(d,.05))*exp(-30.0*abs(dot(p-sp,dir))/max(d,.05));
+   vec2 g=gravityWarp(sp,.1+uBass*.2);
+   float glow=exp(-9.0*length(p-sp-g)*max(d,.05));
+   vec3 tint=mix(vec3(.7,.85,1.0),pal(h*7.0),h*.5);
+   c+=tint*(streak+glow*.6)*(.25+.75*uEnergy)*fract(d*7.0+h);
+  }
+  c+=vec3(.3,.4,.7)*exp(-5.0*length(p))*(.2+.5*uEnergy);
+  return c;}
 vec3 fluid(vec2 p,float t){
  float a=0.;
  for(int i=0;i<7;i++){

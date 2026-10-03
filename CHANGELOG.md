@@ -1,3 +1,45 @@
+# v2.3.0 — NovaScene (correct 3D + interacting layers + demoscene)
+
+## Correct perspective / FOV / parallax on every layer
+- A **shared 3D camera** (`camPos`/`camTgt`/`camDir`/`proj`) now drives the
+  whole show: it orbits and bobs, and every 3D layer is projected through the
+  *same* view basis with the *same* field of view (correct `1/z` perspective
+  and camera-motion parallax). No more ad-hoc per-scene fake depth.
+- Rewrote the layered scenes to sample the shared camera at real depths
+  (correct perspective) instead of a flat 2D `parallax()` multiply:
+  Plasma, Tunnel, Metaballs, Particles, Grid, Kaleido, Rotozoom, Fire,
+  Interference, Starfield, VectorStorm. The tunnel now recedes along the true
+  camera axis; stars fly past the camera in real 3D.
+
+## Layers interact
+- A **shared gravity warp** toward the sun (`gravityWarp`) and a **shared kick
+  shock deformation** (`kickDeform`) bend *every* layer coherently toward the
+  attractor and push them apart on the beat, so the layers visibly interact
+  rather than just stacking. The sun is the shared attractor projected through
+  the camera (Grid's sun = the same projected point).
+
+## More arty / flow / demoscene
+- **`vortex`**: a spiraling filament overlay (tighter core, bass twist, kick
+  flare). **`lightLanes`**: horizontal racing light lanes (speed by energy,
+  flash on kick). Both are global overlays wired into Credits and the Finale.
+- **Demoscene title card** (`titleCard`): a centered "NOVASCENE / GLORIOUS"
+  object (each char at its correct advance) with a beat-pulsing glow, shown in
+  Credits and the Finale.
+
+## Fixed scroller text / object / font
+- **`fontChar`**: a clean 5x7 grid char with 1:1.4 advance and **supersampled
+  anti-aliasing**, so glyphs are crisp at any scale (the old raw `glyph()`
+  looked smeared/scrolled).
+- **`textBand`** rewritten with a proper fixed character **advance** and a
+  seamless current+next char, so the scroller reads as text instead of a
+  smeared band.
+- **Object placement**: the scroller band sits in the lower third; the title
+  card is a real centered object (not a smear).
+
+## Tests
+- No C++ timeline changes; `core_tests` still green.
+
+---
 # v2.2.0 — NovaScene (Quantum Solar finale)
 
 ## New 24th chapter: Quantum

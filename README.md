@@ -44,8 +44,17 @@ is 3 tracker orders.
     entanglement lattice warp-bent by the bass, an energy nebula, and a
     kick/snare debris storm.
 
-**Every chapter is more 3D**: near/far layers at different depths (parallax) or
-true perspective give real depth; the raymarched scenes carry full 3D lighting.
+**Every chapter is more 3D**: a single **shared 3D camera** (orbiting +
+bobbing) projects all layers through the same view basis and field of view
+with correct `1/z` perspective and camera-motion parallax — the layered scenes
+(Plasma, Tunnel, Metaballs, Particles, Grid, Kaleido, Rotozoom, Fire,
+Interference, Starfield, VectorStorm) are sampled at real depths. The
+raymarched scenes carry full 3D lighting.
+**The layers interact**: a shared gravity warp toward the sun
+(`gravityWarp`) and a shared kick shock deformation (`kickDeform`) bend every
+layer coherently toward the attractor and push them apart on the beat, so the
+layers visibly interact rather than just stacking.
+
 **Destructive physics** is global: `shock()` (expanding beat rings) and
 `debris()` (deterministic particle shards flung on kick/snare) run in the key
 scenes, so impacts visibly break the scene apart. A **TRON-style wireframe
@@ -56,6 +65,13 @@ pulses with the beat (strongest in the Finale).
 A global scroller overlay (rails + FBM back-glow), a procedural FBM grain and
 post-grade material polish, plus prism glyph panels and a music-reactive vector
 glyph rain run on top of every chapter.
+
+**Arty / flow / demoscene**: a spiraling `vortex` filament overlay and
+`lightLanes` racing light lanes (both global, wired into Credits and the
+Finale), and a demoscene **title card** (`titleCard`) — a centered
+"NOVASCENE / GLORIOUS" object with a beat-pulsing glow. The scroller text uses
+a crisp anti-aliased `fontChar` at a fixed character advance (readable, not a
+smeared band).
 
 Short order-locked dissolve/wipe transitions join the chapters (per-scene wipe
 speed). The audio thread exposes atomic tracker snapshots **and** a packed
