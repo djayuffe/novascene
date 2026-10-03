@@ -4,6 +4,8 @@ Renderer::~Renderer(){ shutdown(); }
 void Renderer::shutdown(){
   if(sceneProg_){glDeleteProgram(sceneProg_);sceneProg_=0;}
   if(postProg_){glDeleteProgram(postProg_);postProg_=0;}
+  if(vao_){glDeleteVertexArrays(1,&vao_);vao_=0;}
+  if(vbo_){glDeleteBuffers(1,&vbo_);vbo_=0;}
   destroyFbo();
 }
 GLuint Renderer::compile(GLenum t,const std::string&s){
@@ -54,9 +56,16 @@ bool Renderer::init(const std::filesystem::path&d){
     auto vs2=compile(GL_VERTEX_SHADER,readText(d/"fullscreen.vert"));
     auto ps=compile(GL_FRAGMENT_SHADER,readText(d/"post.frag"));
     postProg_=link(vs2,ps,"post");
-    // The vertex shader builds the fullscreen triangle from gl_VertexID and
-    // declares no vertex attributes, so no VBO/VAO/attribute setup is needed -
-    // glDrawArrays(GL_TRIANGLES,0,3) supplies the three vertex IDs directly.
+    // Minimal VBO+VAO. The vertex shader builds the triangle from gl_VertexID
+    // and declares no vertex attributes, so the attribute data is never read -
+    // but binding a real (empty) VAO is more robust across Apple/Metal GL
+    // drivers than relying on the default VAO 0 with gl_VertexID alone.
+    glGenBuffers(1,&vbo_);
+    glBindBuffer(GL_ARRAY_BUFFER,vbo_);
+    glBufferData(GL_ARRAY_BUFFER,16,nullptr,GL_STATIC_DRAW); // placeholder, unused
+    glGenVertexArrays(1,&vao_);
+    glBindVertexArray(vao_);
+    glBindVertexArray(0);
     // Cache scene uniforms
     #define U(field,name) u_.field=loc(sceneProg_,name)
     U(resolution,"uResolution");U(time,"uTime");U(beat,"uBeat");U(beatPhase,"uBeatPhase");
@@ -96,7 +105,7 @@ void Renderer::draw(const MusicalControls&c,const SceneState&s){
   glUniform1i(u_.scene,int(s.current));glUniform1i(u_.prevScene,int(s.previous));
   glUniform1f(u_.transition,s.transitionSpeed);
   glUniform1f(u_.stereo,c.stereo);glUniform1f(u_.low,c.low);glUniform1f(u_.mid,c.mid);glUniform1f(u_.high,c.high);
-  glBindVertexArray(0);   // gl_VertexID-driven triangle: no VAO/attributes
+  glBindVertexArray(vao_);   // empty VAO: triangle comes from gl_VertexID
   glDrawArrays(GL_TRIANGLES,0,3);
   // Pass 2: post -> screen
   glBindFramebuffer(GL_FRAMEBUFFER,0);
