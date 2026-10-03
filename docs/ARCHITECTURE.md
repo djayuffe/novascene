@@ -8,7 +8,7 @@
 Elapsed seconds drift conceptually when tracker tempo/speed commands change. Orders/rows remain the compositional coordinates of the module, so chapter changes use them. Seconds remain useful for continuous animation phase.
 
 ## Rendering
-All effects share a fullscreen triangle. `uScene` selects the active algorithm and `uPrevScene` retains continuity during transitions. Common musical uniforms modulate geometry, brightness and motion.
+All effects share a fullscreen triangle. `uScene` selects the active algorithm and `uPrevScene` retains continuity during transitions. Common musical uniforms modulate geometry, brightness and motion. Text is rendered inside the fragment shader with a compact 5x7 bitmap font and a deterministic message table, avoiding texture uploads or font dependencies while still producing readable scroller content.
 
 ## Failure modes
 Missing S3M: visual-only fallback. Invalid module: same fallback. Shader compile/link failure: fail-fast. Audio device failure: module closes and fallback remains available.

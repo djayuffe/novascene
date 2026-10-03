@@ -21,7 +21,7 @@ int main() {
   CHECK(state.current == ss::SceneId::Tunnel);
   CHECK(state.local > .16f && state.local < .17f);
 
-  controls.order = 42;
+  controls.order = 45;
   controls.row = 0;
   state = timeline.evaluate(controls);
   CHECK(state.current == ss::SceneId::Finale);

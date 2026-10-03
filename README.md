@@ -25,7 +25,9 @@ The show is arranged as 15 synchronized chapters:
 - rotozoomer textureless pattern scene;
 - procedural fire and heat shimmer;
 - interference/ripple wave scene;
-- scrolling greetings and credits;
+- readable bitmap-font text scroller/greetings;
+- vector-storm oscilloscope scene with dashed line bursts;
+- scrolling credits;
 - composite finale that layers the strongest motifs.
 
 Short order-locked dissolve/wipe transitions join the chapters. The audio
