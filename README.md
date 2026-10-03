@@ -27,6 +27,7 @@ The show is arranged as 15 synchronized chapters:
 - interference/ripple wave scene;
 - readable bitmap-font text scroller/greetings;
 - vector-storm oscilloscope scene with dashed line bursts;
+- procedural FBM texture, grain, scroller rails and post-grade material polish;
 - scrolling credits;
 - composite finale that layers the strongest motifs.
 
