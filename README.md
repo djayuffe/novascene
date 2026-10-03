@@ -11,32 +11,42 @@ dependencies and optional music stay under their own licenses.
 
 ## Effects and production logic
 
-The show is arranged as 24 synchronized chapters (3 tracker orders each):
+The show opens on Plasma (the old Boot chapter was dropped) and runs **23
+synchronized chapters**. Plasma is a short 1-order opener; every other chapter
+is 3 tracker orders.
 
-1. **Boot** — phosphor logo, star noise, scope rings, progress bar.
-2. **Plasma** — interference plasma + palette sweeps, bass highlight layer.
-3. **Tunnel** — checker/rib tunnel, bass-reactive speed, kick seam pulse.
-4. **Metaballs** — 12-ball implicit field, snare threshold pulses.
-5. **Voxel** — 110-slab heightfield flight, kick elevation energy.
-6. **Particles** — 64-orbit vector galaxy, hat density, stereo spread.
-7. **Fractal** — Julia zoom/breathe, orbit-trap glow, melody color phase.
-8. **Grid** — perspective neon floor + sun, energy-driven scroll.
-9. **Raymarch** — SDF torus + sphere, kick-driven lighting.
-10. **Kaleido** — 8-way mirror chamber, hat shimmer.
-11. **Rotozoom** — anti-aliased checker/rotozoomer, rings.
-12. **Fire** — multi-octave procedural flame wall, snare sparks.
-13. **Interference** — dual-source ripple field.
-14. **VectorStorm** — 18 vector-line bursts + oscilloscope + greets band.
-15. **Credits** — scrolling greets + two-column name block + bars.
-16. **Finale** — tunnel + particles + kaleido + roto recombined + ring flash.
-17. **Starfield** — 90-warp hyperspace streaks, energy throttle.
-18. **Fluid** — 5-blob metaball field + FBM noise, snare flash.
-19. **Icosahedron** — SDF icosahedron raymarch, fresnel + kick.
-20. **Warp** — 5-iteration FBM domain warp, bass glow.
-21. **Prism** — 3-segment spectral prism, energy throttle, kick core.
-22. **Lissajous** — 40-point Lissajous orbit + scope line, melody drive.
-23. **Orbits** — 6-planet orbital system, bass + kick.
-24. **Datastream** — 26-column digital-rain, high-band flicker.
+1. **Plasma** — 3-layer domain-warped plasma, depth parallax (short opener).
+2. **Tunnel** — 3D perspective tunnel, vanishing-point core, forward shock ring.
+3. **Metaballs** — depth-scaled 3D ball field, snare fracture shock + debris.
+4. **Voxel** — perspective heightfield, camera bob on kick, craters, sky.
+5. **Particles** — 3D particle galaxy (real depths), kick burst.
+6. **Fractal** — pure-3D raymarched Mandelbulb, lighting/shadow/AO, debris.
+7. **Grid** — perspective neon floor + sun + sky/stars, kick shock ring.
+8. **Raymarch** — SDF torus + sphere, 3-light rig, soft shadow, AO, fresnel.
+9. **Kaleido** — 4-depth nested mirror chamber, shock + debris.
+10. **Rotozoom** — 4 stacked checker planes at depth (parallax), kick shock.
+11. **Fire** — 3-depth flame layers + rising embers, snare shock.
+12. **Interference** — 3-depth dual-source ripple field, shock.
+13. **VectorStorm** — layered-depth vector lines + oscilloscope + greets.
+14. **Credits** — scroller + two-column name block + subtle TRON floor.
+15. **Finale** — tunnel + particles + kaleido + roto + TRON grid + full debris storm.
+16. **Starfield** — 90-warp hyperspace streaks + tint, energy throttle.
+17. **Fluid** — 7-blob field + FBM + caustics, snare flash.
+18. **Icosahedron** — SDF icosahedron + orbiting sphere, 3-light rig, shadow/AO.
+19. **Warp** — 5-iteration FBM domain warp, 2 octaves, bass glow.
+20. **Prism** — 3-segment spectral prism, energy throttle, kick core.
+21. **Lissajous** — 40-point Lissajous orbit + scope line, melody drive.
+22. **Orbits** — 6-planet 3D ellipses + corona, bass + kick.
+23. **Datastream** — 26-column digital-rain with falling glyphs, high-band flicker.
+
+**Every chapter is more 3D**: near/far layers at different depths (parallax) or
+true perspective give real depth; the raymarched scenes carry full 3D lighting.
+**Destructive physics** is global: `shock()` (expanding beat rings) and
+`debris()` (deterministic particle shards flung on kick/snare) run in the key
+scenes, so impacts visibly break the scene apart. A **TRON-style wireframe
+parallel scroller** (glowing floor + ceiling grids, a central light blade and
+sweeping light lanes) is a global overlay that fades in on section drops and
+pulses with the beat (strongest in the Finale).
 
 A global scroller overlay (rails + FBM back-glow), a procedural FBM grain and
 post-grade material polish, plus prism glyph panels and a music-reactive vector
@@ -63,10 +73,11 @@ Two-pass OpenGL 3.3 (3.2 Core on Apple), **true HDR**:
   fractal, raymarch, icosahedron, starfield, lissajous, orbits) by drawable
   pixel count.
 - **Pass 2** — a post shader samples the scene texture and does the **HDR
-  pipeline**: radial chromatic aberration, a soft-threshold 8-tap diagonal
-  bloom (kick-scaled), scanlines, a subtle CRT scan modulation, a vignette, an
-  **ACES filmic tone map** of the unbounded light, gentle saturation and a
-  final gamma.
+  pipeline**: kick-pulsed radial chromatic aberration, a soft-threshold 8-tap
+  diagonal bloom (kick-scaled), **god rays**, an **anamorphic lens flare** with
+  ghost dots, scanlines, a subtle CRT scan modulation, a vignette, animated
+  film grain, an **ACES filmic tone map** of the unbounded light, gentle
+  saturation, a beat flash and a final gamma.
 
 The renderer caches every uniform location at init, builds the fullscreen
 triangle from a real VBO (not `gl_VertexID`), and rebuilds the FBO only on

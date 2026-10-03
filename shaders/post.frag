@@ -3,30 +3,49 @@ in vec2 uv; out vec4 fragColor;
 uniform vec2 uResolution; uniform float uTime,uKick,uSnare,uEnergy,uBeat,uQuality;
 uniform sampler2D uScene;
 #define PI 3.14159265359
+float hash21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
+vec3 pal2(float t){return .5+.5*cos(6.28318*(vec3(.33,.50,.10)+t*vec3(1.,.9,.7)));}
 // ACES filmic tone map (unbounded input -> [0,1]).
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){
  vec2 p=(gl_FragCoord.xy*2.-uResolution)/uResolution.y;
  vec2 uv0=gl_FragCoord.xy/uResolution;
- // Chromatic aberration (radial, stronger at edges)
- float ca=.0016*length(p);
+ // Chromatic aberration (radial, pulses harder on kick).
+ float ca=.0016*length(p)*(1.0+1.5*uKick);
  vec3 c;
  c.r=texture(uScene,uv0+vec2(ca,ca*.5)).r;
  c.g=texture(uScene,uv0).g;
  c.b=texture(uScene,uv0-vec2(ca,ca*.5)).b;
  // HDR bloom: soft-threshold the bright parts, 8-tap diagonal blur.
  vec3 b=vec3(0);
- float thr=.6;
+ float thr=.55;
  float r=max(uResolution.x,uResolution.y)*.0016;
  for(int i=0;i<8;i++){
   float a=6.28318*float(i)/8.;
   vec2 o=vec2(cos(a),sin(a))*r;
   vec3 s=texture(uScene,uv0+o).rgb;
-  s=max(s-vec3(thr),vec3(0.))*1.6;
+  s=max(s-vec3(thr),vec3(0.))*1.7;
   b+=s;
  }
  b*=.125;
- c+=b*(.6+.5*uKick);
+ c+=b*(.6+.6*uKick);
+ // God rays: radial anamorphic streaks from the center, beat-driven.
+ vec2 toC=uv0-vec2(.5);
+ float rays=0.0;
+ for(int i=0;i<5;i++){
+  float a=6.28318*float(i)/5.0+uTime*.15;
+  vec2 dir=vec2(cos(a),sin(a));
+  rays+=exp(-abs(dot(normalize(toC+1e-4),dir))*3.5)*exp(-length(toC)*2.0);
+ }
+ c+=vec3(.3,.5,.9)*rays*(.05+.12*uEnergy+ .1*uBeat);
+ // Lens flare: anamorphic horizontal streak + ghost dots along the axis.
+ vec2 fl=toC;
+ c+=vec3(.4,.6,1.)*exp(-abs(fl.y)*220.0)*exp(-abs(fl.x)*3.0)*(.1+.3*uKick);
+ for(int i=1;i<4;i++){
+  float fi=float(i);
+  vec2 g=vec2(.5)-fl*fi*.5;
+  c+=pal2(uTime*.05+fi*.2)*exp(-120.0*dot(g,g))*(.15+.35*uKick)/fi;
+ }
  // Scanlines + subtle CRT modulation
  float sl=1.-.05*smoothstep(.4,.6,fract(gl_FragCoord.y*1.5));
  c*=sl;
@@ -35,9 +54,14 @@ void main(){
  // Vignette
  float vig=1.-.18*dot(p,p);
  c*=max(.4,vig);
+ // Animated film grain (very subtle, flickers with time).
+ float grain=(hash21(gl_FragCoord.xy+floor(uTime*60.0))-.5)*.03;
+ c+=vec3(grain);
  // Tone map (ACES) + gentle saturation + gamma
  c=aces(c*1.25);
- c=mix(vec3(dot(c,vec3(.299,.587,.114))),c,1.06);
+ c=mix(vec3(dot(c,vec3(.299,.587,.114))),c,1.07);
  c=pow(max(c,vec3(0.)),vec3(.92));
+ // Beat flash: a brief white lift on strong beats.
+ c+=vec3(1.)*uKick*uBeat*.06;
  fragColor=vec4(c,1);
 }

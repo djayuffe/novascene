@@ -1,3 +1,44 @@
+# v2.1.0 — NovaScene (3D / physics / brain sync)
+
+## Dropped the opener, shortened the next
+- **Boot removed** — the show now opens directly on **Plasma**, which is a
+  short **1-order** chapter (was 3). 23 chapters total; the Timeline walks
+  per-scene order lengths (`ordersFor`), so the shortened opener is handled
+  without special-casing the rest.
+
+## More 3D + depth in every effect
+- Depth parallax (`parallax`) and true perspective (`1/z`) layered into
+  Plasma, Tunnel, Metaballs, Voxel, Particles, Grid, Kaleido, Rotozoom, Fire,
+  Interference, VectorStorm, Starfield, Orbits — near/far layers, perspective
+  projection, depth fog, parallax dust/stars.
+- Raymarched scenes (Fractal/Mandelbulb, Raymarch, Icosahedron) keep the full
+  3D rig (orbit+dolly camera, 3-light, soft shadow, AO, fresnel).
+
+## Destructive physics
+- New global `shock()` (expanding beat rings) and `debris()` (deterministic
+  particle shards flung on kick/snare) — wired into Plasma, Tunnel, Metaballs,
+  Voxel, Particles, Fractal, Grid, Kaleido, Rotozoom, Fire, Interference,
+  VectorStorm, Credits and the Finale, so hits visibly break the scene apart.
+
+## TRON-style wireframe parallel scroller
+- New global `tronScroller()`: glowing floor + ceiling wireframe grids, a
+  central light blade, and sweeping light lanes. It fades in on section drops,
+  pulses with the beat, and is strongest in the Finale; a subtle version sits
+  under Credits.
+
+## More music sync (brain)
+- `beatPulse()` (tighter than `uBeat`) drives the TRON overlay, shock rings,
+  god rays and the post-pass flare/flash. Band + section controls feed more
+  of the effects.
+
+## Eyecandy (post pass)
+- God rays, anamorphic lens flare + ghost dots, kick-pulsed chromatic
+  aberration, animated film grain, beat flash, stronger HDR bloom.
+
+## Tests
+- `core_tests` updated for the 23-scene, short-Plasma ordering.
+
+---
 # v2.0.0 — NovaScene
 
 Renamed from ShockScene and expanded from 16 to **24 chapters** with a modern

@@ -2,20 +2,45 @@
 namespace ss {
 const char* Timeline::name(SceneId s){
   static constexpr const char*n[]= {
-    "BOOT","PLASMA","TUNNEL","METABALLS","VOXEL","PARTICLES","FRACTAL","GRID","RAYMARCH","KALEIDO",
-    "ROTOZOOM","FIRE","INTERFERENCE","VECTORSTORM","CREDITS","FINALE",
+    "PLASMA","TUNNEL","METABALLS","VOXEL","PARTICLES","FRACTAL","GRID","RAYMARCH","KALEIDO","ROTOZOOM",
+    "FIRE","INTERFERENCE","VECTORSTORM","CREDITS","FINALE",
     "STARFIELD","FLUID","ICOSAHEDRON","WARP","PRISM","LISSAJOUS","ORBITS","DATASTREAM"
   };
   return n[std::clamp(int(s),0,int(SceneId::Count)-1)];
 }
+int Timeline::ordersFor(int sceneIndex){
+  // The opener (Plasma) is a short 1-order chapter; every other chapter is 3.
+  return sceneIndex==0?1:kOrdersPerScene;
+}
+namespace {
+// Cumulative order offsets: scene i begins at startOrder[i].
+int startOrder(int i){
+  int o=0;
+  for(int k=0;k<i;k++) o+=Timeline::ordersFor(k);
+  return o;
+}
+}
 SceneState Timeline::evaluate(const MusicalControls&c)const{
-  const int raw=(c.order>0)?(c.order/kOrdersPerScene):int(c.seconds/17.0);
-  const int idx=std::clamp(raw,0,int(SceneId::Count)-1);
+  const int count=int(SceneId::Count);
+  int idx=0;
+  if(c.order>0){
+    // Walk the per-scene order lengths to find which scene c.order falls in.
+    idx=count-1;
+    for(int i=0;i<count;i++){
+      if(c.order<startOrder(i)+ordersFor(i)){ idx=i; break; }
+    }
+  }else{
+    // Visual-only fallback: ~17s per chapter.
+    idx=std::clamp(int(c.seconds/17.0),0,count-1);
+  }
   SceneState s;
-  s.index=idx;s.section=raw;
+  s.index=idx;
+  s.section=idx;
   s.current=SceneId(idx);
   s.previous=SceneId(std::max(0,idx-1));
-  const float f=(float(c.order%kOrdersPerScene)+float(c.row)/64.0f)/float(kOrdersPerScene);
+  const int span=ordersFor(idx);
+  const int sceneOrder=c.order>0?c.order-startOrder(idx):0;
+  const float f=clamp01((float(sceneOrder)+float(c.row)/64.0f)/float(span));
   s.local=clamp01(f);
   s.mix=(idx==0)?1.0f:smooth(0.0f,0.075f,f);
   s.sectionPulse=1.0f-smooth(0.0f,0.20f,f);

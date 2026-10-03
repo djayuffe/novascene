@@ -161,77 +161,186 @@ float creditsBlock(vec2 p,float t){
  c+=col2*glyph(vec2((p.x-.32)*8.0,(y2+.10)*7.0),5);
  c+=col2*glyph(vec2((p.x-.32)*8.0,(y2+.12)*7.0),19);
  c+=col2*glyph(vec2((p.x-.32)*8.0,(y2+.14)*7.0),1);
- c+=col2*glyph(vec2((p.x-.32)*8.0,(y2+.16)*7.0),3);
- c+=col2*glyph(vec2((p.x-.32)*8.0,(y2+.18)*7.0),23);
+  c+=col2*glyph(vec2((p.x-.32)*8.0,(y2+.16)*7.0),3);
+  c+=col2*glyph(vec2((p.x-.32)*8.0,(y2+.18)*7.0),23);
+  return c;
+}
+
+// ---- Global music-reactive impulse + helpers for depth / physics / brain ----
+// Beat pulse: 1 on the beat, decaying through the beat (tighter than uBeat).
+float beatPulse(){return exp(-5.5*uBeatPhase);}
+// Destructive shockwave ring expanding from the center on each strong beat.
+float shock(vec2 p,float t,float width){
+ float speed=.7+.5*uEnergy;
+ float r=mod(t*speed,1.6);
+ float w=max(width,.012);
+ return pulse(length(p)-r,w)*(0.3+0.9*beatPulse())*uKick;
+}
+// Destructive debris: deterministic particle shards flung outward on kick/snare.
+vec3 debris(vec2 p,float t,int n,float spread){
+ vec3 c=vec3(0);
+ float imp=max(uKick,uSnare);
+ for(int i=0;i<n;i++){
+  if(float(i)>n*uQuality)break;
+  float fi=float(i);
+  float h=hash(vec2(fi,fi*3.1+1.7));
+  float ang=h*6.28318+fi*.7;
+  float sp=fract(t*(0.6+h*1.4)+h);
+  vec2 pos=vec2(cos(ang),sin(ang))*sp*spread;
+  vec2 rel=p-pos;
+  float d=dot(rel,rel);
+  c+=pal(h*.6+t*.02)*exp(-d*400.0)*(.4+.8*imp)*fract(sp*3.0+h);
+ }
+ return c;
+}
+// Depth parallax: offset a layer by (1/depth) so near layers move more.
+vec2 parallax(vec2 p,float depth){return p*depth;}
+// TRON-style wireframe parallel scroller: two glowing grids + light blades.
+vec3 tronScroller(vec2 p,float t){
+ vec3 c=vec3(0);
+ float beat=beatPulse();
+ // Near floor grid (bottom half), scrolling toward the viewer.
+ {
+  vec2 q=p;
+  float horizon=-0.05+0.02*sin(t*0.3);
+  float z=1.0/max(0.05,abs(q.y-horizon));
+  vec2 g=vec2(q.x*z*1.6,z*1.2+t*1.4);
+  float line=min(abs(fract(g.x)-0.5),abs(fract(g.y)-0.5));
+  float grid=1.0-smoothstep(0.01,0.05,line);
+  float fade=smoothstep(-0.05,0.5,q.y)*smoothstep(1.0,0.3,q.y);
+  vec3 glow=vec3(0.1,0.85,1.0)*(grid*(0.4+0.9*beat)*fade);
+  // Central light blade running down the middle of the floor.
+  float blade=exp(-abs(q.x)*18.0)*fade*(0.5+0.8*beat);
+  glow+=vec3(0.2,0.9,1.2)*blade*1.4;
+  c+=glow;
+ }
+ // Distant ceiling grid (top half), scrolling the other way, fainter.
+ {
+  vec2 q=p;
+  float horizon=-0.05;
+  float z=1.0/max(0.05,abs(q.y-horizon));
+  vec2 g=vec2(q.x*z*1.1,-z*0.8-t*0.9);
+  float line=min(abs(fract(g.x)-0.5),abs(fract(g.y)-0.5));
+  float grid=1.0-smoothstep(0.012,0.05,line);
+  float fade=smoothstep(0.25,0.9,q.y);
+  c+=vec3(0.1,0.6,1.0)*grid*(0.16+0.4*beat)*fade;
+ }
+ // Horizontal light lanes (parallel scroller rails) sweeping across.
+ for(int i=0;i<4;i++){
+  float fi=float(i);
+  float y=0.12+fi*0.21+0.02*sin(t*0.5+fi);
+  float lane=exp(-abs(p.y-y)*90.0);
+  float streak=exp(-abs(p.x-(-1.4+fract(t*(0.5+fi*0.13))*2.8))*16.0);
+  c+=vec3(0.2,0.9,1.1)*(lane*0.25+lane*streak*(0.7+0.9*beat))*(0.5+0.5*fi/4.0);
+ }
  return c;
 }
 
-vec3 boot(vec2 p,float t){
- float scan=.76+.24*sin(gl_FragCoord.y*PI);
- float rings=exp(-80.*abs(length(p)-(.22+.04*sin(t*2.))));
- float stars=step(.992,hash(floor((p+1.)*vec2(95.,55.)+floor(t*.4))));
- float cross=exp(-60.*abs(p.x))+exp(-60.*abs(p.y));
- float logo=smoothstep(.035,.0,abs(abs(p.x)-.42))+smoothstep(.035,.0,abs(abs(p.y)-.18));
- vec3 c=vec3(.02,.9,.58)*(rings+.2*cross+.5*stars+.25*logo)*scan;
- float bar=smoothstep(.01,.0,abs(p.y+.34))*step(p.x,.3+.2*sin(t*2.))*step(-.4,p.x);
- c+=vec3(.02,.9,.58)*bar*.8;
- return c;}
 vec3 plasma(vec2 p,float t){
- p*=rot(.10*sin(t*.13));
- // Domain-warped plasma for more structure.
- float n=noise(p*2.0+t*.1);
- float warp=.18*sin(p.y*5.-t)+.11*sin(p.x*8+t*.7)+.25*(n-.5);
- vec2 wp=p+warp;
- float v=sin((wp.x+warp)*5.+t)+sin((wp.y-warp)*7.-t*1.2)+sin((wp.x+wp.y)*4.+t*.6)+sin(length(wp)*10.-t*2.);
- float fil=.5+.5*sin(v*2.8+t);
- vec3 c=pal(v*.095+t*.025+uKick*.07)*(.62+.55*fil)*(.75+.35*uMelody);
- c+=pal(t*.03+.2)*pow(fil,9.)*.45*uSnare;
- c+=pal2(t*.05)*pow(fil,4.)*.2*uBass;
- c+=pal(t*.02+.4)*pow(n,3.)*.15*uBass;
+ // 3 layers at different depths (parallax) => real depth; domain-warped.
+ vec3 c=vec3(0);
+ for(int i=0;i<3;i++){
+  float fi=float(i);
+  float depth=1.0-fi*.22;                 // near..far
+  vec2 pp=parallax(p,depth)+.12*fi*vec2(sin(t*.31+fi),cos(t*.27+fi));
+  pp*=rot(.10*sin(t*.13)+fi*.04);
+  float n=noise(pp*2.0+t*(.1+fi*.04));
+  float warp=.18*sin(pp.y*5.-t*fi)+.11*sin(pp.x*8+t*.7)+.25*(n-.5);
+  vec2 wp=pp+warp;
+  float v=sin((wp.x+warp)*5.+t)+sin((wp.y-warp)*7.-t*1.2)+sin((wp.x+wp.y)*4.+t*.6)+sin(length(wp)*10.-t*2.);
+  float fil=.5+.5*sin(v*2.8+t);
+  vec3 col=pal(v*.095+t*.025+uKick*.07+fi*.05)*(.5+.5*fil)*(.5+.4*fi/3.);
+  c+=col*(.55-.12*fi);                      // near layers brighter
+ }
+ c*=(.75+.35*uMelody);
+ c+=pal(t*.03+.2)*pow(.5+.5*sin(length(p)*12.+t),9.)*.45*uSnare;
+ c+=pal2(t*.05)*pow(noise(p*3.0-t*.3),4.)*.2*uBass;
+ c+=debris(p,t,26,.9)*.5;                    // destructive sparks on hits
+ c+=vec3(1.)*shock(p,t,.02)*.4;
  return c;}
 vec3 tunnel(vec2 p,float t){
  p+=.08*vec2(sin(t*.47),cos(t*.39));
+ // 3D perspective: radial grid lines that recede to a vanishing point.
  float a=atan(p.y,p.x),r=max(length(p),.018);
- vec2 q=vec2(a/PI,1./r+t*(.72+.25*uBass));
- float checker=mod(floor(q.x*14.)+floor(q.y*2.),2.);
- float ribs=pow(.5+.5*cos(q.y*PI*2.),18.);
- float spokes=pow(.5+.5*cos(a*12.+t),20.);
- float fine=pow(.5+.5*sin(q.y*PI*8.+t*1.5),6.)*.3;
- float fog=1.-smoothstep(.25,1.55,r);
- vec3 c=pal(q.y*.024+t*.035)*(0.08+.72*checker+.72*ribs+.18*spokes+fine)*fog;
- // Depth: a glowing core light at the tunnel vanishing point.
- c+=pal(t*.04)*exp(-6.0*r)*(.4+.8*uEnergy)*fog;
- c+=pal(t*.04)*pulse(r-.25-.04*uKick,.0015)*1.5;
+ float z=1.0/r;                              // true perspective depth
+ float depth=clamp(z*.5,0.,1.);
+ vec2 q=vec2(a/PI,z*2.0+t*(1.4+.6*uBass));   // depth-scrolling
+ float checker=mod(floor(q.x*10.)+floor(q.y*3.),2.);
+ float ribs=pow(.5+.5*cos(q.y*PI*4.),24.);
+ float spokes=pow(.5+.5*cos(a*16.+t*2.),28.);
+ float fine=pow(.5+.5*sin(q.y*PI*10.+t*2.0),8.)*.3;
+ // perspective fade: bright near center, dark at edges (fog into depth)
+ float fog=exp(-1.2*r);
+ vec3 c=pal(q.y*.03+t*.04)*(0.06+.7*checker+.8*ribs+.2*spokes+fine)*fog;
+ // glowing core light at the vanishing point (deep in the tunnel)
+ c+=pal(t*.04)*exp(-5.0*r)*(0.5+1.0*uEnergy)*fog;
+ // a forward-rushing shock ring (destructive) + debris streaks
+ c+=pal(t*.04)*pulse(r-(0.2+0.12*fract(t*.8)),.004)*1.6*uKick;
+ c+=debris(p,t,18,1.3)*.6;
+ // parallax dust for extra depth
+ float dust=step(.985,hash(floor((p+t*.1)*vec2(40.,40.))));
+ c+=vec3(.6,.7,1.)*dust*depth*.5;
  return c;}
 vec3 balls(vec2 p,float t){
+ // 3D metaballs: depth-scaled spheres => near balls bigger/brighter.
  float f=0.;
- for(int i=0;i<12;i++){
+ for(int i=0;i<14;i++){
   float fi=float(i);
-  vec2 c=.58*vec2(sin(t*(.34+fi*.013)+fi*1.4),cos(t*(.27+fi*.017)+fi*2.1));
-  f+=(.045+.025*uBass)/(dot(p-c,p-c)+.011);
+  float depth=0.6+0.6*hash1(fi);              // z depth
+  vec2 c=.6*vec2(sin(t*(.34+fi*.013)+fi*1.4),cos(t*(.27+fi*.017)+fi*2.1));
+  c*=depth;                                    // near balls offset less
+  float size=(.04+.03*uBass)*depth;
+  f+=(size*size)/(dot(p-c,p-c)+.01*depth);
  }
- return pal(f*.065+t*.02)*smoothstep(.8,1.12,f)+vec3(pow(clamp(f-1.,0.,3.)/3.,2.))*(1.+uSnare);}
+ vec3 c=pal(f*.06+t*.02)*smoothstep(.8,1.12,f);
+ c+=vec3(pow(clamp(f-1.,0.,3.)/3.,2.))*(1.+uSnare);
+ // destructive: on snare the field fractures with a shock ring + debris
+ c+=vec3(1.)*shock(p,t,.03)*.5*uSnare;
+ c+=debris(p,t,22,.8)*.5;
+ return c;}
 vec3 voxel(vec2 p,float t){
+ // 3D voxel terrain: perspective-projected heightfield, camera bobs on kick.
  vec3 col=vec3(0);
+ float camY=0.38+0.06*uKick+0.03*sin(t*0.4);
  for(int i=0;i<110;i++){
   if(float(i)>110.*uQuality)break;
-  float z=float(i)*.028;
-  vec2 w=vec2(p.x*(.45+z)+t*.07,z*.4+t*.025);
-  float h=.16*sin(w.x*8.)+.10*sin(w.y*10.-t)+.06*sin((w.x+w.y)*19.);
-  float y=p.y+.38+z*.2-h;
-  if(abs(y)<.012){float shade=1.-float(i)/110.;col=pal(h*1.5+t*.025)*shade*(.8+.4*uKick);break;}
+  float z=float(i)*.028+.3;
+  float pers=1.0/z;                          // perspective scale
+  vec2 w=vec2(p.x*pers,z*.6+t*.3);
+  float h=.16*sin(w.x*8.)+.10*sin(w.y*10.-t)+.06*sin((w.x+w.y)*19.)
+        +.04*noise(w*4.0+t*.2);              // detail octave
+  float y=(p.y+camY)*pers-h;
+  if(abs(y)<.012*pers){
+   float shade=1.0-float(i)/110.0;
+   float ao=smoothstep(0.,.2,h);             // valley shading (fake AO)
+   col=pal(h*1.5+t*.03)*shade*(.8+.5*uKick)*(.5+.5*ao);
+   // destructive: terrain craters flash on kick
+   col+=vec3(1.,.6,.3)*exp(-h*6.0)*uKick*.5;
+   break;
+  }
  }
+ // horizon glow + parallax stars for depth
+ float sky=smoothstep(0.2,0.6,p.y);
+ col+=vec3(.1,.15,.3)*sky;
+ col+=vec3(.7,.8,1.)*step(.99,hash(floor(p*vec2(50.,80.))))*sky*.5;
  return col;}
 vec3 particles(vec2 p,float t){
+ // 3D particle galaxy: particles at real depths, projected with perspective.
  vec3 c=vec3(0);
- for(int i=0;i<64;i++){
-  if(float(i)>64.*uQuality)break;
+ for(int i=0;i<72;i++){
+  if(float(i)>72.*uQuality)break;
   float fi=float(i),h=hash(vec2(fi,fi*7.));
-  float a=fi*2.399+t*(.07+h*.12);
+  float depth=.3+.9*hash1(fi*1.3);          // z in front of camera
+  float a=fi*2.399+t*(.07+h*.12)+t*.06+.2*uBass;
   float r=fract(h+t*(.025+.018*h));
-  vec2 x=rot(t*.06+.2*uBass)*(vec2(cos(a),sin(a))*r);
-  c+=pal(h+t*.018)*(.0012/(dot(p-x,p-x)+.00038))*(.5+uKick);
+  vec2 xy=rot(0.)*(vec2(cos(a),sin(a))*r);
+  vec2 x=xy/depth;                          // perspective: near = bigger
+  float sz=.0015*depth;
+  c+=pal(h+t*.018+fi*.002)*(sz/(dot(p-x,p-x)+.0004*depth))*(.5+uKick)*clamp(depth,0.4,1.4);
  }
+ // destructive: on kick the galaxy bursts (shock + debris)
+ c+=vec3(1.)*shock(p,t,.025)*.4;
+ c+=debris(p,t,20,1.1)*.5;
  return c;}
 // Pure 3D: a raymarched Mandelbulb (power 8) with orbit-trap coloring,
 // soft shadows, ambient occlusion, a moving key light, fresnel rim and an
@@ -268,9 +377,12 @@ vec3 fractal(vec2 p,float t){
   if(d>7.0)break;
  }
  // Deep-space nebula backdrop, faint, so the fractal reads against it.
- float bg=noise(p*2.2+t*.03)+0.5*noise(p*5.0-t*.02);
- col+=pal(t*.02+.3)*bg*.06;
- return col;
+  float bg=noise(p*2.2+t*.03)+0.5*noise(p*5.0-t*.02);
+  col+=pal(t*.02+.3)*bg*.06;
+  // destructive: the fractal sheds debris on kick and flashes a shock
+  col+=debris(p,t,24,1.0)*.5;
+  col+=vec3(1.,.8,.6)*shock(p,t,.02)*.4*uKick;
+  return col;
 }
 vec3 grid(vec2 p,float t){
  vec2 q=rot(.18*sin(t*.2))*p;
@@ -283,12 +395,15 @@ vec3 grid(vec2 p,float t){
  // Sky gradient + a few stars above the horizon for depth.
  float sky=smoothstep(-.42,.3,q.y);
  float stars=step(.994,hash(floor(p*vec2(60.,90.))))*sky;
- vec3 c=pal(t*.025+g.y*.008)*l*clamp(z*.11,0.,1.)
-       +pal(t*.025+g.y*.008+.05)*minor*clamp(z*.05,0.,1.)*.4
-       +pal(t*.02)*sun*.7
-       +vec3(.05,.07,.14)*sky
-       +vec3(.7,.8,1.)*stars*.5;
- return c;}
+  vec3 c=pal(t*.025+g.y*.008)*l*clamp(z*.11,0.,1.)
+        +pal(t*.025+g.y*.008+.05)*minor*clamp(z*.05,0.,1.)*.4
+        +pal(t*.02)*sun*(0.7+0.6*uKick)
+        +vec3(.05,.07,.14)*sky
+        +vec3(.7,.8,1.)*stars*.5;
+  // destructive: a shock ring ripples across the grid on kick
+  c+=vec3(1.,.7,.4)*shock(p-vec2(0,-.42),t,.03)*.5;
+  c+=debris(p,t,16,1.0)*.4;
+  return c;}
 vec3 raymarch(vec2 p,float t){
  float fl=1.5;
  float ca=t*.18;
@@ -319,48 +434,91 @@ vec3 raymarch(vec2 p,float t){
  return col;
 }
 vec3 kaleido(vec2 p,float t){
- float a=atan(p.y,p.x),r=length(p);
- a=abs(mod(a+PI/8.,PI/4.)-PI/8.);
- vec2 q=rot(t*.12)*(vec2(cos(a),sin(a))*r);
- float v=sin(q.x*15.-t*2.)+sin(q.y*19.+t)+sin(r*28.-t*1.4);
- return pal(v*.08+t*.025)*(.25+pow(.5+.5*sin(v*2.2),5.))*(1.+.3*uHat);}
-vec3 roto(vec2 p,float t){
- vec2 q=rot(t*.45+uBass*.2)*p*(2.2+.5*sin(t*.17));
- q+=vec2(sin(t*.31),cos(t*.27))*.3;
- vec2 cell=fract(q*6.)-.5;
- float ck=mod(floor(q.x*6.)+floor(q.y*6.),2.);
- float edge=aaLine(min(abs(cell.x),abs(cell.y)),.035);
- float rings=.5+.5*sin(length(q)*18.-t*4.);
- return pal(t*.04+ck*.2)*(.12+.62*ck+.32*rings)+pal(t*.06+.5)*edge*.35*(.4+uHat);}
-vec3 fire(vec2 p,float t){
- float y=p.y+.76;
- float n=0.;
- for(int i=1;i<7;i++){
-  float f=float(i);
-  n+=sin(p.x*(6.5*f)+t*(2.4/f)+sin(y*8.*f+t*.3))*(.38/f);
+ // 3D mirror chamber: nested depth rings of mirrored panels.
+ vec3 c=vec3(0);
+ for(int i=0;i<4;i++){
+  float fi=float(i);
+  float depth=1.0-fi*.2;
+  vec2 pp=parallax(p,depth);
+  float a=atan(pp.y,pp.x),r=length(pp);
+  a=abs(mod(a+PI/8.+fi*.1,PI/4.)-PI/8.);
+  vec2 q=rot(t*(.12+fi*.04))*(vec2(cos(a),sin(a))*r);
+  float v=sin(q.x*15.-t*2.)+sin(q.y*19.+t)+sin(r*28.-t*1.4);
+  c+=pal(v*.08+t*.025+fi*.06)*(.2+pow(.5+.5*sin(v*2.2),5.))*(.55-.1*fi)*(1.+.3*uHat);
  }
- float flame=smoothstep(.78,.03,y+.20*n+uKick*.10);
- float core=pow(flame,6.);
- vec3 c=mix(vec3(.12,.005,.002),vec3(1.45,.20,.015),flame)+vec3(1.4,1.05,.32)*core;
- c+=pal(t*.04)*pow(max(0.,n),5.)*.05*uSnare;
+ c+=vec3(1.)*shock(p,t,.02)*.4;
+ c+=debris(p,t,16,.9)*.4;
+ return c;}
+vec3 roto(vec2 p,float t){
+ // 3D rotozoomer: stacked checker planes at depth (parallax).
+ vec3 c=vec3(0);
+ for(int i=0;i<4;i++){
+  float fi=float(i);
+  float depth=1.0-fi*.2;
+  vec2 q=rot(t*(.45+fi*.08)+uBass*.2)*parallax(p,depth)*(2.2+.5*sin(t*.17+fi));
+  q+=vec2(sin(t*.31+fi),cos(t*.27+fi))*.3;
+  vec2 cell=fract(q*6.)-.5;
+  float ck=mod(floor(q.x*6.)+floor(q.y*6.),2.);
+  float edge=aaLine(min(abs(cell.x),abs(cell.y)),.035);
+  float rings=.5+.5*sin(length(q)*18.-t*4.);
+  c+=pal(t*.04+ck*.2+fi*.05)*(.12+.5*ck+.3*rings)*(.55-.1*fi)
+    +pal(t*.06+.5+fi*.05)*edge*.3*(.4+uHat)*(.55-.1*fi);
+ }
+ c+=vec3(1.)*shock(p,t,.025)*.4*uKick;
+ return c;}
+vec3 fire(vec2 p,float t){
+ // 3D flame: layered depth flames + embers (destructive particles).
+ vec3 c=vec3(0);
+ for(int i=0;i<3;i++){
+  float fi=float(i);
+  float depth=1.0-fi*.25;
+  vec2 pp=parallax(p,depth);
+  float y=pp.y+.76/depth;
+  float n=0.;
+  for(int j=1;j<6;j++){
+   float f=float(j);
+   n+=sin(pp.x*(6.5*f)+t*(2.4/f)+sin(y*8.*f+t*.3))*(.38/f);
+  }
+  float flame=smoothstep(.78,.03,y+.20*n+uKick*.10);
+  float core=pow(flame,6.);
+  c+=mix(vec3(.12,.005,.002),vec3(1.45,.20,.015),flame)*(0.6-0.12*fi)
+    +vec3(1.4,1.05,.32)*core*(0.6-0.12*fi);
+ }
+ // rising embers (destructive debris) + shock on snare
+ c+=debris(p,t,24,1.2)*.6;
+ c+=vec3(1.,.5,.2)*shock(p,t,.03)*.4*uSnare;
  return c;}
 vec3 interference(vec2 p,float t){
- float a=sin(length(p-vec2(.45*sin(t*.3),.2))*35.-t*4.);
- float b=sin(length(p+vec2(.35*cos(t*.23),.15))*42.+t*3.);
- float v=.5+.5*sin((a+b)*5.);
- return pal(v*.25+t*.02)*pow(v,3.);}
+ // 3D ripple: layered depth waves from two moving sources.
+ vec3 c=vec3(0);
+ for(int i=0;i<3;i++){
+  float fi=float(i);
+  float depth=1.0-fi*.22;
+  vec2 pp=parallax(p,depth);
+  float a=sin(length(pp-vec2(.45*sin(t*.3),.2))*35.-t*4.);
+  float b=sin(length(pp+vec2(.35*cos(t*.23),.15))*42.+t*3.);
+  float v=.5+.5*sin((a+b)*5.);
+  c+=pal(v*.25+t*.02+fi*.05)*pow(v,3.)*(0.6-0.12*fi);
+ }
+ c+=vec3(1.)*shock(p,t,.025)*.35;
+ return c;}
 vec3 vectorStorm(vec2 p,float t){
+ // 3D vector storm: layered-depth vector lines + oscilloscope.
  vec3 c=vec3(0);
  for(int i=0;i<18;i++){
-  float fi=float(i),a=fi*.349+t*(.24+.015*fi);
+  float fi=float(i),h=hash1(fi*2.1);
+  float depth=.6+.6*h;
+  vec2 pp=parallax(p,depth);
+  float a=fi*.349+t*(.24+.015*fi);
   vec2 n=vec2(cos(a),sin(a));
-  float d=abs(dot(p,n)-(.18*sin(t*.31+fi)+.35*sin(fi*2.1)));
-  float dash=.5+.5*sin(dot(p,vec2(-n.y,n.x))*34.+t*3.+fi);
-  c+=pal(fi*.07+t*.025)*exp(-d*70.)*pow(dash,8.)*(.11+.28*uEnergy);
+  float d=abs(dot(pp,n)-(.18*sin(t*.31+fi)+.35*sin(fi*2.1)));
+  float dash=.5+.5*sin(dot(pp,vec2(-n.y,n.x))*34.+t*3.+fi);
+  c+=pal(fi*.07+t*.025+fi*.004)*exp(-d*70.)*pow(dash,8.)*(.1+.3*uEnergy)*(.5+.5*depth);
  }
  float osc=abs(p.y-(.18*sin(p.x*11.+t*2.)+.06*sin(p.x*27.-t*3.)));
  c+=vec3(.35,1.,.75)*exp(-osc*80.)*(.35+.9*uKick);
  c+=pal(t*.04)*textBand(p-vec2(0.,-.38),t)*1.7;
+ c+=debris(p,t,16,1.0)*.4;
  return c;}
 vec3 credits(vec2 p,float t){
  vec3 c=particles(p,t)*.25+grid(p,t)*.25+vectorStorm(p,t)*.30;
@@ -369,12 +527,17 @@ vec3 credits(vec2 p,float t){
  float bars=smoothstep(.012,0.,abs(abs(p.y)-.22))*(.5+.5*sin(p.x*30.+t*3.));
  float block=creditsBlock(p,t);
  c+=pal(t*.03+block*.1)*block*1.4;
+ c+=tronScroller(p,t)*.25;                       // subtle TRON floor in credits
  return c+pal(t*.03)*bars*.5;}
 vec3 finale(vec2 p,float t){
+ // Composite finale: deep 3D layers + TRON grid + heavy debris + shock.
  vec3 c=.30*tunnel(p,t)+.25*particles(p,t)+.22*kaleido(p,t)+.18*roto(p,t);
+ c+=tronScroller(p,t)*.5;
  float ring=exp(-65.*abs(length(p)-(.42+.07*uKick)));
  c+=pal(t*.04)*ring*2.;
  c+=vec3(1,.8,.5)*exp(-8.*length(p))*uSection;
+ c+=debris(p,t,30,1.4)*.7;                        // full destructive storm
+ c+=vec3(1.)*shock(p,t,.03)*.6;
  return c;}
 // --- Advanced scenes ---
 vec3 starfield(vec2 p,float t){
@@ -534,29 +697,28 @@ vec3 datastream(vec2 p,float t){
  return c;}
 
 vec3 scene(int s,vec2 p,float t){
- if(s==0)return boot(p,t);
- if(s==1)return plasma(p,t);
- if(s==2)return tunnel(p,t);
- if(s==3)return balls(p,t);
- if(s==4)return voxel(p,t);
- if(s==5)return particles(p,t);
- if(s==6)return fractal(p,t);
- if(s==7)return grid(p,t);
- if(s==8)return raymarch(p,t);
- if(s==9)return kaleido(p,t);
- if(s==10)return roto(p,t);
- if(s==11)return fire(p,t);
- if(s==12)return interference(p,t);
- if(s==13)return vectorStorm(p,t);
- if(s==14)return credits(p,t);
- if(s==15)return finale(p,t);
- if(s==16)return starfield(p,t);
- if(s==17)return fluid(p,t);
- if(s==18)return icosahedron(p,t);
- if(s==19)return warp(p,t);
- if(s==20)return prism(p,t);
- if(s==21)return lissajous(p,t);
- if(s==22)return orbits(p,t);
+ if(s==0)return plasma(p,t);
+ if(s==1)return tunnel(p,t);
+ if(s==2)return balls(p,t);
+ if(s==3)return voxel(p,t);
+ if(s==4)return particles(p,t);
+ if(s==5)return fractal(p,t);
+ if(s==6)return grid(p,t);
+ if(s==7)return raymarch(p,t);
+ if(s==8)return kaleido(p,t);
+ if(s==9)return roto(p,t);
+ if(s==10)return fire(p,t);
+ if(s==11)return interference(p,t);
+ if(s==12)return vectorStorm(p,t);
+ if(s==13)return credits(p,t);
+ if(s==14)return finale(p,t);
+ if(s==15)return starfield(p,t);
+ if(s==16)return fluid(p,t);
+ if(s==17)return icosahedron(p,t);
+ if(s==18)return warp(p,t);
+ if(s==19)return prism(p,t);
+ if(s==20)return lissajous(p,t);
+ if(s==21)return orbits(p,t);
  return datastream(p,t);
 }
 void main(){
@@ -577,6 +739,15 @@ void main(){
   c+=vec3(1.,.72,.52)*uSnare*.055;
   c+=pal(uTime*.03)*uDrop*.025;
   c+=pal(uTime*.02+.4)*uSection*.045*(1.-length(p));
+  // ---- TRON-style wireframe parallel scroller (global, brain-synced) ----
+  // Fades in on each section drop and pulses with the beat; stronger in the
+  // finale. Kept modest elsewhere so the scene reads through it.
+  float tronAmt=(0.10+0.10*uEnergy)*(0.5+0.5*beatPulse())
+              + uSection*0.4 + (uScene==14?0.35:0.0);
+  c+=tronScroller(p,uTime)*tronAmt;
+  // ---- Brain-sync eyecandy: beat flash + kick bloom kick on the core ----
+  c+=vec3(1.)*beatPulse()*uKick*.12;
+  c+=vec3(.2,.5,1.)*uSection*.08*(1.-length(p));
   // Output HDR light (no clamp / no tone-map here - the post pass does ACES + bloom).
   fragColor=vec4(max(c,vec3(0)),1);
 }
