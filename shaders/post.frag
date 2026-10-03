@@ -44,9 +44,23 @@ void main(){
    s=max(s-vec3(thr),vec3(0.))*1.7;
    an+=s;
   }
-  an*=.125;
-  c+=b*(.6+.6*uKick);
-  c+=an*(.35+.5*uKick)*vec3(1.0,.85,.7);      // warm anamorphic streak
+   an*=.125;
+   // Second, WIDER bloom scale: a larger tap radius gives a soft, wide halo
+   // (the classic "progressive" bloom's second scale) so cores glow broadly,
+   // not just as a tight sparkle. Same adaptive threshold, kick-scaled.
+   vec3 bw=vec3(0);
+   float rw=r*2.6;                              // wider radius for the halo
+   for(int i=0;i<8;i++){
+    float a=6.28318*float(i)/8.0+0.39;          // offset so taps don't alias the first scale
+    vec2 o=vec2(cos(a),sin(a))*rw;
+    vec3 s=texture(uScene,uv0+o).rgb;
+    s=max(s-vec3(thr),vec3(0.))*1.7;
+    bw+=s;
+   }
+   bw*=.125;
+   c+=b*(.6+.6*uKick);                          // tight sparkle
+   c+=bw*(.35+.5*uKick);                        // wide soft halo
+   c+=an*(.35+.5*uKick)*vec3(1.0,.85,.7);      // warm anamorphic streak
  // God rays: radial anamorphic streaks from the center, beat-driven.
  vec2 toC=uv0-vec2(.5);
  float rays=0.0;

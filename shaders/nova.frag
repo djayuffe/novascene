@@ -631,12 +631,14 @@ vec3 debris(vec2 p,float t,int n,float spread){
   // Camera roll (banking) driven by turn + kick, for a dynamic feel.
   float camRoll(float t){return .12*sin(t*.13)+.10*uKick*beatPulse()+.06*uBass*sin(t*1.1);}
   // Screen p -> normalized ray direction in world space (correct FOV + roll).
-  vec3 camDir(vec2 p,float fl){
-   vec3 ro=camPos(uTime),ta=camTgt(uTime);
-   vec3 rd=camRay(p,ro,ta,fl);
-   rd.xy*=rot(camRoll(uTime));      // camera banking
-   return normalize(rd);
-  }
+   // Takes an ALREADY-computed camera (ro/ta/roll) so camPos's FBM noise calls
+   // run once per frame, not per ray. (camRoll is cheap - pure sines - so it is
+   // only needed here, but ro/ta carry the expensive camera path.)
+   vec3 camDir(vec2 p,vec3 ro,vec3 ta,float roll,float fl){
+    vec3 rd=camRay(p,ro,ta,fl);
+    rd.xy*=rot(roll);                // camera banking
+    return normalize(rd);
+   }
   // Correct 3D twist: rotate a world vector around an axis (proper 3D rotation,
   // not a 2D screen spin) - used to twist objects/layers in true 3D.
   vec3 twist3(vec3 v,vec3 axis,float ang){
@@ -655,13 +657,26 @@ vec3 debris(vec2 p,float t,int n,float spread){
    vec3 ref=abs(fw.y)<0.99?vec3(0,1,0):vec3(1,0,0);
    vec3 rt=normalize(cross(fw,ref));
    vec3 up=cross(rt,fw);
-   vec3 rel=world-ro;
-   float roll=camRoll(uTime);
-   float cr=cos(roll),sr=sin(roll);
-   vec3 relr=vec3(rel.x*cr-rel.y*sr, rel.x*sr+rel.y*cr, rel.z);
-   float z=dot(rel,fw);                 // depth along the view axis
-   return vec3(dot(relr,rt),dot(relr,up),z);
-  }
+    vec3 rel=world-ro;
+    float roll=camRoll(uTime);
+    float cr=cos(roll),sr=sin(roll);
+    vec3 relr=vec3(rel.x*cr-rel.y*sr, rel.x*sr+rel.y*cr, rel.z);
+    float z=dot(rel,fw);                 // depth along the view axis
+    return vec3(dot(relr,rt),dot(relr,up),z);
+   }
+   // Cached-camera projection: takes an ALREADY-computed camera (ro/ta/roll) so
+   // camPos's several FBM noise calls run ONCE per frame, not per ray/loop.
+   vec3 projC(vec3 world,vec3 ro,vec3 ta,float roll){
+    vec3 fw=normalize(ta-ro);
+    vec3 ref=abs(fw.y)<0.99?vec3(0,1,0):vec3(1,0,0);
+    vec3 rt=normalize(cross(fw,ref));
+    vec3 up=cross(rt,fw);
+    vec3 rel=world-ro;
+    float cr=cos(roll),sr=sin(roll);
+    vec3 relr=vec3(rel.x*cr-rel.y*sr, rel.x*sr+rel.y*cr, rel.z);
+    float z=dot(rel,fw);
+    return vec3(dot(relr,rt),dot(relr,up),z);
+   }
   // Inline projection given an ALREADY-computed camera (avoids recomputing
   // camPos/camTgt/camRoll - each of which does several FBM noise calls - per
   // call). Used by scenes that project many points in a loop (vectorStorm).
@@ -750,15 +765,19 @@ vec3 debris(vec2 p,float t,int n,float spread){
    v+=warp3(v,.06+uBass*.1,t);
    return c+v;
   }
-  vec3 wireCube(vec2 p,float t,float scl,vec3 center){
-   vec3 c=center;
-   float ang=t*.3+uBass*.4;
-   vec3 axis=normalize(vec3(sin(t*.2),.6,cos(t*.17)));
-   int E[24]=int[24](0,1,1,3,3,2,2,0,4,5,5,7,7,6,6,4,0,4,1,5,3,7,2,6);
-   vec3 col=vec3(0);
-   for(int e=0;e<24;e+=2){
-    vec3 A=proj(cubeCorner(E[e],scl,axis,ang,c,t));
-    vec3 B=proj(cubeCorner(E[e+1],scl,axis,ang,c,t));
+   vec3 wireCube(vec2 p,float t,float scl,vec3 center){
+    vec3 c=center;
+    float ang=t*.3+uBass*.4;
+    vec3 axis=normalize(vec3(sin(t*.2),.6,cos(t*.17)));
+    int E[24]=int[24](0,1,1,3,3,2,2,0,4,5,5,7,7,6,6,4,0,4,1,5,3,7,2,6);
+    // Cache the camera ONCE for all 12 edges (camPos runs several FBM noise
+    // calls; proj() would recompute it per edge).
+    vec3 ro=camPos(t),ta=camTgt(t);
+    float roll=camRoll(t);
+    vec3 col=vec3(0);
+    for(int e=0;e<24;e+=2){
+     vec3 A=projC(cubeCorner(E[e],scl,axis,ang,c,t),ro,ta,roll);
+     vec3 B=projC(cubeCorner(E[e+1],scl,axis,ang,c,t),ro,ta,roll);
     vec2 a=A.xy/max(A.z,.4), b=B.xy/max(B.z,.4);
     float d=segAA(p,a,b);
     float zfade=clamp(2.5/max(A.z,.4),0.3,1.5);
@@ -776,15 +795,18 @@ vec3 debris(vec2 p,float t,int n,float spread){
    v+=warp3(v*.5,.05+uBass*.1,t);
    return c+v;
   }
-  vec3 wireOcta(vec2 p,float t,float scl,vec3 center){
-   vec3 c=center;
-   float ang=t*.35+uBass*.5;
-   vec3 axis=normalize(vec3(.5,sin(t*.19),.5));
-   int E[24]=int[24](0,2,0,3,0,4,0,5,1,2,1,3,1,4,1,5,2,4,2,5,3,4,3,5);
-   vec3 col=vec3(0);
-   for(int e=0;e<24;e+=2){
-    vec3 A=proj(octaVertex(E[e],scl,axis,ang,c,t));
-    vec3 B=proj(octaVertex(E[e+1],scl,axis,ang,c,t));
+   vec3 wireOcta(vec2 p,float t,float scl,vec3 center){
+    vec3 c=center;
+    float ang=t*.35+uBass*.5;
+    vec3 axis=normalize(vec3(.5,sin(t*.19),.5));
+    int E[24]=int[24](0,2,0,3,0,4,0,5,1,2,1,3,1,4,1,5,2,4,2,5,3,4,3,5);
+    // Cache the camera ONCE for all 12 edges.
+    vec3 ro=camPos(t),ta=camTgt(t);
+    float roll=camRoll(t);
+    vec3 col=vec3(0);
+    for(int e=0;e<24;e+=2){
+     vec3 A=projC(octaVertex(E[e],scl,axis,ang,c,t),ro,ta,roll);
+     vec3 B=projC(octaVertex(E[e+1],scl,axis,ang,c,t),ro,ta,roll);
     vec2 a=A.xy/max(A.z,.4), b=B.xy/max(B.z,.4);
     float d=segAA(p,a,b);
     float zfade=clamp(2.5/max(A.z,.4),0.3,1.5);
@@ -911,16 +933,20 @@ vec3 banner(vec2 p,float t){
    // Opener: UBER logo is the hero, emerging from black with the effects woven
    // in. The busy plasma background stays DARK early (logo-first) and brightens
    // as the show hands off. The whole frame fades in from pure black.
-    vec3 c=vec3(0);
-    float fl=1.5;
-    for(int i=0;i<4;i++){
-     float fi=float(i);
-     float depth=1.0-fi*.20;                    // near..far (4 depth layers)
-    // Correct perspective: sample the shared camera ray at the layer's depth.
-    vec3 rd=camDir(p,fl);
-    vec3 world=camPos(t)+rd*(2.0/depth);        // layer plane at depth z
-    vec2 pp=vec2(proj(world).xy);
-    pp*=rot(.10*sin(t*.13)+fi*.04);
+     vec3 c=vec3(0);
+     float fl=1.5;
+     // Cache the camera ONCE (camPos runs several FBM noise calls) and the
+     // per-pixel ray (invariant across the 4 depth layers).
+     vec3 ro=camPos(t),ta=camTgt(t);
+     float roll=camRoll(t);
+     vec3 rd=camDir(p,ro,ta,roll,fl);
+     for(int i=0;i<4;i++){
+      float fi=float(i);
+      float depth=1.0-fi*.20;                    // near..far (4 depth layers)
+     // Correct perspective: sample the shared camera ray at the layer's depth.
+     vec3 world=ro+rd*(2.0/depth);               // layer plane at depth z
+     vec2 pp=vec2(projC(world,ro,ta,roll).xy);
+     pp*=rot(.10*sin(t*.13)+fi*.04);
     // Interaction: gravity warp toward the sun + kick shock push.
     pp+=gravityWarp(pp,.25+uBass*.3);
     pp+=kickDeform(pp,t)*.5;
@@ -973,12 +999,13 @@ vec3 banner(vec2 p,float t){
       float frameIn=smoothstep(0.0,0.20,uLocal);
       logoOut*=frameIn;
       return logoOut;}
- vec3 tunnel(vec2 p,float t){
-  // Correct perspective tunnel: recede toward the SHARED camera target with a
-  // true 1/z depth, plus a parallax dust field at real depths (camera-motion).
-  vec3 rd=camDir(p,1.5);
-  vec3 ro=camPos(t);
-  vec3 dir3=rd-ro;
+  vec3 tunnel(vec2 p,float t){
+   // Correct perspective tunnel: recede toward the SHARED camera target with a
+   // true 1/z depth, plus a parallax dust field at real depths (camera-motion).
+   vec3 ro=camPos(t),ta=camTgt(t);
+   float roll=camRoll(t);
+   vec3 rd=camDir(p,ro,ta,roll,1.5);
+   vec3 dir3=rd-ro;
   float a=atan(dir3.y,dir3.x),r=max(length(p),.018);
   float z=1.0/r;                               // true perspective depth
   float depth=clamp(z*.5,0.,1.);
@@ -1007,11 +1034,12 @@ vec3 banner(vec2 p,float t){
    // Pixel-reactive tunnel: a 3D perspective tunnel (receding to the camera
    // target) whose interior is filled with a dense field of bright pixels at
    // real depths, projected through the SHARED camera. The pixels react to the
-   // music: they light up with the bands, surge toward the vanishing point on
-   // the kick, flash on snare, and are gravity-warped + kicked coherently.
-   vec3 rd=camDir(p,1.5);
-   vec3 ro=camPos(t);
-   vec3 dir3=rd-ro;
+    // music: they light up with the bands, surge toward the vanishing point on
+    // the kick, flash on snare, and are gravity-warped + kicked coherently.
+    vec3 ro=camPos(t),ta=camTgt(t);
+    float roll=camRoll(t);
+    vec3 rd=camDir(p,ro,ta,roll,1.5);
+    vec3 dir3=rd-ro;
    float a=atan(dir3.y,dir3.x),r=max(length(p),.018);
    float z=1.0/r;                                // true perspective depth
    float depth=clamp(z*.5,0.,1.);
@@ -1082,20 +1110,23 @@ vec3 voxel(vec2 p,float t){
   // 3D particle galaxy: particles at real depths, projected through the
   // SHARED camera (correct perspective + camera-motion parallax), and each is
   // gravity-warped toward the sun so the whole galaxy bends coherently.
-  vec3 ro=camPos(t);
-  vec3 c=vec3(0);
-  for(int i=0;i<72;i++){
-   if(float(i)>72.*uQuality)break;
-   float fi=float(i),h=hash(vec2(fi,fi*7.));
-   float z=1.0+3.0*hash1(fi*1.3);           // world depth in front of camera
-   float a=fi*2.399+t*(.07+h*.12)+t*.06+.2*uBass;
-   float rr=fract(h+t*(.025+.018*h));
-   vec3 w=ro+vec3(cos(a)*rr*2.0,sin(a)*rr*2.0*.5,-z);
-   // interaction: gravity warp + kick burst push
+   // Cache the camera ONCE (camPos runs several FBM noise calls) instead of
+   // recomputing it for all 72 particle projections.
+   vec3 ro=camPos(t),ta=camTgt(t);
+   float roll=camRoll(t);
+   vec3 c=vec3(0);
+   for(int i=0;i<72;i++){
+    if(float(i)>72.*uQuality)break;
+    float fi=float(i),h=hash(vec2(fi,fi*7.));
+    float z=1.0+3.0*hash1(fi*1.3);           // world depth in front of camera
+    float a=fi*2.399+t*(.07+h*.12)+t*.06+.2*uBass;
+    float rr=fract(h+t*(.025+.018*h));
+    vec3 w=ro+vec3(cos(a)*rr*2.0,sin(a)*rr*2.0*.5,-z);
+    // interaction: gravity warp + kick burst push
    vec2 g=gravityWarp(vec2(w.x-ro.x,w.y-ro.y),.2+uBass*.3);
    w+=vec3(g.x*0.3, g.y*0.3, 0.0);
    w-=dirTo(ro,w)*shock(p,t,.02)*.4;         // kick pushes galaxy outward
-   vec3 s=proj(w);
+   vec3 s=projC(w,ro,ta,roll);
    float szDen=max(s.z,.05);                  // guard: never div by ~0 / behind cam
    vec2 sp=s.xy/szDen;                        // correct perspective
    float sz=.002*(2.0/szDen);
@@ -1208,16 +1239,18 @@ vec3 fractal(vec2 p,float t){
  col+=vec3(.05,.08,.12)*(1.0-length(p)*.4);
  return col;
 }
- vec3 kaleido(vec2 p,float t){
-  // 3D mirror chamber: nested depth rings sampled through the SHARED camera;
-  // every ring shares the gravity warp + kick so the chamber coherently bends.
-  vec3 c=vec3(0);
-  float fl=1.5;
-  for(int i=0;i<4;i++){
-   float fi=float(i);
-   float depth=1.0-fi*.2;
-   vec3 rd=camDir(p,fl);
-   vec2 pp=vec2(proj(camPos(t)+rd*(2.0/depth)).xy);
+  vec3 kaleido(vec2 p,float t){
+   // 3D mirror chamber: nested depth rings sampled through the SHARED camera;
+   // every ring shares the gravity warp + kick so the chamber coherently bends.
+   vec3 c=vec3(0);
+   float fl=1.5;
+   vec3 ro=camPos(t),ta=camTgt(t);
+   float roll=camRoll(t);
+   vec3 rd=camDir(p,ro,ta,roll,fl);
+   for(int i=0;i<4;i++){
+    float fi=float(i);
+    float depth=1.0-fi*.2;
+    vec2 pp=vec2(projC(ro+rd*(2.0/depth),ro,ta,roll).xy);
    pp+=gravityWarp(pp,.2+uBass*.3);
    pp+=kickDeform(pp,t)*.4;
    float a=atan(pp.y,pp.x),r=length(pp);
@@ -1229,16 +1262,18 @@ vec3 fractal(vec2 p,float t){
   c+=vec3(1.)*shock(p,t,.02)*.4;
   c+=debris(p,t,16,.9)*.4;
   return c;}
- vec3 roto(vec2 p,float t){
-  // 3D rotozoomer: stacked checker planes at depth, projected through the
-  // SHARED camera; layers share the gravity warp + kick shock.
-  vec3 c=vec3(0);
-  float fl=1.5;
-  for(int i=0;i<4;i++){
-   float fi=float(i);
-   float depth=1.0-fi*.2;
-   vec3 rd=camDir(p,fl);
-   vec2 pp=vec2(proj(camPos(t)+rd*(2.0/depth)).xy);
+  vec3 roto(vec2 p,float t){
+   // 3D rotozoomer: stacked checker planes at depth, projected through the
+   // SHARED camera; layers share the gravity warp + kick shock.
+   vec3 c=vec3(0);
+   float fl=1.5;
+   vec3 ro=camPos(t),ta=camTgt(t);
+   float roll=camRoll(t);
+   vec3 rd=camDir(p,ro,ta,roll,fl);
+   for(int i=0;i<4;i++){
+    float fi=float(i);
+    float depth=1.0-fi*.2;
+    vec2 pp=vec2(projC(ro+rd*(2.0/depth),ro,ta,roll).xy);
    pp+=gravityWarp(pp,.15+uBass*.2)*.7;
    pp+=kickDeform(pp,t)*.4;
    vec2 q=rot(t*(.45+fi*.08)+uBass*.2)*pp*(2.2+.5*sin(t*.17+fi));
@@ -1252,16 +1287,18 @@ vec3 fractal(vec2 p,float t){
   }
   c+=vec3(1.)*shock(p,t,.025)*.4*uKick;
   return c;}
- vec3 fire(vec2 p,float t){
-  // 3D flame: layered depth flames sampled through the SHARED camera (correct
-  // perspective) + rising embers; layers share the gravity warp + kick.
-  vec3 c=vec3(0);
-  float fl=1.5;
-  for(int i=0;i<4;i++){
-   float fi=float(i);
-   float depth=1.0-fi*.22;
-   vec3 rd=camDir(p,fl);
-   vec2 pp=vec2(proj(camPos(t)+rd*(2.0/depth)).xy);
+  vec3 fire(vec2 p,float t){
+   // 3D flame: layered depth flames sampled through the SHARED camera (correct
+   // perspective) + rising embers; layers share the gravity warp + kick.
+   vec3 c=vec3(0);
+   float fl=1.5;
+   vec3 ro=camPos(t),ta=camTgt(t);
+   float roll=camRoll(t);
+   vec3 rd=camDir(p,ro,ta,roll,fl);
+   for(int i=0;i<4;i++){
+    float fi=float(i);
+    float depth=1.0-fi*.22;
+    vec2 pp=vec2(projC(ro+rd*(2.0/depth),ro,ta,roll).xy);
    pp+=gravityWarp(pp,.15+uBass*.25)*.6;
    pp+=kickDeform(pp,t)*(.4+.2*uKick);
    float y=pp.y+.76/depth;
@@ -1278,17 +1315,19 @@ vec3 fractal(vec2 p,float t){
   c+=debris(p,t,24,1.2)*.6;
   c+=vec3(1.,.5,.2)*shock(p,t,.03)*.4*uSnare;
   return c;}
- vec3 interference(vec2 p,float t){
-  // 3D ripple: layered depth waves from two moving sources, sampled through the
-  // SHARED camera; layers share the gravity warp so the ripple field coherently
-  // bends toward the sun and pulses on the beat.
-  vec3 c=vec3(0);
-  float fl=1.5;
-  for(int i=0;i<3;i++){
-   float fi=float(i);
-   float depth=1.0-fi*.22;
-   vec3 rd=camDir(p,fl);
-   vec2 pp=vec2(proj(camPos(t)+rd*(2.0/depth)).xy);
+  vec3 interference(vec2 p,float t){
+   // 3D ripple: layered depth waves from two moving sources, sampled through the
+   // SHARED camera; layers share the gravity warp so the ripple field coherently
+   // bends toward the sun and pulses on the beat.
+   vec3 c=vec3(0);
+   float fl=1.5;
+   vec3 ro=camPos(t),ta=camTgt(t);
+   float roll=camRoll(t);
+   vec3 rd=camDir(p,ro,ta,roll,fl);
+   for(int i=0;i<3;i++){
+    float fi=float(i);
+    float depth=1.0-fi*.22;
+    vec2 pp=vec2(projC(ro+rd*(2.0/depth),ro,ta,roll).xy);
    pp+=gravityWarp(pp,.2+uBass*.3);
    pp+=kickDeform(pp,t)*.5;
    float a=sin(length(pp-vec2(.45*sin(t*.3),.2))*35.-t*4.);
@@ -1305,16 +1344,16 @@ vec3 fractal(vec2 p,float t){
    // the per-pixel ray (rd) are invariant across the 18 line layers, so they are
    // computed ONCE here instead of 18x per pixel (each camPos does several FBM
    // noise calls).
-   vec3 c=vec3(0);
-   float fl=1.5;
-   vec3 ro=camPos(t),ta=camTgt(t);
-   float roll=camRoll(t);
-   vec3 rd=camDir(p,fl);
-   vec2 sunS=vec2();
-   {
-    vec3 s=proj(vec3(2.4,1.4,-2.8));   // sun screen pos, once
-    sunS=vec2(s.x,s.y)/max(s.z,.4);
-   }
+    vec3 c=vec3(0);
+    float fl=1.5;
+    vec3 ro=camPos(t),ta=camTgt(t);
+    float roll=camRoll(t);
+    vec3 rd=camDir(p,ro,ta,roll,fl);
+    vec2 sunS=vec2();
+    {
+     vec3 s=projC(vec3(2.4,1.4,-2.8),ro,ta,roll);   // sun screen pos, once
+     sunS=vec2(s.x,s.y)/max(s.z,.4);
+    }
    for(int i=0;i<18;i++){
     if(float(i)>18.*uQuality+.5)break;
     float fi=float(i),h=hash1(fi*2.1);
@@ -1381,18 +1420,21 @@ vec3 fractal(vec2 p,float t){
    return c;}
  // --- Advanced scenes ---
  vec3 starfield(vec2 p,float t){
-  // True 3D starfield: stars at real depths flying past the SHARED camera
-  // (correct perspective + camera motion), so the warp reads as real depth.
-  vec3 ro=camPos(t);
-  vec3 c=vec3(0);
-  for(int i=0;i<90;i++){
-   if(float(i)>90.*uQuality)break;
-   float fi=float(i),h=hash(vec2(fi,fi*3.7));
-   float a=fi*2.399+2.0,rr=.35+h*.65;
-   float d=mod(h+fract(t*(.32+.12*uEnergy)+h*.5),1.0);
-   float z=max(.05,d)*4.0;                    // world depth ahead of camera
-   vec3 w=ro+vec3(cos(a)*rr*2.0,sin(a)*rr*2.0,-z);
-   vec3 s=proj(w);
+   // True 3D starfield: stars at real depths flying past the SHARED camera
+   // (correct perspective + camera motion), so the warp reads as real depth.
+   // Cache the camera ONCE (camPos runs several FBM noise calls) instead of
+   // recomputing it for all 90 star projections.
+   vec3 ro=camPos(t),ta=camTgt(t);
+   float roll=camRoll(t);
+   vec3 c=vec3(0);
+   for(int i=0;i<90;i++){
+    if(float(i)>90.*uQuality)break;
+    float fi=float(i),h=hash(vec2(fi,fi*3.7));
+    float a=fi*2.399+2.0,rr=.35+h*.65;
+    float d=mod(h+fract(t*(.32+.12*uEnergy)+h*.5),1.0);
+    float z=max(.05,d)*4.0;                    // world depth ahead of camera
+    vec3 w=ro+vec3(cos(a)*rr*2.0,sin(a)*rr*2.0,-z);
+    vec3 s=projC(w,ro,ta,roll);
    vec2 sp=s.xy/max(s.z,.4);                  // correct perspective
    vec2 dir=normalize(sp+vec2(1e-4));
    float len=length(p-sp);

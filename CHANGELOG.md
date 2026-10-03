@@ -1,3 +1,36 @@
+# v2.9.0 — NovaScene (camera cache: big perf, progressive bloom)
+
+A "perfect + chain" pass: removed the single largest per-frame cost in the
+shader (the 3D camera being recomputed hundreds of times) and made the bloom
+properly progressive (two scales).
+
+## Camera computed ONCE per frame (large perf win, no visual change)
+`camPos()` runs several FBM/noise calls, yet it was being recomputed **per ray**
+(via `camDir`) and **per depth-step** inside the per-point loops. The expensive
+camera path (ro/ta) is invariant across a frame's rays and depth layers, so it
+now runs **once**:
+- `camDir` now takes the already-computed camera (`camDir(p,ro,ta,roll,fl)`)
+  instead of calling `camPos`/`camTgt`/`camRoll` itself.
+- New `projC(world,ro,ta,roll)` — the cached-camera twin of `proj()` — replaces
+  the per-iteration `proj(camPos(t)+...)` pattern.
+- Every per-point scene now hoists `ro`/`ta`/`roll` + the per-pixel ray **once**
+  before its loop: **plasma, tunnel, balls (metaballs), particles (72 pts),
+  kaleido, roto, fire, interference, starfield (90 pts), vectorStorm (18 lines),
+  wireCube (12 edges), wireOcta (12 edges)**.
+- The single-point sun/wireframe `proj()` calls (one per scene) stay as-is
+  (cheap).
+
+This removes on the order of **hundreds of redundant FBM noise evaluations per
+frame** (the 72-particle, 90-star and 18-line scenes each used to recompute the
+camera per point) with **zero visual change** (the camera is identical, just
+computed once instead of N times).
+
+## Progressive bloom (two scales)
+The post pass bloom was a single 8-tap diagonal scale. Added a **second, wider
+bloom scale** (2.6× radius, tap-offset so it doesn't alias the first) so bright
+cores get both a tight sparkle and a soft wide halo — the classic progressive
+bloom look. Both scales share the adaptive energy threshold and kick scaling.
+
 # v2.8.0 — NovaScene (3 new scenes, anamorphic bloom, music-reactive FOV)
 
 Expanded the show from 24 to **27 chapters** and sharpened the 3D feel.

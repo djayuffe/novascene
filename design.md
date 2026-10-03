@@ -34,9 +34,11 @@ and hue integration with the plasma background.
 
  Transitions are short music-locked diagonal/dissolve wipes with per-scene wipe
  speeds; the finale combines prior vocabulary. The post pass adds radial
- chromatic aberration, 8-tap bloom with an adaptive energy threshold and an
- anamorphic horizontal streak (kick-scaled), scanlines, a subtle CRT scan,
- vignette, ACES-style tone map and gamma — presentation without a VHS filter.
+ chromatic aberration, **progressive bloom** (tight sparkle + a wide soft
+ halo, both with an adaptive energy threshold) and an anamorphic horizontal
+ streak (all kick-scaled), scanlines, a subtle CRT scan, vignette, ACES-style
+ tone map and gamma — presentation without a VHS filter. The 3D camera path is
+ computed once per frame and shared by every scene (cached `projC`/`camDir`).
 
 ## Music
 Default target: Purple Motion / Future Crew — Starshine (S3M, 1993). The runtime
