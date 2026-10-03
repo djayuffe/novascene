@@ -124,6 +124,11 @@ void Renderer::draw(const MusicalControls&c,const SceneState&s){
   glBindFramebuffer(GL_FRAMEBUFFER,renderTarget);
   glViewport(0,0,w_,h_);
   glDisable(GL_DEPTH_TEST);glDisable(GL_BLEND);
+  // Clear to black so any region the scene doesn't cover is defined (not
+  // undefined FBO memory), and the depth buffer is reset for the depth
+  // renderbuffer attachment.
+  glClearColor(0.0f,0.0f,0.0f,1.0f);
+  glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
   glUseProgram(sceneProg_);
   glUniform2f(u_.resolution,float(w_),float(h_));
   glUniform1f(u_.time,float(c.seconds));glUniform1f(u_.beat,c.beat);glUniform1f(u_.beatPhase,c.beatPhase);
@@ -138,34 +143,41 @@ void Renderer::draw(const MusicalControls&c,const SceneState&s){
   glDrawArrays(GL_TRIANGLES,0,3);
   // One-time render diagnostic: catch any GL error from pass 1 and report the
   // framebuffer status + a readback pixel, so a black screen is pinpointed.
-  if(!diagDone_){diagDone_=true;
-   const GLenum e=glGetError();
-   const GLenum fbo=glCheckFramebufferStatus(GL_FRAMEBUFFER);
-   unsigned char px[4]={0,0,0,0};
-   if(!direct_ || fbo==GL_FRAMEBUFFER_COMPLETE)
-    glReadPixels(w_/2,h_/2,1,1,GL_RGBA,GL_UNSIGNED_BYTE,px);
-   std::cerr<<"[diag] pass1 mode="<<(direct_?"direct":"fbo")
-            <<" glError="<<glErrorName(e)
-            <<" fboStatus="<<fbo
-            <<" centerPixel=("<<(int)px[0]<<","<<(int)px[1]<<","<<(int)px[2]
-            <<") size="<<w_<<"x"<<h_<<"\n";
+  if(!diagDone_){
+    const GLenum e=glGetError();
+    const GLenum fbo=glCheckFramebufferStatus(GL_FRAMEBUFFER);
+    unsigned char px[4]={0,0,0,0};
+    if(!direct_ || fbo==GL_FRAMEBUFFER_COMPLETE)
+     glReadPixels(w_/2,h_/2,1,1,GL_RGBA,GL_UNSIGNED_BYTE,px);
+    std::cerr<<"[diag] pass1 mode="<<(direct_?"direct":"fbo")
+             <<" glError="<<glErrorName(e)
+             <<" fboStatus="<<fbo
+             <<" centerPixel=("<<(int)px[0]<<","<<(int)px[1]<<","<<(int)px[2]
+             <<") size="<<w_<<"x"<<h_<<"\n";
   }
   if(direct_) return;   // skip the post pass in direct mode
   // Pass 2: post -> screen
   glBindFramebuffer(GL_FRAMEBUFFER,0);
   glViewport(0,0,w_,h_);
-  glUseProgram(postProg_);
-  glActiveTexture(GL_TEXTURE0);
-  glBindTexture(GL_TEXTURE_2D,sceneTex_);
-  glUniform1i(p_.sceneTex,0);
+   glUseProgram(postProg_);
+   glActiveTexture(GL_TEXTURE0);
+   glBindTexture(GL_TEXTURE_2D,sceneTex_);
+   // If the uScene sampler location is -1 (uniform optimized out / name
+   // mismatch), glUniform1i is a no-op and uScene samples the default 1x1
+   // BLACK texture -> black screen. Warn loudly if that happens.
+   if(p_.sceneTex<0)
+    std::cerr<<"[fault] post uScene uniform not found (loc=-1): the post pass "
+             "would sample the default black texture.\n";
+   glUniform1i(p_.sceneTex,0);
   glUniform2f(p_.resolution,float(w_),float(h_));
   glUniform1f(p_.time,float(c.seconds));
   glUniform1f(p_.kick,c.kick);glUniform1f(p_.snare,c.snare);
   glUniform1f(p_.energy,c.energy);glUniform1f(p_.beat,c.beat);glUniform1f(p_.quality,q);
-   glDrawArrays(GL_TRIANGLES,0,3);
-   if(!diagDone_){diagDone_=true;
-    const GLenum e2=glGetError();
-    std::cerr<<"[diag] pass2(post) glError="<<glErrorName(e2)<<"\n";
+    glDrawArrays(GL_TRIANGLES,0,3);
+    if(!diagDone_){
+     diagDone_=true;
+     const GLenum e2=glGetError();
+     std::cerr<<"[diag] pass2(post) glError="<<glErrorName(e2)<<"\n";
+    }
    }
   }
- }

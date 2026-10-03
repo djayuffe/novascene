@@ -70,7 +70,11 @@ float mapMandel(vec3 p){
 // ---- 3D camera (translation + orbit) ----
 vec3 camRay(vec2 p,vec3 ro,vec3 ta,float fl){
  vec3 fw=normalize(ta-ro);
- vec3 rt=normalize(cross(fw,vec3(0,1,0)));
+ // Pick a reference axis NOT parallel to fw to build a stable right/up basis.
+ // Using a fixed vec3(0,1,0) makes cross() zero (and normalize -> NaN) when the
+ // camera looks straight up/down (gimbal lock), which poisons the whole frame.
+ vec3 ref=abs(fw.y)<0.99?vec3(0,1,0):vec3(1,0,0);
+ vec3 rt=normalize(cross(fw,ref));
  vec3 up=cross(rt,fw);
  return normalize(rt*p.x+up*p.y+fw*fl);
 }
@@ -394,10 +398,13 @@ vec3 debris(vec2 p,float t,int n,float spread){
  vec3 dirTo(vec3 from,vec3 to){return normalize(to-from);}
  // Correct perspective projection of a world point: returns screen xy (aspect
  // corrected by the caller's fl) + whether it's in front of the camera.
-  vec3 proj(vec3 world){
+   vec3 proj(vec3 world){
    vec3 ro=camPos(uTime),ta=camTgt(uTime);
    vec3 fw=normalize(ta-ro);
-   vec3 rt=normalize(cross(fw,vec3(0,1,0)));
+   // Same gimbal-lock guard as camRay: a fixed (0,1,0) reference makes
+   // cross() zero (-> NaN) when looking straight up/down.
+   vec3 ref=abs(fw.y)<0.99?vec3(0,1,0):vec3(1,0,0);
+   vec3 rt=normalize(cross(fw,ref));
    vec3 up=cross(rt,fw);
    vec3 rel=world-ro;
    float roll=camRoll(uTime);
@@ -772,9 +779,10 @@ vec3 voxel(vec2 p,float t){
    w+=vec3(g.x*0.3, g.y*0.3, 0.0);
    w-=dirTo(ro,w)*shock(p,t,.02)*.4;         // kick pushes galaxy outward
    vec3 s=proj(w);
-   vec2 sp=s.xy/max(s.z,.4);                 // correct perspective
-   float sz=.002*(2.0/s.z);
-   c+=pal(h+t*.018+fi*.002)*(sz/(dot(p-sp,p-sp)+.0004))*(.5+uKick)*clamp(2.0/s.z,.4,1.4);
+   float szDen=max(s.z,.05);                  // guard: never div by ~0 / behind cam
+   vec2 sp=s.xy/szDen;                        // correct perspective
+   float sz=.002*(2.0/szDen);
+   c+=pal(h+t*.018+fi*.002)*(sz/(dot(p-sp,p-sp)+.0004))*(.5+uKick)*clamp(2.0/szDen,.4,1.4);
   }
   c+=vec3(1.)*shock(p,t,.025)*.4;
   c+=debris(p,t,20,1.1)*.5;
