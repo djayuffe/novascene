@@ -4,7 +4,7 @@ const char* Timeline::name(SceneId s){
   static constexpr const char*n[]= {
     "PLASMA","TUNNEL","METABALLS","VOXEL","PARTICLES","FRACTAL","GRID","RAYMARCH","KALEIDO","ROTOZOOM",
     "FIRE","INTERFERENCE","VECTORSTORM","CREDITS","FINALE",
-    "STARFIELD","FLUID","ICOSAHEDRON","WARP","PRISM","LISSAJOUS","ORBITS","DATASTREAM"
+    "STARFIELD","FLUID","ICOSAHEDRON","WARP","PRISM","LISSAJOUS","ORBITS","DATASTREAM","QUANTUM"
   };
   return n[std::clamp(int(s),0,int(SceneId::Count)-1)];
 }

@@ -11,7 +11,7 @@ dependencies and optional music stay under their own licenses.
 
 ## Effects and production logic
 
-The show opens on Plasma (the old Boot chapter was dropped) and runs **23
+The show opens on Plasma (the old Boot chapter was dropped) and runs **24
 synchronized chapters**. Plasma is a short 1-order opener; every other chapter
 is 3 tracker orders.
 
@@ -38,6 +38,11 @@ is 3 tracker orders.
 21. **Lissajous** — 40-point Lissajous orbit + scope line, melody drive.
 22. **Orbits** — 6-planet 3D ellipses + corona, bass + kick.
 23. **Datastream** — 26-column digital-rain with falling glyphs, high-band flicker.
+24. **Quantum** — Quantum Solar Simulator finale: a pulsing HDR sun (god rays)
+    with a rotating 3-lobe torus-knot "sacred structure" (full 3D light/shadow/
+    AO), a gravitational well bending parallax dust toward the sun, a pulsing
+    entanglement lattice warp-bent by the bass, an energy nebula, and a
+    kick/snare debris storm.
 
 **Every chapter is more 3D**: near/far layers at different depths (parallax) or
 true perspective give real depth; the raymarched scenes carry full 3D lighting.

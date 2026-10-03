@@ -583,6 +583,27 @@ float mapIco(vec3 p){
  vec3 s=p-vec3(cos(uTime*.7)*.75,sin(uTime*.5)*.55,sin(uTime*.7)*.75);
  return min(ico,sphere(s,.22));
 }
+// ---- Quantum scene: sun + rotating torus-knot "sacred structure" ----
+vec3 torusKnotSDF(vec3 p,float R,float r){
+ float a=atan(p.z,p.x);
+ float rad=length(p.xz);
+ float theta=a*3.0;               // 3-lobe (p=3,q=5 style) knot
+ vec3 cc=vec3(cos(theta)*R,sin(2.0*theta)*R*.5,0.0);
+ return length(p-cc)-r;
+}
+float mapKnot(vec3 p){
+ p.xy*=rot(uTime*.18);
+ p.xz*=rot(uTime*.11+uBass*.15);
+ p.y+=sin(uTime*.6)*.3;           // bobbing
+ return torusKnotSDF(p*1.0,.9,.16);
+}
+// Full quantum map: knot + a distant pulsing sun sphere.
+float mapQuantum(vec3 p){
+ vec3 sp=p-vec3(2.4,1.4,-2.8);
+ float sun=sphere(sp,.55+.12*uKick);
+ return min(mapKnot(p),sun);
+}
+vec3 quantumCamRay(vec2 p,float fl,vec3 ro,vec3 ta){return camRay(p,ro,ta,fl);}
 vec3 icosahedron(vec2 p,float t){
  float fl=1.5;
  float ca=t*.2+.3*sin(t*.07);
@@ -696,8 +717,92 @@ vec3 datastream(vec2 p,float t){
  c+=vec3(1.)*uHigh*.04;
  return c;}
 
-vec3 scene(int s,vec2 p,float t){
- if(s==0)return plasma(p,t);
+ // ---- Quantum Solar Simulator: sun + torus-knot "sacred structure" ----
+ // A pulsing HDR sun (with god rays) sits off-axis; a rotating 3-lobe
+ // torus-knot structure orbits/bobs in front, raymarched with the full 3D
+ // light/shadow/AO rig. A gravitational well bends the parallax dust toward
+ // the sun, an entanglement grid pulses, and the energy nebula washes the
+ // backdrop. All driven by the music (bass = gravity/warp, kick = sun flare,
+ // snare = structure shock, melody = color phase).
+ vec3 quantum(vec2 p,float t){
+  float fl=1.5;
+  float ca=t*.16+.12*sin(t*.05)+uBass*.1;
+  vec3 ro=vec3(sin(ca)*3.1,1.0+.5*sin(t*.09),cos(ca)*3.1);
+  vec3 ta=vec3(.3,.15,-.4);
+  vec3 rd=camRay(p,ro,ta,fl);
+  vec3 keyDir=normalize(vec3(cos(t*.35),.8,sin(t*.35)));
+  vec3 keyCol=vec3(1.0,.85,.6);
+  vec3 col=vec3(0);
+  // Energy nebula backdrop (faint, so the knot + sun read against it).
+  float bg=noise(p*1.8+t*.03)+.5*noise(p*4.2-t*.02)+.25*noise(p*9.0+t*.04);
+  col+=pal(t*.02+.15)*bg*(.05+.06*uBass);
+  // Raymarch the knot + sun.
+  float d=0.;
+  int steps=int(90.*uQuality)+20;
+  for(int i=0;i<110;i++){
+   if(i>=steps)break;
+   vec3 x=ro+rd*d;
+   float m=mapQuantum(x);
+   if(m<0.0014*d+0.0005){
+    vec3 e=vec3(0.0014,0.0014,0.0014);
+    vec3 n=normalize(vec3(mapQuantum(x+e.xxx),mapQuantum(x+e.yyy),mapQuantum(x+e.zzz)));
+    float ao=calcAO(x,n);
+    vec3 lit=light3(x,n,rd,keyDir,keyCol,1.0,ao);
+    float fres=pow(1.0-max(dot(n,-rd),0.0),3.0);
+    // Is the sun the hit surface? (sun is off to +x/-z)
+    float isSun=step(length(x-vec3(2.4,1.4,-2.8))-.8,0.0);
+    // Knot: violet/magenta spectral, sun: gold.
+    vec3 knotCol=pal(.55+.2*fract(t*.03)*0.0+t*.012+n.y*.12+uMelody*.05);
+    vec3 sunCol=vec3(1.0,.78,.4);
+    vec3 base=mix(knotCol,sunCol,isSun);
+    vec3 litm=mix(lit,vec3(1.2),isSun*.85);   // sun is self-lit
+    float flare=isSun*(1.0+2.0*uKick);
+    col=base*litm*(1.0+uMelody*.3)+pal2(t*.04)*fres*1.3+sunCol*flare;
+    break;
+   }
+   d+=max(m,0.0014);
+   if(d>8.0)break;
+  }
+  // Sun glow + god rays (screen-space radial streaks from the sun's screen pos).
+  // The sun sits off-axis (sunW=vec3(2.4,1.4,-2.8)); its projected screen
+  // position is roughly fixed given ro/ta, so we use a constant screen anchor.
+  vec2 sunScreen=vec2(.62,.34);   // off-axis, matches sunW/ro/ta roughly
+  vec2 toSun=sunScreen-p;
+  float sunGlow=exp(-8.0*length(toSun))*(1.0+1.5*uKick);
+  col+=vec3(1.0,.8,.45)*sunGlow*(.5+.6*uEnergy);
+  // God rays: radial anamorphic streaks toward the sun.
+  vec2 toC=toSun/length(toSun+vec2(1e-4));
+  float rays=0.0;
+  for(int i=0;i<5;i++){
+   float a=6.28318*float(i)/5.0+t*.12;
+   vec2 dir=vec2(cos(a),sin(a));
+   rays+=exp(-abs(dot(toC,dir))*3.2)*exp(-length(toSun)*1.4);
+  }
+  col+=vec3(1.0,.7,.4)*rays*(.06+.10*uEnergy+.08*beatPulse());
+  // Gravitational dust: parallax field bent toward the sun.
+  for(int i=0;i<3;i++){
+   float fi=float(i);
+   vec2 dp=parallax(p,0.5+fi*.4);
+   vec2 bend=toSun*(0.4/(1.0+fi*.5))*(1.0+uBass*.8);
+   vec2 gd=dp-bend;
+   float s=hash(floor(gd*24.0)+fi*11.0);
+   col+=pal(fi*.25+t*.03)*step(.97,s)*(0.10+0.10*uBass)*(1.0/(1.0+fi*.4));
+  }
+  // Entanglement grid: faint pulsing lattice, warp-bent by bass.
+  vec2 gq=p*(1.0+uBass*.15);
+  gq+=vec2(noise(gq*1.5+t*.2),noise(gq*1.5-t*.2))*.18*uBass;
+  float gx=aaLine(sin(gq.x*6.28318+t*.3),.02);
+  float gy=aaLine(sin(gq.y*6.28318-t*.24),.02);
+  float lat=max(gx,gy);
+  col+=pal(.5+uBass*.2)*lat*(.04+.05*uMid);
+  // Destructive: the structure sheds debris on kick + a shock ring on snare.
+  col+=debris(p,t,26,1.1)*.5;
+  col+=vec3(1.,.85,.6)*shock(p,t,.02)*.4*uKick;
+  col+=vec3(.6,.4,1.)*shock(p-vec2(.1,.08),t+.04,.015)*.35*uSnare;
+  return col;
+ }
+ vec3 scene(int s,vec2 p,float t){
+  if(s==0)return plasma(p,t);
  if(s==1)return tunnel(p,t);
  if(s==2)return balls(p,t);
  if(s==3)return voxel(p,t);
@@ -717,10 +822,11 @@ vec3 scene(int s,vec2 p,float t){
  if(s==17)return icosahedron(p,t);
  if(s==18)return warp(p,t);
  if(s==19)return prism(p,t);
- if(s==20)return lissajous(p,t);
- if(s==21)return orbits(p,t);
- return datastream(p,t);
-}
+  if(s==20)return lissajous(p,t);
+  if(s==21)return orbits(p,t);
+  if(s==22)return datastream(p,t);
+  return quantum(p,t);
+ }
 void main(){
  vec2 p=(gl_FragCoord.xy*2.-uResolution)/uResolution.y;
  vec3 c;

@@ -13,8 +13,8 @@ bool check(bool condition, const char* expression, int line) {
 #define CHECK(expr) do { if (!check(static_cast<bool>(expr), #expr, __LINE__)) return 1; } while (false)
 
 int main() {
-  // 23 scenes (Boot dropped). Plasma is the short 1-order opener.
-  CHECK(ss::Timeline::kSceneCount == 23);
+  // 24 scenes (Boot dropped). Plasma is the short 1-order opener.
+  CHECK(ss::Timeline::kSceneCount == 24);
   CHECK(ss::Timeline::kOrdersPerScene == 3);
   CHECK(ss::Timeline::ordersFor(0) == 1);   // Plasma short
   CHECK(ss::Timeline::ordersFor(1) == 3);   // Tunnel normal
@@ -64,16 +64,22 @@ int main() {
   CHECK(state.current == ss::SceneId::Starfield);
   CHECK(state.index == 15);
 
-  // Datastream is the last scene (index 22), starts at order 1+3*21 = 64.
+  // Datastream is index 22, starts at order 1+3*21 = 64.
   controls.order = 64; controls.row = 0;
   state = timeline.evaluate(controls);
   CHECK(state.current == ss::SceneId::Datastream);
   CHECK(state.index == 22);
 
-  // Order far beyond clamps to the last scene.
+  // Quantum is the last scene (index 23), starts at order 1+3*22 = 67.
+  controls.order = 67; controls.row = 0;
+  state = timeline.evaluate(controls);
+  CHECK(state.current == ss::SceneId::Quantum);
+  CHECK(state.index == 23);
+
+  // Order far beyond clamps to the last scene (Quantum).
   controls.order = 200; controls.row = 0;
   state = timeline.evaluate(controls);
-  CHECK(state.current == ss::SceneId::Datastream);
+  CHECK(state.current == ss::SceneId::Quantum);
 
   // Local progress within a 3-order scene: order 4 = Metaballs sceneOrder 0, row 32 -> (0+.5)/3.
   controls.order = 4; controls.row = 32;
@@ -142,8 +148,8 @@ int main() {
   // Sync: energy in [0,1].
   CHECK(banded.energy >= 0.0f && banded.energy <= 1.0f);
 
-  // Scene name table covers all 23.
-  for (int i = 0; i < 23; i++) {
+  // Scene name table covers all 24.
+  for (int i = 0; i < 24; i++) {
     const char* n = ss::Timeline::name(ss::SceneId(i));
     CHECK(n != nullptr && std::string(n).size() > 0);
   }

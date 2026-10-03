@@ -1,3 +1,27 @@
+# v2.2.0 — NovaScene (Quantum Solar finale)
+
+## New 24th chapter: Quantum
+- Added a final **Quantum Solar Simulator** chapter (slot 23) fused from a
+  "Quantum DMT Solar" + "Quantum Fractal Explorer" reference:
+  - A pulsing **HDR sun** (off-axis) with screen-space **god rays** and a
+    kick-driven flare.
+  - A rotating **3-lobe torus-knot "sacred structure"**, raymarched with the
+    full 3D light/soft-shadow/AO/fresnel rig; violet-magenta spectral body,
+    gold self-lit sun.
+  - A **gravitational well** that bends the parallax dust field toward the sun
+    (bass = warp strength).
+  - A pulsing **entanglement lattice** warp-bent by the bass; an **energy
+    nebula** backdrop.
+  - Destructive **debris storm** + kick/snare shock rings.
+- Now **24 chapters**; Plasma stays the short 1-order opener. `Timeline`
+  walks the per-scene order lengths, so the new last chapter is handled
+  without special-casing; `ordersFor` / `startOrder` / clamp all still apply.
+
+## Tests
+- `core_tests` updated: `kSceneCount == 24`, Quantum is the last scene
+  (index 23, starts at order 67), far-out orders clamp to Quantum.
+
+---
 # v2.1.0 — NovaScene (3D / physics / brain sync)
 
 ## Dropped the opener, shortened the next
