@@ -191,20 +191,25 @@ float fontChar(vec2 p,int ch){
 // Horizontal scroller: msg() chars at a fixed 1.4-unit advance, scrolling at a
 // music-driven speed; anti-aliased + glow. The current cell draws its own char
 // in [0,1.4) and the next cell's char in [1.4,2.8) so the tiling is seamless.
-float textBand(vec2 p,float t){
- float adv=1.4;
- float x=(p.x*adv)+t*(.55+.25*uEnergy);
- int cell=int(floor(x/adv));
-  // cell-local x in [0,1.4); center it (fontChar wants p.x in [-0.7,0.7]).
-  vec2 g=vec2(p.x*adv-float(cell)*adv-0.7,p.y);
-   int chA=msg(cell%72);            // msg() is 72 chars (greetings scroller)
-   int chB=msg((cell+1)%72);
- float a=fontChar(g,chA);          // this cell's char, centered in [0,1.4)
-  float b=fontChar(g-adv,chB);      // next cell's char, centered in [1.4,2.8)
+ float textBand(vec2 p,float t){
+  // One char per 1.4-unit block, scrolling right-to-left. Work in SCREEN units
+  // (p.x) the whole way so the index grid and the pixel grid can't disagree.
+  // (The old form multiplied p.x by adv then divided it back out, leaving only
+  // ~2 cells on screen and overlapping the current + next char into a smear.)
+  float adv=1.4;
+  float x=p.x + t*(.55+.25*uEnergy);     // scroll offset in screen units
+  float fx=x/adv;                        // in "chars"
+  int cell=int(floor(fx));               // which char
+  float frac=fx-float(cell);             // 0..1 position within the cell
+  vec2 g=vec2((frac-0.5)*adv, p.y);      // char centered in its cell (fontChar wants [-0.7,0.7])
+  float a=fontChar(g,msg(cell%72));
+  // Also draw the char on the right edge for seamless tiling as the cell scrolls.
+  vec2 gn=vec2((frac-1.5)*adv, p.y);
+  float b=fontChar(gn,msg((cell+1)%72));
   float m=max(a,b);
   float mask=step(abs(p.y),.5);    // glyph is 7 units tall -> +/-0.5
-  return m*mask+(a+b)*.35;         // + soft glow (brighter)
-}
+  return m*mask+(a+b)*.35;         // + soft glow
+ }
 // Vertical credits block: two scrolling columns with real names.
 // Demoscene title card: a centered "title" line + subtitle, each char placed
 // at its correct advance (an object, not a smear), anti-aliased + glow, with a
@@ -282,16 +287,22 @@ vec3 uberLogo(vec2 p,float t,float prog){
  // when no image is loaded). The caller composites it over the opener.
  vec3 logoImage(vec2 p,float t,float prog){
   if(uLogoValid<=0)return vec3(0.0);
-  // Intro animation: scale up from 1.18->1.0 + a slight rise, driven by prog.
-  float sc=mix(1.18,1.0,prog);
-  vec2 pp=p/sc;
-  // Letterbox: the card is 16:9 (uLogoAspect.x ~1.78). Fit it to the screen's
-  // height and center; outside the card region -> transparent (0).
-  float halfH=0.5;                          // card height = 1.0 (fills view height)
-  float halfW=halfH*uLogoAspect.x;
-  vec2 q=vec2(pp.x/halfW,pp.y/halfH);        // card-local uv-ish in [-1,1]
+  // Fit the card (aspect uLogoAspect.x) INSIDE the screen (aspect resAspect),
+  // preserving the card's aspect, centered. This letterboxes correctly on any
+  // display aspect (the old halfW=0.5*cardAspect only worked at exactly 16:9).
+  float resAspect=uResolution.x/uResolution.y;   // screen aspect (p is normalized to height)
+  float screenHalfW=resAspect*0.5;
+  // Card half-extents that fit the screen height (1.0) while staying inside the
+  // screen width: card aspect = cardW/cardH. Set cardH=1.0, cardW=aspect.
+  float cardW=uLogoAspect.x, cardH=1.0;
+  if(cardW>2.0*screenHalfW){cardH=cardW/(2.0*screenHalfW);cardW=2.0*screenHalfW;}
+  // Intro animation: the card eases from 1.12x -> 1.0x (applied to the card,
+  // not the ray, so it scales in cleanly without overflowing the letterbox).
+  float intro=mix(1.12,1.0,prog);
+  cardW*=intro; cardH*=intro;
+  vec2 q=vec2(p.x/(cardW*0.5), p.y/(cardH*0.5));   // card-local in [-1,1]
   if(abs(q.x)>1.0||abs(q.y)>1.0)return vec3(0.0);
-  vec2 uv=vec2((q.x+1.0)*0.5,(1.0-(q.y+1.0))*0.5);   // flip y (GL vs image)
+  vec2 uv=vec2((q.x+1.0)*0.5,(1.0-(q.y+1.0))*0.5);   // flip y (image is top-down)
   vec3 col=texture(uLogo,uv).rgb;
   // Fade in over the intro + a gentle beat pulse so the card lives with music.
   float fadeIn=smoothstep(0.0,0.2,prog);
@@ -306,31 +317,32 @@ vec3 uberLogo(vec2 p,float t,float prog){
 // fontChar wants a vector centered on the char (char centered at vec2(0,0),
 // occupying x in [-0.7,0.7], y in [-0.5,0.5]). So for a char whose center is
 // at screen (cx,cy) we pass fontChar(p - vec2(cx,cy), ch).
-float creditsBlock(vec2 p,float t){
-  float c=0.;
-  float adv=.26;                 // vertical advance between stacked chars
-  float h=13*adv;                // total scroll height of column 1
-  // ---- Column 1 (left, x=-0.32): AGA RUNAR STIAN (13 chars) ----
-  float col=step(abs(p.x+.32),.30);
-  float off1=mod(t*.10, h);      // scroll offset (upward)
-  int n1[13]=int[13](1,7,1,18,21,14,1,18,19,20,9,1,14);
-  for(int i=0;i<13;i++){
-   float cx=-0.32;
-   float cy=-h*.5 + float(i)*adv + off1;   // this char's row center (screen y)
-   c+=col*fontChar(p-vec2(cx,cy),n1[i]);
-  }
-  // ---- Column 2 (right, x=+0.32): HAVARD THOMAS (12 chars) ----
-  float h2=12*adv;
-  float col2=step(abs(p.x-.32),.30);
-  float off2=mod(t*.10+3.0, h2);
-  int n2[12]=int[12](8,1,22,1,18,4,20,8,15,13,1,19);
-  for(int i=0;i<12;i++){
-   float cx=0.32;
-   float cy=-h2*.5 + float(i)*adv + off2;
-   c+=col2*fontChar(p-vec2(cx,cy),n2[i]);
-  }
-  return c;
-}
+ float creditsBlock(vec2 p,float t){
+   float c=0.;
+   float adv=.26;                 // vertical advance between stacked chars
+   float cs=.24;                  // char height (fits inside the .26 advance with a gap)
+   float h=13*adv;                // total scroll height of column 1
+   // ---- Column 1 (left, x=-0.32): AGA RUNAR STIAN (13 chars) ----
+   float col=step(abs(p.x+.32),.30);
+   float off1=mod(t*.10, h);      // scroll offset (upward)
+   int n1[13]=int[13](1,7,1,18,21,14,1,18,19,20,9,1,14);
+   for(int i=0;i<13;i++){
+    float cx=-0.32;
+    float cy=-h*.5 + float(i)*adv + off1;   // this char's row center (screen y)
+    c+=col*fontChar((p-vec2(cx,cy))/cs,n1[i]);   // scale each char to cs tall
+   }
+   // ---- Column 2 (right, x=+0.32): HAVARD THOMAS (12 chars) ----
+   float h2=12*adv;
+   float col2=step(abs(p.x-.32),.30);
+   float off2=mod(t*.10+3.0, h2);
+   int n2[12]=int[12](8,1,22,1,18,4,20,8,15,13,1,19);
+   for(int i=0;i<12;i++){
+    float cx=0.32;
+    float cy=-h2*.5 + float(i)*adv + off2;
+    c+=col2*fontChar((p-vec2(cx,cy))/cs,n2[i]);   // scale each char to cs tall
+   }
+   return c;
+ }
 
 // ---- Global music-reactive impulse + helpers for depth / physics / brain ----
 // Beat pulse: 1 on the beat, decaying through the beat (tighter than uBeat).
@@ -729,12 +741,16 @@ vec3 banner(vec2 p,float t){
    c+=pal2(t*.05)*pow(noise(p*3.0-t*.3),4.)*.2*uBass;
    c+=debris(p,t,30,1.0)*(.55+.4*uKick);          // destructive sparks on hits
    c+=vec3(1.)*shock(p,t,.02)*(.5+.3*uKick);
-    // UBER demo logo over the opener: the pre-rendered card image when one is
-    // loaded (uLogoValid), else the shader-drawn UBER wordmark. Both scale/slide
-    // in over the intro and fade as the show starts (smoothstep on uLocal).
-    vec3 logo=(uLogoValid>0)?logoImage(p,t,uLocal):uberLogo(p,t,uLocal);
-    c+=logo*1.7*smoothstep(0.85,0.55,uLocal);
-    return c;}
+     // UBER demo logo over the opener: the pre-rendered card image when one is
+     // loaded (uLogoValid), else the shader-drawn UBER wordmark. Both scale/slide
+     // in over the intro (their own fade-in) and stay visible through the opener,
+     // fading out only in the last 15% as the show hands off (1 - smoothstep).
+     // (The old smoothstep(0.85,0.55,uLocal) was inverted - it was ~0 by the time
+     // the opener was actually displaying, so the logo never showed.)
+     vec3 logo=(uLogoValid>0)?logoImage(p,t,uLocal):uberLogo(p,t,uLocal);
+     float logoHold=1.0-smoothstep(0.85,1.0,uLocal);
+     c+=logo*1.7*logoHold;
+     return c;}
  vec3 tunnel(vec2 p,float t){
   // Correct perspective tunnel: recede toward the SHARED camera target with a
   // true 1/z depth, plus a parallax dust field at real depths (camera-motion).

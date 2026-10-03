@@ -50,15 +50,21 @@ int rowBits(int ch,int y){if(ch<0||ch>32)return 0;y=clamp(y,0,6);
   if(ch==31){int r[7]=int[7](4,4,4,4,4,0,4);return r[y];}
   if(ch==32){int r[7]=int[7](1,2,2,4,8,8,16);return r[y];}
   return 0;}
-float glyph(vec2 p,int ch){ivec2 g=ivec2(floor(p*vec2(5.,7.)));if(g.x<0||g.x>4||g.y<0||g.y>6)return 0.;int bits=rowBits(ch,6-g.y);return float((bits&(1<<(4-g.x)))!=0);}
+// Robust scale-free bitmap sampler (same as nova.frag). u in [0,5] col,
+// v in [0,7] row (0=top). col=floor(u+.5), row=floor(v+.5).
+float glyphCell(float u,float v,int ch){
+ if(u<0.0||u>5.0||v<0.0||v>7.0)return 0.0;
+ int col=int(floor(u+0.5));
+ int row=int(floor(v+0.5));
+ if(col<0||col>4||row<0||row>6)return 0.0;
+ int bits=rowBits(ch,6-row);
+ return float((bits&(1<<(4-col)))!=0);
+}
+// fontChar: centered 1.4x1 cell -> glyph-local (u in [0,5], v in [0,7]).
 float fontChar(vec2 p,int ch){
-  vec2 g=vec2((p.x+0.7)/1.4,0.5-p.y);
-  float acc=0.;
-  for(int y=0;y<3;y++){for(int x=0;x<3;x++){
-    vec2 s=vec2(float(x)-1.0,float(y)-1.0)*(1.0/5.0)/3.0;
-    acc+=glyph(g+s,ch);
-  }}
-  return clamp(acc/9.0,0.0,1.0);
+ vec2 g=vec2((p.x+0.7)/1.4,0.5-p.y);
+ vec2 uv=g*vec2(5.0,7.0);
+ return glyphCell(uv.x,uv.y,ch);
 }
 // Greetings scroller (72 chars).
 int msg(int i){i=i%72;if(i<0)i+=72;
@@ -74,31 +80,33 @@ int msg(int i){i=i%72;if(i<0)i+=72;
   return 0;}
 float textBand(vec2 p,float t){
   float adv=1.4;
-  float x=(p.x*adv)+t*(.55);
-  int cell=int(floor(x/adv));
-  vec2 g=vec2(p.x*adv-float(cell)*adv-0.7,p.y);
-  int chA=msg(cell%72);
-  int chB=msg((cell+1)%72);
-  float a=fontChar(g,chA);
-  float b=fontChar(g-adv,chB);
+  float x=p.x + t*(.55);
+  float fx=x/adv;
+  int cell=int(floor(fx));
+  float frac=fx-float(cell);
+  vec2 g=vec2((frac-0.5)*adv, p.y);
+  float a=fontChar(g,msg(cell%72));
+  vec2 gn=vec2((frac-1.5)*adv, p.y);
+  float b=fontChar(gn,msg((cell+1)%72));
   float m=max(a,b);
   float mask=step(abs(p.y),.5);
   return m*mask+(a+b)*.15;
 }
-// Title card: NOVASCENE / GLORIOUS.
+// Title card: NOVASCENE / GLORIOUS. sc = glyph HEIGHT (divide, not multiply).
 vec3 titleCard(vec2 p,float t,float yTitle,float ySub){
-  float adv=1.6, sc=1.05;
+  float sc=.30, adv=1.4*sc;
+  float subSc=.18, subAdv=1.4*subSc;
   vec3 col=vec3(0);
   int title[9]=int[9](14,15,22,1,19,3,5,14,5);  // N O V A S C E N E
-  float x0=-4.2;
+  float x0=-4.0*adv;   // centered: -(9-1)/2 * adv
   for(int i=0;i<9;i++){
-    vec2 g=(p-vec2(x0+float(i)*adv,yTitle))*sc;
+    vec2 g=(p-vec2(x0+float(i)*adv,yTitle))/sc;
     col+=pal(t*.05+float(i)*.03)*fontChar(g,title[i]);
   }
   int sub[8]=int[8](7,12,15,18,9,15,21,19);     // G L O R I O U S
-  float x1=-3.4;
+  float x1=-3.5*subAdv;
   for(int i=0;i<8;i++){
-    vec2 g=(p-vec2(x1+float(i)*adv*.72,ySub))*sc*.62;
+    vec2 g=(p-vec2(x1+float(i)*subAdv,ySub))/subSc;
     col+=vec3(.6,.8,1.0)*fontChar(g,sub[i])*.55;
   }
   return col;
@@ -112,31 +120,31 @@ void main(){
   // Scrolling greetings band in the lower third, bright green.
   float band=textBand(p-vec2(0.0,-0.55),t);
   col+=vec3(0.2,1.0,0.7)*band*3.0;
-  // A row of the full A-Z alphabet across the middle so every glyph is visible.
+  // A row of the full A-Z alphabet across the top so every glyph is visible.
   {
-    float adv=1.5;
-    float x0=-7.5;
+    float sc=.20, adv=1.5*sc;
+    float x0=-12.5*adv;   // centered: -(26-1)/2 * adv
     for(int i=0;i<26;i++){
-      vec2 g=p-vec2(x0+float(i)*adv,0.62);
+      vec2 g=(p-vec2(x0+float(i)*adv,0.72))/sc;
       col+=vec3(1.0)*fontChar(g,i+1);   // A=1 .. Z=26
     }
   }
   // Two vertical greeting columns at the far left/right.
   {
-    float adv=.26;
+    float adv=.26, cs=.24;
     float colL=step(abs(p.x+0.9),.35);
     float colR=step(abs(p.x-0.9),.35);
     int a[13]=int[13](1,7,1,18,21,14,1,18,19,20,9,1,14);   // AGA RUNAR STIAN
     float h1=13*adv; float off1=mod(t*.10,h1);
     for(int i=0;i<13;i++){
       float cy=-h1*.5+float(i)*adv+off1;
-      col+=vec3(0.9,0.9,1.0)*colL*fontChar(p-vec2(-0.9,cy),a[i]);
+      col+=vec3(0.9,0.9,1.0)*colL*fontChar((p-vec2(-0.9,cy))/cs,a[i]);
     }
     int b[12]=int[12](8,1,22,1,18,4,20,8,15,13,1,19);   // HAVARD THOMAS
     float h2=12*adv; float off2=mod(t*.10+3.0,h2);
     for(int i=0;i<12;i++){
       float cy=-h2*.5+float(i)*adv+off2;
-      col+=vec3(0.9,0.9,1.0)*colR*fontChar(p-vec2(0.9,cy),b[i]);
+      col+=vec3(0.9,0.9,1.0)*colR*fontChar((p-vec2(0.9,cy))/cs,b[i]);
     }
   }
   fragColor=vec4(clamp(col,0.0,1.0),1.0);

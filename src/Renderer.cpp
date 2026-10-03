@@ -174,7 +174,9 @@ void Renderer::draw(const MusicalControls&c,const SceneState&s){
     glBindVertexArray(vao_);
     glDrawArrays(GL_TRIANGLES,0,3);
     // One-time readback so a blank text mode is pinpointed (vs. present path).
+    // glFlush ensures the draw is committed before we read the back buffer.
     if(!diagDone_){diagDone_=true;
+      glFlush();
       const GLenum e=glGetError();
       unsigned char px[4]={0,0,0,0};
       glReadPixels(w_/2,h_/2,1,1,GL_RGBA,GL_UNSIGNED_BYTE,px);

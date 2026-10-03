@@ -39,13 +39,17 @@ int App::run(int argc, char** argv) {
     std::vector<std::string> args(argv + 1, argv + argc);
     std::vector<std::string> positional;
     for (size_t i = 0; i < args.size(); ++i) {
-      const std::string& a = args[i];
+      const std::string a = args[i];   // copy, not reference (avoids aliasing past ++i)
       if (a == "--direct") direct = true;
       else if (a == "--solid") solid = true;
       else if (a == "--text") text = true;
       else if (a == "--no-logo") noLogo = true;
       else if (a == "--logo") {
-        if (i + 1 < args.size()) logo = std::filesystem::path(args[++i]);
+        if (i + 1 >= args.size()) {
+          std::cerr << "Error: --logo requires a file path argument\n";
+          return 2;
+        }
+        logo = std::filesystem::path(args[++i]);
       }
       else if (a == "--help" || a == "-h") {
         std::cout << "Usage: NovaScene [music.s3m] [--direct] [--solid] [--text]\n"
