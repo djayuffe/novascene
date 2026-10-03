@@ -103,6 +103,20 @@ void Renderer::resize(int w,int h){
 void Renderer::draw(const MusicalControls&c,const SceneState&s){
   const float pixels=float(w_)*float(h_);
   const float q=std::clamp(std::sqrt(2073600.0f/std::max(1.0f,pixels)),.55f,1.0f);
+  if(solid_){
+    // Prove the window/GL-context/present path: fill the default framebuffer
+    // with a known color, no shaders involved.
+    glBindFramebuffer(GL_FRAMEBUFFER,0);
+    glViewport(0,0,w_,h_);
+    glClearColor(0.2f,0.5f,0.9f,1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    if(!diagDone_){diagDone_=true;
+      std::cerr<<"[solid] filled screen with (51,128,229) at viewport "<<w_<<"x"<<h_
+               <<". See BLUE => GL/present path OK, fault is in shaders. "
+               <<"\n     See BLACK => fault is window/context/present, not shaders.\n";
+    }
+    return;
+  }
   // DIRECT mode: render the scene straight to the default framebuffer,
   // bypassing the FBO + post pass. Isolates scene/context from the pipeline.
   const GLuint renderTarget = direct_ ? 0 : sceneFbo_;

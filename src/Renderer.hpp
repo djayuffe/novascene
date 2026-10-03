@@ -20,6 +20,10 @@ public:
   // post pass). Used to isolate whether a black screen is in the FBO/post
   // pipeline or in the scene/context itself.
   void setDirect(bool d) { direct_ = d; }
+  // Fill the screen with a solid color (no shaders). Proves the window / GL
+  // context / present path works. If this is black, the fault is NOT in the
+  // shaders.
+  void setSolid(bool d) { solid_ = d; }
 private:
   struct Uniforms {
     GLint resolution{-1}, time{-1}, beat{-1}, beatPhase{-1}, kick{-1}, snare{-1}, hat{-1},
@@ -33,6 +37,7 @@ private:
   int w_{1280}, h_{720};
   bool diagDone_{false};
   bool direct_{false};
+  bool solid_{false};
   static const char* glErrorName(GLenum e);
   static GLuint compile(GLenum, const std::string&);
   static GLuint link(GLuint, GLuint, const char*);

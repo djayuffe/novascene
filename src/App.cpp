@@ -32,16 +32,18 @@ void App::title(const MusicalControls& c, const SceneState& s, double fps) {
 
 int App::run(int argc, char** argv) {
   const auto resources = resourceRoot();
-  bool direct = false;
+  bool direct = false, solid = false;
   std::filesystem::path music;
   {
     std::vector<std::string> args(argv + 1, argv + argc);
     std::vector<std::string> positional;
     for (auto& a : args) {
       if (a == "--direct") direct = true;
+      else if (a == "--solid") solid = true;
       else if (a == "--help" || a == "-h") {
-        std::cout << "Usage: NovaScene [music.s3m] [--direct]\n"
-                  << "  --direct  render scene straight to screen (skip FBO + post)\n";
+        std::cout << "Usage: NovaScene [music.s3m] [--direct] [--solid]\n"
+                  << "  --direct  render scene straight to screen (skip FBO + post)\n"
+                  << "  --solid   fill screen with solid blue (prove GL/present path)\n";
         return 0;
       } else positional.push_back(std::move(a));
     }
@@ -89,7 +91,9 @@ int App::run(int argc, char** argv) {
               << "GLSL: " << reinterpret_cast<const char*>(glGetString(GL_SHADING_LANGUAGE_VERSION)) << '\n';
 
     renderer_.setDirect(direct);
-    if (!renderer_.init(resources / "shaders")) throw std::runtime_error("renderer initialization failed");
+    renderer_.setSolid(solid);
+    if (!solid && !renderer_.init(resources / "shaders"))
+      throw std::runtime_error("renderer initialization failed");
 
     if (auto a = Analyzer::inspect(music)) {
       const auto report = std::filesystem::temp_directory_path() / "NovaScene-S3M-ANALYSIS.md";
