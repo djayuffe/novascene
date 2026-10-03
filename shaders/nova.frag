@@ -600,27 +600,42 @@ vec3 debris(vec2 p,float t,int n,float spread){
 // Built from the same fontChar/textBand/titleCard patterns that already
 // compile (no large data arrays) so it is robust on strict GLSL compilers.
 vec3 banner(vec2 p,float t){
-  vec3 col=vec3(0);
-  // Rising "asc" scanline: sweeps bottom(-.6) -> top(.6) over ~9s, hot edge + trail.
-  float span=1.2+0.6;
-  float cyc=-0.7+mod(t*0.22,span*1.0);
-  float edge=p.y-cyc;
-  float reveal=1.0-smoothstep(-0.02,0.10,edge);      // 1 below the scanline (revealed)
-  float hot=exp(-70.0*abs(edge))*(0.5+1.0*beatPulse());
-  float trail=exp(-18.0*max(edge,0.0));
-  // Band visibility: full frame, masked by the reveal so content "ascends".
-  float mask=0.25+0.75*reveal;
-  // Title wordmark (NOVASCENE / GLORIOUS) as the banner centerpiece.
-  col+=titleCard(p,t,0.16,-0.02)*1.5*mask;
-  // Scrolling credit band (the show scroller) in the lower third.
-  float band=textBand(p-vec2(0.0,-0.5),t);
-  col+=vec3(0.25,1.0,0.8)*band*2.0*mask;
-  // Hot leading edge + trailing glow (white-hot, bloom-picked-up).
-  col+=vec3(1.0,0.95,0.75)*hot*2.2;
-  col+=pal(t*0.03)*trail*0.5;
-  // A faint cyan rim on the revealed region for extra eye-candy.
-  col+=vec3(0.2,0.7,1.0)*reveal*0.08*(1.0-length(p)*0.5);
-  return col;
+   vec3 col=vec3(0);
+   // ---- The "asc" (ascent) reveal: a rising scanline that sweeps bottom ->
+   // top, revealing the banner as it climbs. Multi-layer hot edge (white core
+   // + colored halo + wide soft bloom), a long trailing glow gradient above
+   // the edge, per-row twinkle, and a beat-pulsed surge. This is the hero.
+   float span=1.5;                      // full vertical sweep range
+   float cyc=-0.85+mod(t*0.20,span);    // scanline y-position, bottom -> top
+   float edge=p.y-cyc;                  // >0 = above the scanline (hidden yet)
+   // Reveal: content below the scanline is visible, above is dark (ascending).
+   float reveal=1.0-smoothstep(-0.03,0.12,edge);
+   // Hot leading edge: a white-hot core with a colored halo + wide bloom,
+   // pulsing harder on the beat so it surges with the music.
+   float beatP=0.5+0.9*beatPulse();
+   float core=exp(-160.0*edge*edge)*beatP;                 // white-hot core
+   float halo=exp(-38.0*abs(edge))*(0.6+0.8*beatPulse());  // colored halo
+   float bloom=exp(-9.0*abs(edge))*0.4;                    // wide soft bloom
+   // Trailing glow: a long gradient fading up above the edge (the "wake").
+   float trail=exp(-7.0*max(edge,0.0))*(0.5+0.3*beatPulse());
+   // Per-row twinkle so the revealed band never looks static/synthetic.
+   float row=fract(p.y*90.0);
+   float twinkle=0.85+0.15*sin(p.y*240.0+t*7.0+hash(vec2(p.x*3.0,p.y*3.0))*6.28318);
+   // Band visibility: full frame, masked by the reveal so content "ascends".
+   float mask=(0.18+0.82*reveal)*twinkle;
+   // Title wordmark (NOVASCENE / GLORIOUS) as the banner centerpiece.
+   col+=titleCard(p,t,0.16,-0.02)*1.6*mask;
+   // Scrolling credit band (the show scroller) in the lower third.
+   float band=textBand(p-vec2(0.0,-0.5),t);
+   col+=vec3(0.25,1.0,0.8)*band*2.0*mask;
+   // The asc edge stack (white core + colored halo + wide bloom + wake).
+   col+=vec3(1.0,0.97,0.85)*core*3.0;                       // white-hot core
+   col+=pal(t*0.04+0.1)*halo*1.4;                           // iridescent halo
+   col+=vec3(0.3,0.7,1.0)*bloom*0.8;                         // cyan bloom
+   col+=pal(t*0.03+0.3)*trail*0.7*(1.0-length(p)*0.4);      // trailing wake
+   // A faint cyan rim on the revealed region for extra eye-candy.
+   col+=vec3(0.2,0.7,1.0)*reveal*0.10*(1.0-length(p)*0.5);
+   return col;
 }
 
 
