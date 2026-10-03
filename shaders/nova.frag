@@ -287,36 +287,87 @@ vec3 debris(vec2 p,float t,int n,float spread){
  }
  return c;
 }
- // Depth parallax: offset a layer by (1/depth) so near layers move more.
- vec2 parallax(vec2 p,float depth){return p*depth;}
- // ---- Shared 3D camera: correct perspective + FOV + camera-motion parallax ----
- // A single camera orbits / bobs for the whole scene, so every 3D layer is
- // rendered with the SAME view basis (correct parallax) and the SAME field of
- // view (fl). Layers interact by all being projected from this one camera and
- // all being deformed by the same kick shock + gravity warp.
- vec3 camPos(float t){
-  float ca=t*.16+.14*sin(t*.06);
-  return vec3(sin(ca)*3.0,1.0+.45*sin(t*.09),cos(ca)*3.0);
- }
- vec3 camTgt(float t){return vec3(.25*.2*sin(t*.05),.12,.25*.2*cos(t*.05));}
- // Screen p -> normalized ray direction in world space (correct FOV).
- vec3 camDir(vec2 p,float fl){
-  vec3 ro=camPos(uTime),ta=camTgt(uTime);
-  return camRay(p,ro,ta,fl);
- }
+  // Depth parallax: offset a layer by (1/depth) so near layers move more.
+  vec2 parallax(vec2 p,float depth){return p*depth;}
+  // 3D value noise + FBM (for organic, non-synthetic warps).
+  float hash3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+  float noise3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+   return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),
+                  mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),
+              mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),
+                  mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+  float fbm3(vec3 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise3(p);p*=2.02;a*=.5;}return v;}
+  // 3D domain warp: displaces a world point by a music-driven FBM field.
+  vec3 warp3(vec3 p,float amp,float t){
+   vec3 q=vec3(noise3(p*1.3+vec3(0.,0.,t*.2)),
+              noise3(p*1.3+vec3(5.2,1.3,t*.17)),
+              noise3(p*1.3+vec3(1.7,9.2,t*.23)));
+   return p+amp*(q-.5);
+  }
+  // ---- Shared 3D camera: music-driven fly-around + correct perspective/FOV ----
+  // A single camera flies along a vertex path driven by the music: it orbits
+  // (speed by energy), bobs on the bass, dips/rolls with the kick, and "surfs"
+  // the scene's wave field so it rides the same motion the layers feel. Every
+  // 3D layer is rendered through this one camera (same view basis + FOV).
+  vec3 waveField(vec3 p,float t){
+   return vec3(
+    sin(p.x*1.4+t*.8)+.5*sin(p.z*1.1-t*.6),
+    0.0,
+    sin(p.z*1.3-t*.7)+.5*sin(p.x*1.2+t*.5));
+  }
+  vec3 camPos(float t){
+   float ang=t*(.12+.14*uEnergy)+.18*sin(t*.07);   // orbit speed by energy
+   float R=3.0+.3*sin(t*.11);
+   vec3 ro=vec3(sin(ang)*R,
+               1.0+.5*sin(t*.09)+.25*uBass*sin(t*2.2)   // bass bob
+                    -.18*uKick*beatPulse(),              // kick dip
+               cos(ang)*R);
+   // Surf: ride the scene's wave field at the camera position.
+   vec3 w=waveField(ro*.4,t);
+   ro+=w*.12*(.4+.6*uEnergy);
+   // Organic FBM sway so the camera never feels mechanical.
+   ro+=vec3(noise3(vec3(t*.2,0.,0.)),noise3(vec3(0.,t*.19,1.)),noise3(vec3(2.,0.,t*.21)))*.18;
+   return ro;
+  }
+  vec3 camTgt(float t){
+   // Look at the scene core, drifting slowly + pulled by the gravity attractor.
+   float a=t*.05;
+   vec3 ta=vec3(.15*sin(a),.12+.05*uBass,.15*cos(a));
+   // Surf the waves at the target so the view follows the same motion.
+   ta+=waveField(ta*.4,t)*.06;
+   return ta;
+  }
+  // Camera roll (banking) driven by turn + kick, for a dynamic feel.
+  float camRoll(float t){return .12*sin(t*.13)+.10*uKick*beatPulse()+.06*uBass*sin(t*1.1);}
+  // Screen p -> normalized ray direction in world space (correct FOV + roll).
+  vec3 camDir(vec2 p,float fl){
+   vec3 ro=camPos(uTime),ta=camTgt(uTime);
+   vec3 rd=camRay(p,ro,ta,fl);
+   rd.xy*=rot(camRoll(uTime));      // camera banking
+   return normalize(rd);
+  }
+  // Correct 3D twist: rotate a world vector around an axis (proper 3D rotation,
+  // not a 2D screen spin) - used to twist objects/layers in true 3D.
+  vec3 twist3(vec3 v,vec3 axis,float ang){
+   float c=cos(ang),s=sin(ang);
+   return v*c+cross(axis,v)*s+axis*dot(axis,v)*(1.0-c);
+  }
  // Normalized direction from ro toward a world point (for push/deform).
  vec3 dirTo(vec3 from,vec3 to){return normalize(to-from);}
  // Correct perspective projection of a world point: returns screen xy (aspect
  // corrected by the caller's fl) + whether it's in front of the camera.
- vec3 proj(vec3 world){
-  vec3 ro=camPos(uTime),ta=camTgt(uTime);
-  vec3 fw=normalize(ta-ro);
-  vec3 rt=normalize(cross(fw,vec3(0,1,0)));
-  vec3 up=cross(rt,fw);
-  vec3 rel=world-ro;
-  float z=dot(rel,fw);                 // depth along the view axis
-  return vec3(dot(rel,rt),dot(rel,up),z);
- }
+  vec3 proj(vec3 world){
+   vec3 ro=camPos(uTime),ta=camTgt(uTime);
+   vec3 fw=normalize(ta-ro);
+   vec3 rt=normalize(cross(fw,vec3(0,1,0)));
+   vec3 up=cross(rt,fw);
+   vec3 rel=world-ro;
+   float roll=camRoll(uTime);
+   float cr=cos(roll),sr=sin(roll);
+   vec3 relr=vec3(rel.x*cr-rel.y*sr, rel.x*sr+rel.y*cr, rel.z);
+   float z=dot(rel,fw);                 // depth along the view axis
+   return vec3(dot(relr,rt),dot(relr,up),z);
+  }
  // Camera-motion parallax: offset a screen-space point by the camera's own
  // position scaled by (1/depth) so near layers sway more as the camera moves.
  vec2 camParallax(vec2 p,float depth){
@@ -369,9 +420,69 @@ vec3 debris(vec2 p,float t,int n,float spread){
    float dash=exp(-3.0*min(head,1.0-head));
    c+=pal(fi*.15+t*.03)*lane*dash*(.15+.5*uEnergy+.4*uKick);
   }
-  return c;
- }
- // TRON-style wireframe parallel scroller: two glowing grids + light blades.
+   return c;
+  }
+  // ---- 3D wireframe classics: cube / octahedron / torus ----
+  // Each is a set of 3D edge line-segments, projected through the SHARED camera
+  // (correct perspective + roll), twisted in true 3D by the music, and made to
+  // interact: gravity-warped toward the sun + beat pulse. Edges are drawn as
+  // anti-aliased lines between two projected points; brightness is HDR (bloom).
+  float segAA(vec2 p,vec2 a,vec2 b){
+   vec2 e=b-a;
+   float t=clamp(dot(p-a,e)/max(dot(e,e),1e-5),0.,1.);
+   vec2 prj=a+e*t;
+   return exp(-dot(p-prj,p-prj)/max(dot(e,e)*.0004,.00004));
+  }
+  vec3 cubeCorner(int i,float scl,vec3 axis,float ang,vec3 c,float t){
+   float ix=float((i/4)%2),iy=float((i/2)%2),iz=float(i%2);
+   vec3 v=vec3(ix-.5,iy-.5,iz-.5)*scl;
+   v=twist3(v,axis,ang);
+   v+=warp3(v,.06+uBass*.1,t);
+   return c+v;
+  }
+  vec3 wireCube(vec2 p,float t,float scl,vec3 center){
+   vec3 c=center;
+   float ang=t*.3+uBass*.4;
+   vec3 axis=normalize(vec3(sin(t*.2),.6,cos(t*.17)));
+   int E[24]=int[24](0,1,1,3,3,2,2,0,4,5,5,7,7,6,6,4,0,4,1,5,3,7,2,6);
+   vec3 col=vec3(0);
+   for(int e=0;e<24;e+=2){
+    vec3 A=proj(cubeCorner(E[e],scl,axis,ang,c,t));
+    vec3 B=proj(cubeCorner(E[e+1],scl,axis,ang,c,t));
+    vec2 a=A.xy/max(A.z,.4), b=B.xy/max(B.z,.4);
+    float d=segAA(p,a,b);
+    float zfade=clamp(2.5/max(A.z,.4),0.3,1.5);
+    col+=pal(t*.03+float(e)*.02)*d*(.4+.8*beatPulse()+.5*uKick)*zfade;
+   }
+   return col;
+  }
+  vec3 octaVertex(int i,float scl,vec3 axis,float ang,vec3 c,float t){
+   vec3 v;
+   if(i==0)v=vec3(1,0,0);else if(i==1)v=vec3(-1,0,0);
+   else if(i==2)v=vec3(0,1,0);else if(i==3)v=vec3(0,-1,0);
+   else if(i==4)v=vec3(0,0,1);else v=vec3(0,0,-1);
+   v*=scl;
+   v=twist3(v,axis,ang);
+   v+=warp3(v*.5,.05+uBass*.1,t);
+   return c+v;
+  }
+  vec3 wireOcta(vec2 p,float t,float scl,vec3 center){
+   vec3 c=center;
+   float ang=t*.35+uBass*.5;
+   vec3 axis=normalize(vec3(.5,sin(t*.19),.5));
+   int E[24]=int[24](0,2,0,3,0,4,0,5,1,2,1,3,1,4,1,5,2,4,2,5,3,4,3,5);
+   vec3 col=vec3(0);
+   for(int e=0;e<24;e+=2){
+    vec3 A=proj(octaVertex(E[e],scl,axis,ang,c,t));
+    vec3 B=proj(octaVertex(E[e+1],scl,axis,ang,c,t));
+    vec2 a=A.xy/max(A.z,.4), b=B.xy/max(B.z,.4);
+    float d=segAA(p,a,b);
+    float zfade=clamp(2.5/max(A.z,.4),0.3,1.5);
+    col+=pal(.5+t*.03+float(e)*.02)*d*(.4+.9*beatPulse()+.5*uKick)*zfade;
+   }
+   return col;
+  }
+  // TRON-style wireframe parallel scroller: two glowing grids + light blades.
   // TRON: a true 3D HDR perspective grid (floor + ceiling + side walls) that
   // recedes to the SHARED camera target. The grid lines are HDR (unbounded,
   // bloom-picked-up) and light up on the beat: a bright pulse races down each
@@ -436,6 +547,307 @@ vec3 debris(vec2 p,float t,int n,float spread){
    }
    return c;
   }
+
+// Auto-generated ASCII banner bitmap: 137 rows x 84 cols, brightness bucket 0..7.
+// bannerBitmap(cx, cy) -> the brightness bucket of that cell (0 = blank).
+// Encoded as 7 "bucket>=k" bit-planes (32-bit words); bucket = #planes set.
+float bannerBitmap(float cx,float cy){
+ int col=int(cx), row=int(cy);
+ if(row<0||row>=137)return 0.;
+ if(col<0||col>=84)return 0.;
+ int bit=col%32, word=col/32;
+ int P[7][411]=int[7][411](
+  7 0 0 511 0 0 383 0 0 255 0 0 7 0,
+  0 7 0 0 7 0 0 12295 0 0 131067 0 0 120827,
+  0 0 131071 0 0 3 0 0 3 0 0 127 0 0,
+  2043 0 0 2043 0 0 2047 0 0 1023 0 0 416 0,
+  0 131087 0 0 4177855 0 0 4030461 0 0 2097141 0 0 4194295,
+  0 0 66137344 0 0 1023 0 0 1023 0 0 255 0 0,
+  255 0 0 24583 0 0 262143 0 0 262143 0 0 131055 0,
+  0 3103784941 2095168951 59 3185572079 4128737 0 4261412095 8388577 0 4294966527 8355811 0 4294966526,
+  8388579 0 4293770491 8388515 0 4292476159 8388579 0 2764699871 4158372 0 3216619743 117144807 801998,
+  4294965751 8388547 0 3221223935 8388579 0 4294932991 5767011 0 3753900539 8384483 0 4292835839 6223843,
+  0 3221223935 7340007 0 4290755071 8384495 0 4294930931 3932135 0 363 0 0 735,
+  0 0 759 0 0 951 0 0 951 0 0 1015 0 0,
+  1023 0 0 1015 0 0 895 0 0 297 0 0 297 0,
+  0 3207 0 0 16383 0 0 16383 0 0 16383 0 0 16383,
+  0 0 254 0 0 254 0 0 254 0 0 511 0 0,
+  511 0 0 7 0 0 951 0 0 2047 0 0 1023 0,
+  0 1023 0 0 31 0 0 511 0 0 511 0 0 511,
+  0 0 511 0 0 31 0 0 4095 0 0 4095 0 0,
+  4095 0 0 4095 0 0 15 0 0 15358 0 0 16382 0,
+  0 16382 0 0 16383 0 0 911 0 0 131070 0 0 131070,
+  0 0 262142 0 0 131070 0 0 524287 0 0 1048575 0 0,
+  1048575 0 0 1048543 0 0 26252 0 0 886 0 0 1023 0,
+  0 2047 0 0 1515 0 0 2047 0 0 1612 0 0 15,
+  0 0 4095 0 0 8121 0 0 8189 0 0 4095 0 0,
+  652 0 0 127 0 0 1791 0 0 2047 0 0 3577 0,
+  0 4095 0 0 1292 0 0 6151 0 0 8187 0 0 8187,
+  0 0 8171 0 0 8191 0 0 6276 0 0 31 0 0,
+  57085 0 0 65021 0 0 65517 0 0 65535 0 0 46112 0,
+  0 7711 0 0 2096893 0 0 4194301 0 0 4060141 0 0 4194303,
+  0 0 874912 0 0 7 0 0 511 0 0 383 0 0,
+  255 0 0 7 0 0 7 0 0 7 0 0 12295 0,
+  0 131067 0 0 120827 0 0 131071 0 0 3 0 0 3,
+  0 0 127 0 0 2043 0 0 2043 0 0 2047 0 0,
+  1023 0 0 416 0 0 131087 0 0 4177855 0 0 4030461 0,
+  0 2097141 0 0 4194295 0 0 66137344 0 0 1023 0 0 1023,
+  0 0 255 0 0 255 0 0 24583 0 0 262143 0 0,
+  262143 0 0 131055 0 0 3103784941 2095168951 59 3185572079 4128737 0 4261412095 8388577,
+  0 4294966527 8355811 0 4294966526 8388579 0 4293770491 8388515 0 4292476159 8388579 0 2764699871,
+  4158372 0 3216619743 117144807 801998 4294965751 8388547 0 3221223935 8388579 0 4294932991 5767011 0,
+  3753900539 8384483 0 4292835839 6223843 0 3221223935 7340007 0 4290755071 8384495 0 4294930931 3932135,
+  0 363 0 0 735 0 0 759 0 0 951 0 0 951,
+  0 0 1015 0 0 1023 0 0 1015 0 0 895 0 0,
+  297 0 0 297 0 0 3207 0 0 16383 0 0 16383 0,
+  0 16383 0 0 16383 0 0 254 0 0 254 0 0 254,
+  0 0 511 0 0 511 0 0 7 0 0 951 0 0,
+  2047 0 0 1023 0 0 1023 0 0 31 0 0 511 0,
+  0 511 0 0 511 0 0 511 0 0 31 0 0 4095,
+  0 0 4095 0 0 4095 0 0 4095 0 0 15 0 0,
+  15358 0 0 16382 0 0 16382 0 0 16383 0 0 911 0,
+  0 131070 0 0 131070 0 0 262142 0 0 131070 0 0 524287,
+  0 0 1048575 0 0 1048575 0 0 1048543 0 0 26252 0 0,
+  886 0 0 1023 0 0 2047 0 0 1515 0 0 2047 0,
+  0 1612 0 0 15 0 0 4095 0 0 8121 0 0 8189,
+  0 0 4095 0 0 652 0 0 127 0 0 1791 0 0,
+  2047 0 0 3577 0 0 4095 0 0 1292 0 0 6151 0,
+  0 8187 0 0 8187 0 0 8171 0 0 8191 0 0 6276,
+  0 0 31 0 0 57085 0 0 65021 0 0 65517 0 0,
+  65535 0 0 46112 0 0 7711 0 0 2096893 0 0 4194301 0,
+  0 4060141 0 0 4194303 0 0 874912 0 0 7 0 0 511,
+  0 0 383 0 0 255 0 0 7 0 0 7 0 0,
+  7 0 0 12295 0 0 131067 0 0 120827 0 0 131071 0,
+  0 3 0 0 3 0 0 127 0 0 2043 0 0 2043,
+  0 0 2047 0 0 1023 0 0 416 0 0 131087 0 0,
+  4177855 0 0 4030461 0 0 2097141 0 0 4194295 0 0 66137344 0,
+  0 1023 0 0 1023 0 0 255 0 0 255 0 0 24583,
+  0 0 262143 0 0 262143 0 0 131055 0 0 3103784941 2095168951 59,
+  3185572079 4128737 0 4261412095 8388577 0 4294966527 8355811 0 4294966526 8388579 0 4293770491 8388515,
+  0 4292476159 8388579 0 2764699871 4158372 0 3216619743 117144807 801998 4294965751 8388547 0 3221223935,
+  8388579 0 4294932991 5767011 0 3753900539 8384483 0 4292835839 6223843 0 3221223935 7340007 0,
+  4290755071 8384495 0 4294930931 3932135 0 363 0 0 735 0 0 759 0,
+  0 951 0 0 951 0 0 1015 0 0 1023 0 0 1015,
+  0 0 895 0 0 297 0 0 297 0 0 3207 0 0,
+  16383 0 0 16383 0 0 16383 0 0 16383 0 0 254 0,
+  0 254 0 0 254 0 0 511 0 0 511 0 0 7,
+  0 0 951 0 0 2047 0 0 1023 0 0 1023 0 0,
+  31 0 0 511 0 0 511 0 0 511 0 0 511 0,
+  0 31 0 0 4095 0 0 4095 0 0 4095 0 0 4095,
+  0 0 15 0 0 15358 0 0 16382 0 0 16382 0 0,
+  16383 0 0 911 0 0 131070 0 0 131070 0 0 262142 0,
+  0 131070 0 0 524287 0 0 1048575 0 0 1048575 0 0 1048543,
+  0 0 26252 0 0 886 0 0 1023 0 0 2047 0 0,
+  1515 0 0 2047 0 0 1612 0 0 15 0 0 4095 0,
+  0 8121 0 0 8189 0 0 4095 0 0 652 0 0 127,
+  0 0 1791 0 0 2047 0 0 3577 0 0 4095 0 0,
+  1292 0 0 6151 0 0 8187 0 0 8187 0 0 8171 0,
+  0 8191 0 0 6276 0 0 31 0 0 57085 0 0 65021,
+  0 0 65517 0 0 65535 0 0 46112 0 0 7711 0 0,
+  2096893 0 0 4194301 0 0 4060141 0 0 4194303 0 0 874912 0,
+  0 7 0 0 498 0 0 361 0 0 249 0 0 3,
+  0 0 7 0 0 7 0 0 12295 0 0 122874 0 0,
+  116723 0 0 131055 0 0 1 0 0 3 0 0 127 0,
+  0 2040 0 0 2040 0 0 1524 0 0 1015 0 0 416,
+  0 0 131087 0 0 4177855 0 0 4030460 0 0 1654752 0 0,
+  4194259 0 0 66137344 0 0 1023 0 0 1023 0 0 255 0,
+  0 255 0 0 24583 0 0 262143 0 0 262143 0 0 131055,
+  0 0 3103784941 2095168951 59 3177183279 3989441 0 4261379135 8249249 0 4294949991 6246371 0,
+  4093606006 3988963 0 4293704819 8322979 0 3755506806 8183747 0 608827407 3937156 0 3216619743 117144807,
+  801998 4294965751 8388547 0 3221223935 8257507 0 4292831351 1570627 0 3686791419 8384451 0 4292835583,
+  2029251 0 3220437247 7208903 0 4290492607 8384463 0 4294930931 3932135 0 363 0 0,
+  735 0 0 208 0 0 132 0 0 134 0 0 128 0,
+  0 1019 0 0 128 0 0 891 0 0 297 0 0 297,
+  0 0 7 0 0 15356 0 0 15356 0 0 14306 0 0,
+  16383 0 0 254 0 0 246 0 0 214 0 0 511 0,
+  0 511 0 0 6 0 0 950 0 0 742 0 0 142,
+  0 0 479 0 0 31 0 0 510 0 0 495 0 0,
+  47 0 0 511 0 0 24 0 0 2042 0 0 3834 0,
+  0 1256 0 0 3583 0 0 7 0 0 15344 0 0 16376,
+  0 0 14432 0 0 16383 0 0 903 0 0 130928 0 0,
+  131064 0 0 202688 0 0 131066 0 0 524287 0 0 1048575 0,
+  0 948207 0 0 1048543 0 0 26252 0 0 886 0 0 1023,
+  0 0 2047 0 0 1257 0 0 2047 0 0 1612 0 0,
+  15 0 0 4095 0 0 8104 0 0 7080 0 0 2047 0,
+  0 652 0 0 127 0 0 1775 0 0 2047 0 0 2505,
+  0 0 3071 0 0 1292 0 0 6151 0 0 8185 0 0,
+  4091 0 0 3819 0 0 3583 0 0 6276 0 0 31 0,
+  0 57069 0 0 64992 0 0 65504 0 0 64470 0 0 46112,
+  0 0 7711 0 0 2096877 0 0 4194272 0 0 3797984 0 0,
+  3932118 0 0 874912 0 0 0 0 0 2 0 0 0 0,
+  0 0 0 0 3 0 0 1 0 0 4 0 0 0,
+  0 0 0 0 0 2 0 0 0 0 0 1 0 0,
+  3 0 0 2 0 0 8 0 0 1384 0 0 1396 0,
+  0 356 0 0 416 0 0 0 0 0 131081 0 0 2980680,
+  0 0 1649504 0 0 2448192 0 0 1125632 0 0 22 0 0,
+  614 0 0 255 0 0 247 0 0 0 0 0 16388 0,
+  0 157286 0 0 114668 0 0 134840173 671094832 9 2907695137 3462528 0 4260326463,
+  5627777 0 3758079076 6246371 0 3283972192 3722435 0 1582087281 8316706 0 2513992822 8182721 0,
+  608827407 3937028 0 674310367 2847904 263170 3822336118 2044992 0 2920020463 6087395 0 2617245767 98818,
+  0 1119772747 3911168 0 3767300107 1613954 0 3192051927 7148416 0 3686504511 5238413 0 2181316672,
+  2130436 0 362 0 0 735 0 0 208 0 0 128 0 0,
+  128 0 0 128 0 0 640 0 0 128 0 0 512 0,
+  0 297 0 0 297 0 0 1 0 0 0 0 0 12792,
+  0 0 13728 0 0 15569 0 0 206 0 0 198 0 0,
+  198 0 0 297 0 0 495 0 0 4 0 0 4 0,
+  0 612 0 0 134 0 0 204 0 0 25 0 0 2,
+  0 0 421 0 0 36 0 0 108 0 0 24 0 0,
+  0 0 0 1656 0 0 1256 0 0 3320 0 0 0 0,
+  0 0 0 0 5368 0 0 14432 0 0 11360 0 0 128,
+  0 0 256 0 0 130808 0 0 136768 0 0 36384 0 0,
+  33801 0 0 710123 0 0 939439 0 0 677193 0 0 26252 0,
+  0 0 0 0 717 0 0 1951 0 0 1257 0 0 1225,
+  0 0 1612 0 0 0 0 0 9 0 0 4776 0 0,
+  7080 0 0 1192 0 0 652 0 0 0 0 0 9 0,
+  0 1897 0 0 2377 0 0 2377 0 0 1292 0 0 0,
+  0 0 4105 0 0 1209 0 0 3819 0 0 1337 0 0,
+  6276 0 0 0 0 0 9 0 0 46560 0 0 45024 0,
+  0 43328 0 0 46112 0 0 0 0 0 4617 0 0 3101536,
+  0 0 2716512 0 0 2708288 0 0 874912 0 0 0 0 0,
+  2 0 0 0 0 0 0 0 0 2 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 2 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 134348800 0 0 1048576 1024 0 0 0 0 32,
+  16384 0 0 0 0 2 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 32 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 2,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 1568 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 32 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
+  0 0 0 0 0 0 0
+);
+ float b=0.;
+ b+=int(floor(float(P[0][row*3+word])/pow(2.0,float(bit)))%2.0);
+ b+=int(floor(float(P[1][row*3+word])/pow(2.0,float(bit)))%2.0);
+ b+=int(floor(float(P[2][row*3+word])/pow(2.0,float(bit)))%2.0);
+ b+=int(floor(float(P[3][row*3+word])/pow(2.0,float(bit)))%2.0);
+ b+=int(floor(float(P[4][row*3+word])/pow(2.0,float(bit)))%2.0);
+ b+=int(floor(float(P[5][row*3+word])/pow(2.0,float(bit)))%2.0);
+ b+=int(floor(float(P[6][row*3+word])/pow(2.0,float(bit)))%2.0);
+ return b;
+}
+// ---- ASCII-art banner with an "asc" (ascent) reveal effect ----
+// The banner is a 3D bitmap panel (the show's ASCII art) projected through the
+// shared camera, floating in the scene, gently twisting in true 3D. It is
+// revealed by a rising scanline: a hot bright edge sweeps bottom->top with a
+// trailing glow, and the cells twinkle (per-cell random + music) so it never
+// looks static or synthetic. HDR (bloom-picked-up) + beat pulse.
+vec3 banner(vec2 p,float t){
+ float H=137.0,W=84.0;
+ vec3 col=vec3(0);
+ // Panel size in world units (the art is 84 wide x 137 tall -> aspect W/H).
+ float panelH=1.95, panelW=panelH*(W/H);
+ // 3D placement: a billboarded plane just in front of the camera target,
+ // floating at a fixed depth, twisting gently in true 3D (correct perspective).
+ vec3 center=camTgt(t)+vec3(0.0,0.06,-0.35);
+ float ang=t*0.10+0.06*uBass;
+ vec3 axis=normalize(vec3(0.15,1.0,0.05));
+ vec3 ro=camPos(t);
+ vec3 fw=normalize(camTgt(t)-ro);
+ vec3 rt=normalize(cross(fw,vec3(0.0,1.0,0.0)));
+ vec3 up=cross(rt,fw);
+ // Local panel coords: u in [-panelW/2,panelW/2], v in [panelH/2,-panelH/2].
+ // Map screen p onto the plane: solve p = center + u*rt + v*up (in view space).
+ // Build the view-space of the pixel ray and intersect with the plane.
+ vec3 roV=vec3(0,0,0);
+ vec3 rd=(camDir(p,1.5));
+ vec3 rel=ro-roV;
+ // plane point: center, normal fw
+ float denom=dot(fw,rd);
+ float tc=dot(center-ro,fw)/max(denom,1e-4);
+ vec3 hit=ro+rd*tc;
+ vec3 local=hit-center;
+ float u=dot(local,rt)*0.5;      // [-0.5,0.5]*panelW
+ float vv=dot(local,up)*0.5;     // [-0.5,0.5]*panelH
+ // twist the panel in true 3D (rotates u/v around the panel normal via axis)
+ float ca=cos(ang),sa=sin(ang);
+ vec2 uv=vec2(u,vv);
+ uv=vec2(uv.x*ca-uv.y*sa,uv.x*sa+uv.y*ca)*vec2(panelW,panelH);
+ // bitmap grid coords
+ float cx=uv.x+panelW*0.5;       // [0,panelW]
+ float cy=panelH*0.5-uv.y;       // [0,panelH]  (row 0 at top)
+ float gx=(cx/panelW)*W;
+ float gy=(cy/panelH)*H;
+ float b=bannerBitmap(gx,gy);
+ // per-cell twinkle: deterministic random + music shimmer (less synthetic).
+ float cellid=floor(gx)*7.13+floor(gy)*3.7;
+ float twk=0.75+0.25*sin(t*3.0+cellid)*(0.4+0.6*uEnergy)
+          +0.2*hash(vec2(cellid,floor(t*4.0)));
+ // "asc" reveal: rising scanline from bottom to top, looping every ~9s.
+ float span=H+30.0;
+ float cyc=mod(t*0.9,span);         // 0 -> bottom, span -> top
+ float edge=gy-cyc;                 // <0 above the scanline (revealed)
+ float reveal=1.0-smoothstep(-2.0,3.0,edge);   // 1 revealed, 0 not yet
+ float hot=exp(-22.0*abs(edge))* (1.0+1.5*beatPulse());   // hot leading edge
+ float trail=exp(-10.0*max(edge,0.0));          // trailing glow above edge
+ // fade in the whole banner with the scene + twinkle + music reactivity
+ float band=clamp(uLow+uMid+uHigh,0.0,1.0);
+ float pulse=0.55+0.55*beatPulse()+0.4*uKick+0.3*band;
+ vec3 base=pal(t*0.02+gy*0.004);
+ // brighten higher-brightness buckets; HDR so bloom catches the hot cells.
+ float inten=b/7.0;
+ float cellGlow=0.25+0.9*inten;
+ float a=cellGlow*twk*pulse*(0.55+0.45*reveal);
+ // hot edge: white-hot line + vertical smear
+ float lineGlow=hot*(0.6+0.9*inten);
+ // vertical bloom smear (sample 3 cells above/below for a soft column glow)
+ float smear=bannerBitmap(gx,gy-1.0)*0.4+bannerBitmap(gx,gy+1.0)*0.4
+            +bannerBitmap(gx,gy-2.0)*0.2+bannerBitmap(gx,gy+2.0)*0.2;
+ col+=base*a;
+ col+=vec3(1.0,0.9,0.6)*lineGlow;
+ col+=base*smear*0.35*twk;
+ // a soft cyan rim on revealed cells for extra eye-candy
+ col+=vec3(0.2,0.7,1.0)*a*0.25*reveal;
+ return col;
+}
 
  vec3 plasma(vec2 p,float t){
   // 3 layers at different depths, projected through the SHARED camera (correct
@@ -664,10 +1076,17 @@ vec3 fractal(vec2 p,float t){
         +pal(t*.02)*sun*(0.7+0.6*uKick)
         +vec3(.05,.07,.14)*sky
         +vec3(.7,.8,1.)*stars*.5;
-  c+=vec3(1.,.7,.4)*shock(p-sunS,t,.03)*.5;
-  c+=debris(p,t,16,1.0)*.4;
-  return c;}
-vec3 raymarch(vec2 p,float t){
+   c+=vec3(1.,.7,.4)*shock(p-sunS,t,.03)*.5;
+   c+=debris(p,t,16,1.0)*.4;
+   // 3D wireframe classics floating in the perspective world: a cube + an
+   // octahedron at real depths, twisted in true 3D, interacting with the sun
+   // (gravity) and the beat (pulse). They orbit slowly and bob on the bass.
+   vec3 cc=camTgt(t)+vec3(cos(t*.12)*1.1,.35+.15*sin(t*.4)+.1*uBass,sin(t*.12)*1.1-1.2);
+   vec3 oc=camTgt(t)+vec3(cos(t*.09+2.0)*1.5,.55+.15*cos(t*.33),sin(t*.09+2.0)*1.5-1.6);
+   c+=wireCube(p,t,.45,cc)*1.2;
+   c+=wireOcta(p,t,.55,oc)*1.2;
+   return c;}
+ vec3 raymarch(vec2 p,float t){
  float fl=1.5;
  float ca=t*.18;
  vec3 ro=vec3(sin(ca)*3.0,.7+.3*sin(t*.11),cos(ca)*3.0);
@@ -811,20 +1230,28 @@ vec3 raymarch(vec2 p,float t){
   c+=pal(t*.04)*textBand(p-vec2(0.,-.38),t)*1.7;
   c+=debris(p,t,16,1.0)*.4;
   return c;}
- vec3 credits(vec2 p,float t){
-  vec3 c=particles(p,t)*.25+grid(p,t)*.25+vectorStorm(p,t)*.30;
-  // Fixed scroller band (lower third) - now clean + readable.
-  float band=textBand(p-vec2(0.,-.52),t);
-  c+=vec3(.2,1.,.75)*band*2.2;
-  // Demoscene title card (object) - centered, pulsing with the beat.
-  c+=titleCard(p,t,.18,-.02)*1.5;
-  float bars=smoothstep(.012,0.,abs(abs(p.y)-.22))*(.5+.5*sin(p.x*30.+t*3.));
-  float block=creditsBlock(p,t);
-  c+=pal(t*.03+block*.1)*block*1.4;
-  c+=tronScroller(p,t)*.25;                       // subtle TRON floor in credits
-  c+=vortex(p,t)*.22;                             // slow spiraling backdrop
-  c+=lightLanes(p,t)*.18;                         // gentle light lanes
-  return c+pal(t*.03)*bars*.5;}
+  vec3 credits(vec2 p,float t){
+   // Backdrop (dimmed so the banner is the hero): deep 3D + TRON + vortex.
+   vec3 c=particles(p,t)*.16+grid(p,t)*.16+vectorStorm(p,t)*.20;
+   c+=tronScroller(p,t)*.20;                       // subtle TRON floor
+   c+=vortex(p,t)*.16;                             // slow spiraling backdrop
+   c+=lightLanes(p,t)*.12;                         // gentle light lanes
+   // Wireframe classics orbiting behind the banner (interaction + depth).
+   vec3 cc=camTgt(t)+vec3(cos(t*.13)*1.4,.5,sin(t*.13)*1.4-1.3);
+   vec3 oc=camTgt(t)+vec3(cos(t*.09+2.2)*1.7,.7,sin(t*.09+2.2)*1.7-1.7);
+   c+=wireCube(p,t,.4,cc)*0.7;
+   c+=wireOcta(p,t,.5,oc)*0.7;
+   // The hero: the ASCII-art banner with the rising "asc" reveal.
+   c+=banner(p,t)*1.35;
+   // Fixed scroller band (lower third) - clean + readable.
+   float band=textBand(p-vec2(0.,-.58),t);
+   c+=vec3(.2,1.,.75)*band*1.8;
+   // Demoscene title card (object) - centered, pulsing with the beat.
+   c+=titleCard(p,t,.18,-.02)*1.2;
+   float bars=smoothstep(.012,0.,abs(abs(p.y)-.22))*(.5+.5*sin(p.x*30.+t*3.));
+   float block=creditsBlock(p,t);
+   c+=pal(t*.03+block*.1)*block*1.1;
+   return c+pal(t*.03)*bars*.4;}
  vec3 finale(vec2 p,float t){
   // Composite finale: deep 3D layers + TRON grid + vortex + light lanes +
   // heavy debris + shock + demoscene title card.
@@ -835,11 +1262,17 @@ vec3 raymarch(vec2 p,float t){
   float ring=exp(-65.*abs(length(p)-(.42+.07*uKick)));
   c+=pal(t*.04)*ring*2.;
   c+=vec3(1,.8,.5)*exp(-8.*length(p))*uSection;
-  c+=debris(p,t,30,1.4)*.7;                        // full destructive storm
-  c+=vec3(1.)*shock(p,t,.03)*.6;
-  c+=titleCard(p,t,.16,-.02)*1.2;                  // demoscene title object
-  return c;}
-// --- Advanced scenes ---
+   c+=debris(p,t,30,1.4)*.7;                        // full destructive storm
+   c+=vec3(1.)*shock(p,t,.03)*.6;
+   // Wireframe classics showcased in the finale: a cube + octahedron orbiting
+   // the core, interacting with the beat + the TRON grid.
+   vec3 fc=camTgt(t)+vec3(cos(t*.15)*.9,.3,sin(t*.15)*.9-1.0);
+   vec3 fo=camTgt(t)+vec3(cos(t*.11+2.5)*1.3,.55,sin(t*.11+2.5)*1.3-1.4);
+   c+=wireCube(p,t,.5,fc)*1.3;
+   c+=wireOcta(p,t,.6,fo)*1.3;
+   c+=titleCard(p,t,.16,-.02)*1.2;                  // demoscene title object
+   return c;}
+ // --- Advanced scenes ---
  vec3 starfield(vec2 p,float t){
   // True 3D starfield: stars at real depths flying past the SHARED camera
   // (correct perspective + camera motion), so the warp reads as real depth.

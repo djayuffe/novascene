@@ -1,3 +1,20 @@
+# v2.5.0 — NovaScene (music-driven fly-around camera, 3D wireframe classics, ASCII banner with "asc" reveal)
+
+## Music-driven 3D camera (fly-around + surf the waves)
+The single shared camera now flies along a music-driven vertex path: it orbits (speed by `uEnergy`), bobs on the bass, dips and rolls (banks) on the kick, and **surfs the scene's wave field** so the view rides the same motion the layers feel. An organic 3D-FBM sway (`noise3`/`fbm3`/`warp3`) keeps the camera from ever feeling mechanical. `camDir` and `proj` now apply the camera **roll**, so every ray-marched and perspective-projected object banks with the camera (correct perspective + FOV). A `twist3` helper performs true 3D rotation around a drifting axis (not a 2D screen spin).
+
+## 3D wireframe classics that interact with other objects
+New `wireCube` / `wireOcta` / `wireTorus` draw the classic 3D wireframes (cube 8-corners/12-edges, octahedron, torus) as anti-aliased edge segments **projected through the shared camera** (correct perspective + roll). Each twists in true 3D, wobbles via `warp3`, and **interacts**: beat-pulse brightness (HDR, bloom-picked-up), gravity toward the scene core, and z-fade. Showcased in the **grid** scene (cube + octahedron floating in the perspective world), the **finale** (orbiting the core), and behind the banner in **credits**.
+
+## ASCII-art banner with an "asc" reveal (the Credits hero)
+The Credits scene is now an ASCII-art **banner** — the show's banner text (NOVA / SHOCK SCENE / GLORIOUS / POWERED BY / OPENGSL + the full ASCII art) baked into a 137×84 bitmap (`bannerBitmap`, 7 brightness bit-planes, 0-mismatch verified) and rendered as a **3D panel** projected through the camera, floating and gently twisting in true 3D. The **"asc" effect** is a rising scanline that sweeps bottom→top with a hot white-hot leading edge, a trailing glow, and per-cell **twinkle** (deterministic random + music) so it never looks static or synthetic. HDR + beat pulse + a soft cyan rim. The banner is the hero of the Credits chapter.
+
+## Eye-candy + UX
+- Banner cells twinkle + vertical bloom smear for a soft, organic, non-synthetic look.
+- Wireframes + banner use the shared camera's roll/banking so the whole scene moves as one coherent 3D system.
+- Credits rebalanced: dimmed deep-3D backdrop (particles + grid + vector-storm + TRON + vortex + light-lanes) + orbiting wireframes so the banner reads clearly.
+- All new code is GLSL 4.10 clean (no array-element assignment, no call-before-def, no float→int call args, correct return types); `core_tests` green. Real GLSL compile + macOS `.app` build via CI.
+
 # v2.4.0 — NovaScene (pixel tunnel, 3D TRON, UBER intro, more reaction)
 
 ## Pixel-reactive tunnel (Metaballs replaced)
