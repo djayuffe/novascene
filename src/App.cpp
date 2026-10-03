@@ -32,7 +32,7 @@ void App::title(const MusicalControls& c, const SceneState& s, double fps) {
 
 int App::run(int argc, char** argv) {
   const auto resources = resourceRoot();
-  bool direct = false, solid = false;
+  bool direct = false, solid = false, text = false;
   std::filesystem::path music;
   {
     std::vector<std::string> args(argv + 1, argv + argc);
@@ -40,10 +40,13 @@ int App::run(int argc, char** argv) {
     for (auto& a : args) {
       if (a == "--direct") direct = true;
       else if (a == "--solid") solid = true;
+      else if (a == "--text") text = true;
       else if (a == "--help" || a == "-h") {
-        std::cout << "Usage: NovaScene [music.s3m] [--direct] [--solid]\n"
+        std::cout << "Usage: NovaScene [music.s3m] [--direct] [--solid] [--text]\n"
                   << "  --direct  render scene straight to screen (skip FBO + post)\n"
-                  << "  --solid   fill screen with solid blue (prove GL/present path)\n";
+                  << "  --solid   fill screen with solid blue (prove GL/present path)\n"
+                  << "  --text    render ONLY the text layer (font/scroller/title/\n"
+                  << "            greetings) big + bright on black - isolate the text\n";
         return 0;
       } else positional.push_back(std::move(a));
     }
@@ -92,6 +95,7 @@ int App::run(int argc, char** argv) {
 
     renderer_.setDirect(direct);
     renderer_.setSolid(solid);
+    renderer_.setText(text);
     if (!solid && !renderer_.init(resources / "shaders"))
       throw std::runtime_error("renderer initialization failed");
 

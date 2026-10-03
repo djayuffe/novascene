@@ -24,6 +24,11 @@ public:
   // context / present path works. If this is black, the fault is NOT in the
   // shaders.
   void setSolid(bool d) { solid_ = d; }
+  // Isolated text mode: render ONLY the font / scroller / title card /
+  // greeting columns (big + bright on black), no scene / no post pass. Used to
+  // verify the text pipeline in isolation on the GPU.
+  void setText(bool d) { text_ = d; }
+  bool textMode() const { return text_; }
 private:
   struct Uniforms {
     GLint resolution{-1}, time{-1}, beat{-1}, beatPhase{-1}, kick{-1}, snare{-1}, hat{-1},
@@ -32,12 +37,14 @@ private:
           low{-1}, mid{-1}, high{-1};
   } u_;
   struct PostUniforms { GLint resolution{-1}, sceneTex{-1}, time{-1}, kick{-1}, snare{-1}, energy{-1}, beat{-1}, quality{-1}; } p_;
-  GLuint sceneProg_{}; GLuint postProg_{}; GLuint vao_{}; GLuint vbo_{};
+  struct TextUniforms { GLint resolution{-1}, time{-1}; } t_;
+  GLuint sceneProg_{}; GLuint postProg_{}; GLuint textProg_{}; GLuint vao_{}; GLuint vbo_{};
   GLuint sceneFbo_{}; GLuint sceneTex_{}; GLuint sceneRbo_{};
   int w_{1280}, h_{720};
   bool diagDone_{false};
   bool direct_{false};
   bool solid_{false};
+  bool text_{false};
   static const char* glErrorName(GLenum e);
   static GLuint compile(GLenum, const std::string&);
   static GLuint link(GLuint, GLuint, const char*);

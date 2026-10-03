@@ -204,19 +204,22 @@ vec3 titleCard(vec2 p,float t,float yTitle,float ySub){
  // Title: N O V A S C E N E  -> msg codes for N,O,V,A,S,C,E,N,E
  {
   int title[9]=int[9](14,15,22,1,19,3,5,14,5);  // N O V A S C E N E
-  float x0=-4.2;
+  // Center the 9-char word at x=0: char i center at x0+i*adv, so
+  // x0 = -(9-1)/2*adv = -4*adv. (An off-center x0 pushed the word off-screen.)
+  float x0=-4.0*adv;
   for(int i=0;i<9;i++){
-   vec2 g=(p-vec2(x0+float(i)*adv,yTitle))*sc;
-   col+=pal(t*.05+float(i)*.03)*fontChar(g,title[i]);
+    vec2 g=(p-vec2(x0+float(i)*adv,yTitle))*sc;
+    col+=pal(t*.05+float(i)*.03)*fontChar(g,title[i]);
   }
  }
  // Subtitle: "G L O R I O U S" smaller, dimmer, below.
  {
   int sub[8]=int[8](7,12,15,18,9,15,21,19);     // G L O R I O U S
-  float x1=-3.4;
+  float subAdv=adv*.72;
+  float x1=-3.5*subAdv;   // center the 8-char subtitle at x=0
   for(int i=0;i<8;i++){
-   vec2 g=(p-vec2(x1+float(i)*adv*.72,ySub))*sc*.62;
-   col+=vec3(.6,.8,1.0)*fontChar(g,sub[i])*.55;
+    vec2 g=(p-vec2(x1+float(i)*subAdv,ySub))*sc*.62;
+    col+=vec3(.6,.8,1.0)*fontChar(g,sub[i])*.55;
   }
  }
  // Glow pulse behind the title.
@@ -639,13 +642,16 @@ vec3 banner(vec2 p,float t){
    // Per-row twinkle so the revealed band never looks static/synthetic.
    float row=fract(p.y*90.0);
    float twinkle=0.85+0.15*sin(p.y*240.0+t*7.0+hash(vec2(p.x*3.0,p.y*3.0))*6.28318);
-   // Band visibility: full frame, masked by the reveal so content "ascends".
-   float mask=(0.18+0.82*reveal)*twinkle;
-   // Title wordmark (NOVASCENE / GLORIOUS) as the banner centerpiece.
-   col+=titleCard(p,t,0.16,-0.02)*1.6*mask;
-   // Scrolling credit band (the show scroller) in the lower third.
-   float band=textBand(p-vec2(0.0,-0.5),t);
-   col+=vec3(0.25,1.0,0.8)*band*2.0*mask;
+    // Band visibility: full frame, masked by the reveal so content "ascends".
+    float mask=(0.18+0.82*reveal)*twinkle;
+    // Title wordmark (NOVASCENE / GLORIOUS) as the banner centerpiece. Kept
+    // bright + always visible (not gated by the reveal) so the logo reads as a
+    // persistent hero, pulsing gently with the beat.
+    float titlePulse=0.85+0.15*beatPulse();
+    col+=titleCard(p,t,0.16,-0.02)*2.4*titlePulse;
+    // Scrolling credit band (the show scroller) in the lower third.
+    float band=textBand(p-vec2(0.0,-0.5),t);
+    col+=vec3(0.25,1.0,0.8)*band*2.8*mask;
    // The asc edge stack (white core + colored halo + wide bloom + wake).
    col+=vec3(1.0,0.97,0.85)*core*3.0;                       // white-hot core
    col+=pal(t*0.04+0.1)*halo*1.4;                           // iridescent halo
@@ -1050,17 +1056,17 @@ vec3 fractal(vec2 p,float t){
    vec3 oc=camTgt(t)+vec3(cos(t*.09+2.2)*1.7,.7,sin(t*.09+2.2)*1.7-1.7);
    c+=wireCube(p,t,.4,cc)*0.7;
    c+=wireOcta(p,t,.5,oc)*0.7;
-   // The hero: the ASCII-art banner with the rising "asc" reveal.
-   c+=banner(p,t)*1.35;
-   // Fixed scroller band (lower third) - clean + readable.
-   float band=textBand(p-vec2(0.,-.58),t);
-   c+=vec3(.2,1.,.75)*band*1.8;
-   // Demoscene title card (object) - centered, pulsing with the beat.
-   c+=titleCard(p,t,.18,-.02)*1.2;
-   float bars=smoothstep(.012,0.,abs(abs(p.y)-.22))*(.5+.5*sin(p.x*30.+t*3.));
-   float block=creditsBlock(p,t);
-   c+=pal(t*.03+block*.1)*block*1.1;
-   return c+pal(t*.03)*bars*.4;}
+    // The hero: the ASCII-art banner with the rising "asc" reveal.
+    c+=banner(p,t)*1.35;
+    // Fixed scroller band (lower third) - clean + readable.
+    float band=textBand(p-vec2(0.,-.58),t);
+    c+=vec3(.2,1.,.75)*band*2.6;
+    // Demoscene title card (object) - centered, pulsing with the beat.
+    c+=titleCard(p,t,.18,-.02)*1.8*(0.85+0.15*beatPulse());
+    float bars=smoothstep(.012,0.,abs(abs(p.y)-.22))*(.5+.5*sin(p.x*30.+t*3.));
+    float block=creditsBlock(p,t);
+    c+=pal(t*.03+block*.1)*block*1.6;
+    return c+pal(t*.03)*bars*.4;}
  vec3 finale(vec2 p,float t){
   // Composite finale: deep 3D layers + TRON grid + vortex + light lanes +
   // heavy debris + shock + demoscene title card.

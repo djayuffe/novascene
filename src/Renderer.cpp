@@ -16,6 +16,7 @@ Renderer::~Renderer(){ shutdown(); }
 void Renderer::shutdown(){
   if(sceneProg_){glDeleteProgram(sceneProg_);sceneProg_=0;}
   if(postProg_){glDeleteProgram(postProg_);postProg_=0;}
+  if(textProg_){glDeleteProgram(textProg_);textProg_=0;}
   if(vao_){glDeleteVertexArrays(1,&vao_);vao_=0;}
   if(vbo_){glDeleteBuffers(1,&vbo_);vbo_=0;}
   destroyFbo();
@@ -68,6 +69,12 @@ bool Renderer::init(const std::filesystem::path&d){
     auto vs2=compile(GL_VERTEX_SHADER,readText(d/"fullscreen.vert"));
     auto ps=compile(GL_FRAGMENT_SHADER,readText(d/"post.frag"));
     postProg_=link(vs2,ps,"post");
+    // Isolated text debug program (--text): renders only the text layer.
+    auto vs3=compile(GL_VERTEX_SHADER,readText(d/"fullscreen.vert"));
+    auto ts=compile(GL_FRAGMENT_SHADER,readText(d/"text.frag"));
+    textProg_=link(vs3,ts,"text");
+    t_.resolution=loc(textProg_,"uResolution");
+    t_.time=loc(textProg_,"uTime");
     // Minimal VBO+VAO. The vertex shader builds the triangle from gl_VertexID
     // and declares no vertex attributes, so the attribute data is never read -
     // but binding a real (empty) VAO is more robust across Apple/Metal GL
@@ -112,8 +119,36 @@ void Renderer::draw(const MusicalControls&c,const SceneState&s){
     glClear(GL_COLOR_BUFFER_BIT);
     if(!diagDone_){diagDone_=true;
       std::cerr<<"[solid] filled screen with (51,128,229) at viewport "<<w_<<"x"<<h_
-               <<". See BLUE => GL/present path OK, fault is in shaders. "
-               <<"\n     See BLACK => fault is window/context/present, not shaders.\n";
+                <<". See BLUE => GL/present path OK, fault is in shaders. "
+                <<"\n     See BLACK => fault is window/context/present, not shaders.\n";
+    }
+    return;
+  }
+  if(text_){
+    // Isolated text mode: render ONLY the text layer (font + scroller + title
+    // card + greetings), big and bright on black. No scene, no post pass.
+    glBindFramebuffer(GL_FRAMEBUFFER,0);
+    glViewport(0,0,w_,h_);
+    glDisable(GL_DEPTH_TEST);glDisable(GL_BLEND);
+    glClearColor(0.0f,0.0f,0.0f,1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glUseProgram(textProg_);
+    glUniform2f(t_.resolution,float(w_),float(h_));
+    glUniform1f(t_.time,float(c.seconds));
+    glBindVertexArray(vao_);
+    glDrawArrays(GL_TRIANGLES,0,3);
+    // One-time readback so a blank text mode is pinpointed (vs. present path).
+    if(!diagDone_){diagDone_=true;
+      const GLenum e=glGetError();
+      unsigned char px[4]={0,0,0,0};
+      glReadPixels(w_/2,h_/2,1,1,GL_RGBA,GL_UNSIGNED_BYTE,px);
+      std::cerr<<"[text] text-mode drawn. glError="<<glErrorName(e)
+               <<" centerPixel=("<<(int)px[0]<<","<<(int)px[1]<<","<<(int)px[2]
+               <<") size="<<w_<<"x"<<h_
+               <<". You should see: A-Z alphabet row (middle), NOVASCENE/"
+               "GLORIOUS (center), a green greetings scroller (lower), and two "
+               "vertical name columns (far left/right). See NOTHING => font "
+               "math is wrong. See ONLY PART => position/scale issue.\n";
     }
     return;
   }
