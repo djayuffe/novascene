@@ -1,10 +1,9 @@
 #include "Renderer.hpp"
 namespace ss {
-Renderer::~Renderer(){
-  if(sceneProg_)glDeleteProgram(sceneProg_);
-  if(postProg_)glDeleteProgram(postProg_);
-  if(vao_)glDeleteVertexArrays(1,&vao_);
-  if(vbo_)glDeleteBuffers(1,&vbo_);
+Renderer::~Renderer(){ shutdown(); }
+void Renderer::shutdown(){
+  if(sceneProg_){glDeleteProgram(sceneProg_);sceneProg_=0;}
+  if(postProg_){glDeleteProgram(postProg_);postProg_=0;}
   destroyFbo();
 }
 GLuint Renderer::compile(GLenum t,const std::string&s){
@@ -55,17 +54,9 @@ bool Renderer::init(const std::filesystem::path&d){
     auto vs2=compile(GL_VERTEX_SHADER,readText(d/"fullscreen.vert"));
     auto ps=compile(GL_FRAGMENT_SHADER,readText(d/"post.frag"));
     postProg_=link(vs2,ps,"post");
-    // Fullscreen triangle VBO (3 verts, position xy)
-    const float verts[6]={-1.f,-1.f, 3.f,-1.f, -1.f,3.f};
-    glGenBuffers(1,&vbo_);
-    glBindBuffer(GL_ARRAY_BUFFER,vbo_);
-    glBufferData(GL_ARRAY_BUFFER,sizeof(verts),verts,GL_STATIC_DRAW);
-    glGenVertexArrays(1,&vao_);
-    glBindVertexArray(vao_);
-    glVertexAttribPointer(0,2,GL_FLOAT,GL_FALSE,2*sizeof(float),nullptr);
-    glEnableVertexAttribArray(0);
-    // Bind attribute 0 for both programs
-    glBindVertexArray(0);
+    // The vertex shader builds the fullscreen triangle from gl_VertexID and
+    // declares no vertex attributes, so no VBO/VAO/attribute setup is needed -
+    // glDrawArrays(GL_TRIANGLES,0,3) supplies the three vertex IDs directly.
     // Cache scene uniforms
     #define U(field,name) u_.field=loc(sceneProg_,name)
     U(resolution,"uResolution");U(time,"uTime");U(beat,"uBeat");U(beatPhase,"uBeatPhase");
@@ -105,7 +96,7 @@ void Renderer::draw(const MusicalControls&c,const SceneState&s){
   glUniform1i(u_.scene,int(s.current));glUniform1i(u_.prevScene,int(s.previous));
   glUniform1f(u_.transition,s.transitionSpeed);
   glUniform1f(u_.stereo,c.stereo);glUniform1f(u_.low,c.low);glUniform1f(u_.mid,c.mid);glUniform1f(u_.high,c.high);
-  glBindVertexArray(vao_);
+  glBindVertexArray(0);   // gl_VertexID-driven triangle: no VAO/attributes
   glDrawArrays(GL_TRIANGLES,0,3);
   // Pass 2: post -> screen
   glBindFramebuffer(GL_FRAMEBUFFER,0);

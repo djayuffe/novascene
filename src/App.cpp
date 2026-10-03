@@ -11,6 +11,10 @@ void setGlAttribute(SDL_GLattr attr, int value, const char* name) {
 
 void App::shutdown() {
   audio_.close();
+  // Delete GL resources while the context is still current - they are owned by
+  // the context and must not outlive it (deleting after SDL_GL_DeleteContext is
+  // undefined behavior). renderer_.shutdown() is idempotent.
+  renderer_.shutdown();
   if (gl_) { SDL_GL_DeleteContext(gl_); gl_ = nullptr; }
   if (win_) { SDL_DestroyWindow(win_); win_ = nullptr; }
   SDL_Quit();

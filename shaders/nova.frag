@@ -114,7 +114,7 @@ int msg(int i){i=i%74;if(i<0)i+=74;
  if(i==34)return 5;if(i==35)return 6;if(i==36)return 6;if(i==37)return 5;if(i==38)return 3;if(i==39)return 20;if(i==40)return 19;if(i==41)return 0;if(i==42)return 2;if(i==43)return 25;if(i==44)return 0;if(i==45)return 21;if(i==47)return 12;if(i==48)return 6;if(i==49)return 0;if(i==50)return 2;if(i==51)return 5;if(i==52)return 18;if(i==53)return 20;if(i==54)return 9;if(i==55)return 12;if(i==56)return 19;if(i==57)return 19;if(i==58)return 15;if(i==59)return 14;if(i==60)return 0;
  if(i==62)return 18;if(i==63)return 5;if(i==64)return 1;if(i==65)return 12;if(i==66)return 20;if(i==67)return 9;if(i==68)return 13;if(i==69)return 5;if(i==70)return 0;if(i==71)return 7;if(i==72)return 12;
  return 0;}
-int rowBits(int ch,int y){if(ch==0)return 0;
+int rowBits(int ch,int y){if(ch==0)return 0;y=clamp(y,0,6);
  if(ch==1){int r[7]=int[7](14,17,17,31,17,17,17);return r[y];}
  if(ch==2){int r[7]=int[7](30,17,17,30,17,17,30);return r[y];}
  if(ch==3){int r[7]=int[7](14,17,16,16,16,17,14);return r[y];}

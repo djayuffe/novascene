@@ -68,7 +68,10 @@ AudioImpulse AudioPlayer::impulse() const {
 
 void AudioPlayer::callback(void* u, Uint8* stream, int len) {
   auto* self = static_cast<AudioPlayer*>(u);
-  self->render(reinterpret_cast<float*>(stream), len / (int(sizeof(float) * 2)));
+  // SDL guarantees len is a multiple of the frame size, but guard anyway: a
+  // negative or misaligned len would make frames negative / OOB in render().
+  const int frames = (len > 0) ? len / (int(sizeof(float) * 2)) : 0;
+  self->render(reinterpret_cast<float*>(stream), frames);
 }
 
 void AudioPlayer::analyze(float* st, int n, float* low, float* mid, float* high, float* level) {
@@ -89,6 +92,7 @@ void AudioPlayer::analyze(float* st, int n, float* low, float* mid, float* high,
 }
 
 void AudioPlayer::render(float* out, int frames) {
+  if (frames <= 0) return;
   if (!mod_) { std::fill(out, out + frames * 2, 0); return; }
   const size_t n = openmpt_module_read_interleaved_float_stereo(mod_, rate_, size_t(frames), out);
   if (n < size_t(frames)) std::fill(out + n * 2, out + frames * 2, 0.0f);

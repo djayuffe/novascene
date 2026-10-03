@@ -10,6 +10,9 @@ namespace ss {
 class Renderer {
 public:
   ~Renderer();
+  // Delete GL resources while the context is still current. Must be called
+  // BEFORE SDL_GL_DeleteContext (see App::shutdown). Idempotent.
+  void shutdown();
   bool init(const std::filesystem::path& shaderDir);
   void resize(int w, int h);
   void draw(const MusicalControls& c, const SceneState& s);
@@ -21,7 +24,7 @@ private:
           low{-1}, mid{-1}, high{-1};
   } u_;
   struct PostUniforms { GLint resolution{-1}, sceneTex{-1}, time{-1}, kick{-1}, snare{-1}, energy{-1}, beat{-1}, quality{-1}; } p_;
-  GLuint sceneProg_{}; GLuint postProg_{}; GLuint vao_{}; GLuint vbo_{};
+  GLuint sceneProg_{}; GLuint postProg_{};
   GLuint sceneFbo_{}; GLuint sceneTex_{}; GLuint sceneRbo_{};
   int w_{1280}, h_{720};
   static GLuint compile(GLenum, const std::string&);
