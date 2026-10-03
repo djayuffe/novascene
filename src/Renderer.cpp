@@ -123,23 +123,32 @@ void Renderer::makeFbo(){
              <<" - using shader-drawn UBER logo.\n";
     return false;
    }
-   // Collect candidate card paths (UBER_*.jpg/png), sorted by filename so the
-   // UBER_01..20 numbering is the sequence order.
-   std::vector<std::filesystem::path>files;
-   for(const auto&e:std::filesystem::directory_iterator(dir)){
-    if(!e.is_regular_file())continue;
-    const auto f=e.path().filename().string();
-    const auto ext=e.path().extension().string();
-    if(ext==".jpg"||ext==".jpeg"||ext==".png"){files.push_back(e.path());}
-   }
-   std::sort(files.begin(),files.end(),
-    [](const std::filesystem::path&a,const std::filesystem::path&b){
-     return a.filename().string()<b.filename().string();});
-   if(files.empty()){
-    std::cerr<<"[logo] no UBER cards in "<<dir.string()
-             <<" - using shader-drawn UBER logo.\n";
-    return false;
-   }
+    // Collect candidate card paths. Only the 1920x1080 fullscreen cards are
+    // valid opener content; the pack also ships a few large "original" PNGs
+    // (1774x887 / 1536x1024) that are NOT cards - matching the *_1920x1080.*
+    // suffix skips them entirely (no wasted decode, no size-mismatch log noise).
+    // Files are sorted by name so the UBER_01..20 numbering is the sequence order.
+    std::vector<std::filesystem::path>files;
+    for(const auto&e:std::filesystem::directory_iterator(dir)){
+     if(!e.is_regular_file())continue;
+     const std::string f=e.path().filename().string();
+     const std::string ext=e.path().extension().string();
+     if(ext!=".jpg"&&ext!=".jpeg"&&ext!=".png")continue;
+     // Accept the named fullscreen cards (e.g. UBER_06_neon_glitch_1920x1080.jpg).
+     // A bare "UBER_<digits>" (no 1920x1080) is treated as a card too, so a
+     // user-supplied --logo dir of custom cards still works.
+     bool isCard=f.find("_1920x1080")!=std::string::npos
+              || (f.find(".jpg")!=std::string::npos&&f.rfind("UBER_",0)==0&&f.size()<16);
+     if(isCard)files.push_back(e.path());
+    }
+    std::sort(files.begin(),files.end(),
+     [](const std::filesystem::path&a,const std::filesystem::path&b){
+      return a.filename().string()<b.filename().string();});
+    if(files.empty()){
+     std::cerr<<"[logo] no UBER cards in "<<dir.string()
+              <<" - using shader-drawn UBER logo.\n";
+     return false;
+    }
    // Decode the first card to learn the shared size + aspect.
    int w=0,h=0;std::vector<std::vector<unsigned char>>bufs;
    std::vector<std::string>names;

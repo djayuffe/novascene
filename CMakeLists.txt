@@ -80,11 +80,18 @@ if(APPLE)
       COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/assets/music.s3m" "$<TARGET_BUNDLE_CONTENT_DIR:nova>/Resources/assets/music.s3m" VERBATIM)
   endif()
   # Pre-rendered UBER logo cards for the opener (optional; the app falls back
-  # to the shader-drawn wordmark if the pack is absent).
+  # to the shader-drawn wordmark if the pack is absent). Only the 1920x1080
+  # cards are copied - the pack's large "original" PNGs (style moodboard /
+  # mockup / cracking compositions) are NOT opener content and are skipped to
+  # keep the bundle lean.
   if(EXISTS "${CMAKE_SOURCE_DIR}/UBER_Fullscreen_Logo_Pack")
-    add_custom_command(TARGET nova POST_BUILD
-      COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/UBER_Fullscreen_Logo_Pack" "$<TARGET_BUNDLE_CONTENT_DIR:nova>/Resources/UBER_Fullscreen_Logo_Pack"
-      VERBATIM)
+    file(GLOB NOVA_LOGO_CARDS "${CMAKE_SOURCE_DIR}/UBER_Fullscreen_Logo_Pack/*_1920x1080.*")
+    if(NOVA_LOGO_CARDS)
+      add_custom_command(TARGET nova POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:nova>/Resources/UBER_Fullscreen_Logo_Pack"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${NOVA_LOGO_CARDS} "$<TARGET_BUNDLE_CONTENT_DIR:nova>/Resources/UBER_Fullscreen_Logo_Pack"
+        COMMENT "Copying UBER logo cards into the bundle")
+    endif()
   endif()
 else()
   target_link_libraries(nova PRIVATE OpenGL::GL)
@@ -92,8 +99,14 @@ else()
   if(EXISTS ${CMAKE_SOURCE_DIR}/assets/music.s3m)
     add_custom_command(TARGET nova POST_BUILD COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:nova>/assets COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/assets/music.s3m $<TARGET_FILE_DIR:nova>/assets/music.s3m)
   endif()
+  # Only the 1920x1080 cards (the pack's large "original" PNGs are skipped).
   if(EXISTS ${CMAKE_SOURCE_DIR}/UBER_Fullscreen_Logo_Pack)
-    add_custom_command(TARGET nova POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/UBER_Fullscreen_Logo_Pack $<TARGET_FILE_DIR:nova>/UBER_Fullscreen_Logo_Pack)
+    file(GLOB NOVA_LOGO_CARDS_L "${CMAKE_SOURCE_DIR}/UBER_Fullscreen_Logo_Pack/*_1920x1080.*")
+    if(NOVA_LOGO_CARDS_L)
+      add_custom_command(TARGET nova POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:nova>/UBER_Fullscreen_Logo_Pack
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${NOVA_LOGO_CARDS_L} $<TARGET_FILE_DIR:nova>/UBER_Fullscreen_Logo_Pack)
+    endif()
   endif()
 endif()
 

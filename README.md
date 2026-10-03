@@ -3,19 +3,25 @@
 A compact C++20 / macOS / OpenGL demoscene production directed around S3M tracker
 state. NovaScene reads tracker order/pattern/row information from libopenmpt and
 turns that musical structure into deterministic scene cuts, transitions,
-envelopes and procedural shader motion — and it now runs **24 synchronized
-chapters** through a two-pass OpenGL pipeline (scene → FBO → bloom/CRT post).
+envelopes and procedural shader motion — and it runs **24 synchronized
+chapters** through a two-pass OpenGL 4.1 / GLSL 4.10 pipeline (scene → FBO →
+HDR post). The opener cycles a **20-card UBER logo sequence** (pre-rendered,
+cycled with distinct transition effects, audio-reactive pacing, per-run
+variation, glimmer, and per-scene color identity).
 
 Copyright (c) 2026 Ulf Bertilsson. Code is MIT licensed; bundled third-party
 dependencies and optional music stay under their own licenses.
 
 ## Effects and production logic
 
-The show opens on Plasma (the old Boot chapter was dropped) and runs **24
+The show opens on **Plasma** (the UBER logo opener) and runs **24
 synchronized chapters**. Plasma is a short 1-order opener; every other chapter
 is 3 tracker orders.
 
-1. **Plasma** — 3-layer domain-warped plasma, depth parallax (short opener).
+1. **Plasma** — the UBER logo opener: the 20-card pre-rendered logo sequence
+   (cycled with distinct per-pair transition effects, audio-reactive pacing,
+   arrival pop, hue-tinted plasma), over a 3-layer domain-warped plasma
+   background that fades in from black (short opener).
 2. **Tunnel** — 3D perspective tunnel, vanishing-point core, forward shock ring.
 3. **Metaballs** — depth-scaled 3D ball field, snare fracture shock + debris.
 4. **Voxel** — perspective heightfield, camera bob on kick, craters, sky.
@@ -82,27 +88,36 @@ and tempo changes stay visually coherent.
 
 ## Rendering pipeline
 
-Two-pass OpenGL 3.3 (3.2 Core on Apple), **true HDR**:
+Two-pass OpenGL 4.1 Core / GLSL 4.10, **true HDR**:
 
 - **Pass 1** — the 24-scene procedural shader renders **unbounded HDR light**
   into an RGBA8 FBO. The three raymarched scenes (Fractal, Raymarch,
-  Icosahedron) are genuine 3D: a `camRay` orbiting + dollying camera,
-  signed-distance raymarching, **soft shadows**, **ambient occlusion**, and a
-  3-light rig (warm key + cool fill + rim) with fresnel. **Fractal is a pure
-  3D raymarched Mandelbulb** (power-8, orbit-trap coloring) — not a 2D Julia
-  slice. Adaptive `uQuality` scales iteration counts (voxel, particles,
-  fractal, raymarch, icosahedron, starfield, lissajous, orbits) by drawable
-  pixel count.
+  Icosahedron) are genuine 3D: an orbiting + dollying camera, signed-distance
+  raymarching, **soft shadows**, **ambient occlusion**, and a 3-light rig (warm
+  key + cool fill + rim) with fresnel. **Fractal is a pure 3D raymarched
+  Mandelbulb** (power-8, orbit-trap coloring) — not a 2D Julia slice. Adaptive
+  `uQuality` scales iteration counts (voxel, particles, fractal, raymarch,
+  icosahedron, starfield, lissajous, orbits) by drawable pixel count.
 - **Pass 2** — a post shader samples the scene texture and does the **HDR
   pipeline**: kick-pulsed radial chromatic aberration, a soft-threshold 8-tap
   diagonal bloom (kick-scaled), **god rays**, an **anamorphic lens flare** with
   ghost dots, scanlines, a subtle CRT scan modulation, a vignette, animated
-  film grain, an **ACES filmic tone map** of the unbounded light, gentle
-  saturation, a beat flash and a final gamma.
+  film grain, a **music-reactive exposure + soft highlight roll-off** (preserves
+  color in the bright cores), an **ACES filmic tone map** of the unbounded
+  light, gentle saturation, a beat flash and a final gamma.
+
+Global effect layers run on top of every chapter: a **glimmer** (twinkling
+sparkle glints that fire only on already-bright areas, beat-pulsed, per-scene
+tuned), a **per-scene color identity** (`scenePal` — each of the 24 scenes has
+its own distinct hue, graded onto the scene), **destructive physics**
+(`shock()` beat rings + `debris()` particle shards), a **TRON 3D HDR grid**
+scroller, a **vortex** + **lightLanes** overlay, and a **demoscene title card**.
+A **per-run seed** (`uSeed`, fresh each launch) offsets the palettes, noise
+fields, and glimmer so every play varies.
 
 The renderer caches every uniform location at init, builds the fullscreen
-triangle from a real VBO (not `gl_VertexID`), and rebuilds the FBO only on
-resize.
+triangle from `gl_VertexID` with an empty VAO, and rebuilds the FBO only on
+resize (a per-frame size check early-returns when unchanged).
 
 ## 3D objects, lighting and translation
 Every raymarched scene carries a moving camera (orbit angle + height bob =
@@ -112,8 +127,55 @@ a fresnel rim. The Mandelbulb, the torus+sphere (Raymarch) and the
 icosahedron+orbiting-sphere (Icosahedron) all share the `light3` rig and the
 `mapPrim`/`mapMandel`/`mapIco` SDF maps, so shadow/AO normals stay consistent.
 
+## The UBER logo opener
+
+The Plasma chapter opens on the **UBER logo sequence**: all 20 pre-rendered
+`1920x1080` cards from `UBER_Fullscreen_Logo_Pack/` are uploaded as a single 2D
+texture array and cycled through over the opener (each card holds 1/20 of the
+chapter). Features:
+
+- **Distinct transition per card-pair** — a feathered cross-dissolve with a
+  different effect chosen by card index (vertical wipe, radial iris, horizontal
+  shutter, diagonal sweep, noise dissolve, shockwave ring).
+- **Audio-reactive pacing** — the cut rate breathes with `uEnergy`/`uKick`
+  (monotonic; no card skipped or duplicated).
+- **Arrival pop** — a punchy scale + brightness flash the instant each card
+  cuts in.
+- **Ken-Burns drift + beat/kick scale + RGB chromatic aberration** — each card
+  has its own living camera move; it breathes and splits its colors on the beat.
+- **Hue integration** — the plasma background + the logo's glow/debris are tinted
+  toward the active card's dominant color, so the effect layers and the hero are
+  color-coordinated.
+- **Fades in from black** over the first 20% and hands off to the show in the
+  last 15%.
+
+With no cards available (or `--no-logo`), a shader-drawn UBER wordmark is used
+instead. CMake copies only the `1920x1080` cards into the bundle (the pack's
+large "original" composition PNGs are skipped).
+
+## Command-line flags
+
+```
+NovaScene [music.s3m] [--direct] [--solid] [--text]
+              [--logo DIR|FILE] [--no-logo] [--no-hidpi] [--nosync]
+```
+
+- `--logo DIR` — load a directory of UBER cards (the whole sequence, cycled).
+- `--logo FILE` — load a single card image (JPG/PNG) as the opener.
+- `--no-logo` — force the shader-drawn UBER wordmark (no image).
+- `--direct` — render the scene straight to screen (skip FBO + post) for
+  isolating pipeline issues.
+- `--solid` — fill the screen with solid blue (prove the GL/present path).
+- `--text` — render only the text layer (font/scroller/title/greetings) on
+  black, to isolate the text pipeline.
+- `--no-hidpi` — render at logical (not Retina 2×) resolution: a big
+  performance win on Mac Retina displays (the shaders are
+  resolution-independent).
+- `--nosync` — disable vsync for maximum FPS (the image may tear). vsync is on
+  by default.
+
 ## Dependencies
-CMake 3.20+, C++20, SDL2, libopenmpt + pkg-config, OpenGL 3.3.
+CMake 3.20+, C++20, SDL2, libopenmpt + pkg-config, OpenGL 4.1 Core.
 
 macOS: `brew install cmake sdl2 libopenmpt pkg-config`
 
@@ -166,8 +228,9 @@ crashing.
 ## Native macOS build
 
 The project builds as a native Retina-aware `NovaScene.app` on macOS 11+
-(Apple Silicon or Intel). It uses Apple OpenGL 3.2 Core / GLSL 150,
-bundle-relative resources, SDL2 and libopenmpt.
+(Apple Silicon or Intel). It requests an OpenGL 4.1 Core context (the macOS
+Metal GL driver reports 4.1 / GLSL 4.10) with bundle-relative resources, SDL2
+and libopenmpt.
 
 ```sh
 ./scripts/build_macos.sh

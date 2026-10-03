@@ -7,21 +7,26 @@ Tracker state is authoritative: order/pattern/row drives chapter selection and
 seeking remains synchronized.
 
 ## Runtime
-C++20 + SDL2 + OpenGL 3.3 + libopenmpt. Audio callback owns module playback
-and a single-pass band analysis; the render thread consumes atomic tracker
-state + a packed band word. Visual-only deterministic fallback remains
-available.
+C++20 + SDL2 + OpenGL 4.1 Core / GLSL 4.10 + libopenmpt. Audio callback owns
+module playback and a single-pass band analysis; the render thread consumes
+atomic tracker state + a packed band word. Visual-only deterministic fallback
+remains available.
 
 ## Direction and effect vocabulary
-Twenty-four chapters: phosphor boot/logo, palette plasma, checker/rib tunnel,
-metaballs, voxel heightfield, particle galaxy/vector field, Julia fractal,
+Twenty-four chapters: the UBER logo-sequence plasma opener, checker/rib tunnel,
+metaballs, voxel heightfield, particle galaxy/vector field, Mandelbulb fractal,
 perspective grid, SDF raymarch torus/sphere, kaleidoscope, rotozoomer/
 checkerboard, procedural fire, interference/ripple field, vector-storm
 oscilloscope, credits/greetings block, composite finale, plus eight advanced
 chapters: hyperspace starfield, fluid FBM field, SDF icosahedron, domain-warp,
 spectral prism, Lissajous orbits, multi-planet orbits, and a digital-rain
 datastream. Each chapter reacts independently to kick/snare/hat/bass/melody/
-low/mid/high band and section impulses.
+low/mid/high band and section impulses and carries its own color identity
+(per-scene palette, graded onto the scene).
+
+The opener cycles the 20 pre-rendered UBER logo cards (2D texture array) with
+distinct per-pair transition effects, audio-reactive pacing, an arrival pop,
+and hue integration with the plasma background.
 
 Transitions are short music-locked diagonal/dissolve wipes with per-scene wipe
 speeds; the finale combines prior vocabulary. The post pass adds radial

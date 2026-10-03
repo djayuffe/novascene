@@ -1,3 +1,50 @@
+# v2.6.0 — NovaScene (UBER 20-card logo-sequence opener, per-scene color, glimmer, HDR roll-off, per-run variation)
+
+## UBER 20-card logo-sequence opener
+The Plasma chapter opens on the **whole** `UBER_Fullscreen_Logo_Pack` (all 20
+`1920x1080` cards), not one image. The cards are uploaded as a single 2D
+texture array and cycled over the opener (each card = 1/20 of the chapter).
+- **Distinct transition per card-pair** — a feathered cross-dissolve with a
+  different effect by card index (vertical wipe / radial iris / horizontal
+  shutter / diagonal sweep / noise dissolve / shockwave ring).
+- **Audio-reactive pacing** — cut rate breathes with `uEnergy`/`uKick`
+  (monotonic; no card skipped or duplicated).
+- **Arrival pop** — punchy scale + brightness flash as each card cuts in.
+- **Ken-Burns drift + beat/kick scale + RGB chromatic aberration** per card.
+- **Hue integration** — the plasma background + the logo's glow/debris are
+  tinted toward the active card's dominant color.
+- **Fades in from black** (first 20%) and hands off (last 15%).
+- Fixed aspect: a 16:9 card fills a 16:9 screen exactly; other aspects
+  letterbox.
+
+## Per-scene color identity (colout) + glimmer + HDR + variation
+- **Per-scene palette** (`scenePal`): each of the 24 scenes has its own distinct
+  hue (1/24 wheel + golden-angle scatter + seed), graded onto the scene at
+  ~half strength so the HDR detail is preserved. Verified min adjacent hue gap
+  31°, full 329° wheel coverage.
+- **Glimmer**: twinkling sparkle glints that fire only on already-bright areas,
+  beat-pulsed, per-scene tuned (flashy scenes +40%, credits −50%), seeded per
+  run, with an early-exit for dark pixels.
+- **HDR**: music-reactive exposure + a soft Reinhard highlight roll-off before
+  the ACES tone-map, preserving color in the bright bloom/glint cores.
+- **Per-run variation** (`uSeed`): a fresh `std::rand()` seed each launch
+  offsets the palettes, noise fields, and glimmer so every play varies.
+
+## Fixes + optimization + organization
+- Fixed a Mandelbulb NaN bug (`acos` inputs clamped to [-1,1], `r` floored).
+- C++ resource management verified clean; `-Wall -Wextra` warning-free.
+- `--logo` now accepts a directory (sequence) or a file (single card); missing
+  `--logo` value errors with exit 2.
+- `--no-hidpi` (render at logical not Retina 2× resolution) and `--nosync`
+  (disable vsync) flags.
+- CMake copies only the `1920x1080` cards into the bundle (the pack's large
+  "original" composition PNGs are skipped); `loadLogoSequence` matches the
+  card suffix so the originals are never decoded.
+- Removed 6 stray root PNGs (3 exact duplicates of the pack originals + 3
+  unreferenced experiments, ~15MB).
+- Docs (README / design.md) updated to OpenGL 4.1 / GLSL 4.10 + the new
+  features and flags.
+
 # v2.5.0 — NovaScene (music-driven fly-around camera, 3D wireframe classics, ASCII banner with "asc" reveal)
 
 ## Music-driven 3D camera (fly-around + surf the waves)

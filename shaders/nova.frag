@@ -119,17 +119,19 @@ float sdIcosa(vec3 p){
 }
 // Mandelbulb distance estimator (power 8) in its own (rotated) frame.
 vec2 mapMandelbulb(vec3 p){
- vec3 z=p;float dr=1.0;float r=0.0;
- for(int i=0;i<12;i++){
-  r=length(z);
-  if(r>2.0)break;
-  float th=acos(z.z/r)+8.0*acos(z.x/r);
-  float ph=atan(z.y,z.x)+8.0*th;
-  float zr=pow(r,8.0);
-  dr=pow(r,7.0)*8.0*dr+1.0;
-  z=zr*vec3(cos(th),sin(ph)*sin(th),cos(ph)*sin(th))+p;
- }
- return vec2(0.5*log(r)*r/dr,r);
+  vec3 z=p;float dr=1.0;float r=1e-4;   // floor r so 1/r and log(r) never NaN
+  for(int i=0;i<12;i++){
+   r=length(z)+1e-6;
+   if(r>2.0)break;
+   // Clamp the acos inputs to [-1,1] (z.z/r can exceed 1 in floating point,
+   // which would return NaN and poison the whole fractal on origin hits).
+   float th=acos(clamp(z.z/r,-1.0,1.0))+8.0*acos(clamp(z.x/r,-1.0,1.0));
+   float ph=atan(z.y,z.x)+8.0*th;
+   float zr=pow(r,8.0);
+   dr=pow(r,7.0)*8.0*dr+1.0;
+   z=zr*vec3(cos(th),sin(ph)*sin(th),cos(ph)*sin(th))+p;
+  }
+  return vec2(0.5*log(max(r,1e-4))*r/dr,r);
 }
 // Raymarched-object maps (used by raymarch + icosahedron + their shadow/AO).
 float mapPrim(vec3 p){
