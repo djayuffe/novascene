@@ -103,8 +103,11 @@ void Renderer::resize(int w,int h){
 void Renderer::draw(const MusicalControls&c,const SceneState&s){
   const float pixels=float(w_)*float(h_);
   const float q=std::clamp(std::sqrt(2073600.0f/std::max(1.0f,pixels)),.55f,1.0f);
-  // Pass 1: scene -> FBO
-  glBindFramebuffer(GL_FRAMEBUFFER,sceneFbo_);
+  // DIRECT mode: render the scene straight to the default framebuffer,
+  // bypassing the FBO + post pass. Isolates scene/context from the pipeline.
+  const GLuint renderTarget = direct_ ? 0 : sceneFbo_;
+  // Pass 1: scene -> FBO (or screen in direct mode)
+  glBindFramebuffer(GL_FRAMEBUFFER,renderTarget);
   glViewport(0,0,w_,h_);
   glDisable(GL_DEPTH_TEST);glDisable(GL_BLEND);
   glUseProgram(sceneProg_);
@@ -120,19 +123,20 @@ void Renderer::draw(const MusicalControls&c,const SceneState&s){
   glBindVertexArray(vao_);   // empty VAO: triangle comes from gl_VertexID
   glDrawArrays(GL_TRIANGLES,0,3);
   // One-time render diagnostic: catch any GL error from pass 1 and report the
-  // FBO status, so a black screen can be pinpointed (context vs. scene vs. post).
+  // framebuffer status + a readback pixel, so a black screen is pinpointed.
   if(!diagDone_){diagDone_=true;
    const GLenum e=glGetError();
    const GLenum fbo=glCheckFramebufferStatus(GL_FRAMEBUFFER);
-   // Read back the center pixel of the scene FBO (still bound) to see whether
-   // pass 1 actually produced non-black content. This pins down scene-vs-post.
    unsigned char px[4]={0,0,0,0};
-   glReadPixels(w_/2,h_/2,1,1,GL_RGBA,GL_UNSIGNED_BYTE,px);
-   std::cerr<<"[diag] pass1 glError="<<glErrorName(e)
+   if(!direct_ || fbo==GL_FRAMEBUFFER_COMPLETE)
+    glReadPixels(w_/2,h_/2,1,1,GL_RGBA,GL_UNSIGNED_BYTE,px);
+   std::cerr<<"[diag] pass1 mode="<<(direct_?"direct":"fbo")
+            <<" glError="<<glErrorName(e)
             <<" fboStatus="<<fbo
-            <<" sceneCenterPixel=("<<(int)px[0]<<","<<(int)px[1]<<","<<(int)px[2]
-            <<") sceneTex="<<sceneTex_<<" size="<<w_<<"x"<<h_<<"\n";
+            <<" centerPixel=("<<(int)px[0]<<","<<(int)px[1]<<","<<(int)px[2]
+            <<") size="<<w_<<"x"<<h_<<"\n";
   }
+  if(direct_) return;   // skip the post pass in direct mode
   // Pass 2: post -> screen
   glBindFramebuffer(GL_FRAMEBUFFER,0);
   glViewport(0,0,w_,h_);

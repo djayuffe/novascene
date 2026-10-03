@@ -32,7 +32,22 @@ void App::title(const MusicalControls& c, const SceneState& s, double fps) {
 
 int App::run(int argc, char** argv) {
   const auto resources = resourceRoot();
-  const std::filesystem::path music = argc > 1 ? std::filesystem::path(argv[1]) : resources / "assets/music.s3m";
+  bool direct = false;
+  std::filesystem::path music;
+  {
+    std::vector<std::string> args(argv + 1, argv + argc);
+    std::vector<std::string> positional;
+    for (auto& a : args) {
+      if (a == "--direct") direct = true;
+      else if (a == "--help" || a == "-h") {
+        std::cout << "Usage: NovaScene [music.s3m] [--direct]\n"
+                  << "  --direct  render scene straight to screen (skip FBO + post)\n";
+        return 0;
+      } else positional.push_back(std::move(a));
+    }
+    music = !positional.empty() ? std::filesystem::path(positional.front())
+                                 : resources / "assets/music.s3m";
+  }
 
   if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_TIMER) != 0) {
     std::cerr << "SDL_Init: " << SDL_GetError() << '\n';
@@ -73,6 +88,7 @@ int App::run(int argc, char** argv) {
               << "OpenGL: " << reinterpret_cast<const char*>(glGetString(GL_VERSION)) << '\n'
               << "GLSL: " << reinterpret_cast<const char*>(glGetString(GL_SHADING_LANGUAGE_VERSION)) << '\n';
 
+    renderer_.setDirect(direct);
     if (!renderer_.init(resources / "shaders")) throw std::runtime_error("renderer initialization failed");
 
     if (auto a = Analyzer::inspect(music)) {

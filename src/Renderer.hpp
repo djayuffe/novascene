@@ -16,6 +16,10 @@ public:
   bool init(const std::filesystem::path& shaderDir);
   void resize(int w, int h);
   void draw(const MusicalControls& c, const SceneState& s);
+  // Render the scene directly to the default framebuffer (bypasses the FBO +
+  // post pass). Used to isolate whether a black screen is in the FBO/post
+  // pipeline or in the scene/context itself.
+  void setDirect(bool d) { direct_ = d; }
 private:
   struct Uniforms {
     GLint resolution{-1}, time{-1}, beat{-1}, beatPhase{-1}, kick{-1}, snare{-1}, hat{-1},
@@ -28,6 +32,7 @@ private:
   GLuint sceneFbo_{}; GLuint sceneTex_{}; GLuint sceneRbo_{};
   int w_{1280}, h_{720};
   bool diagDone_{false};
+  bool direct_{false};
   static const char* glErrorName(GLenum e);
   static GLuint compile(GLenum, const std::string&);
   static GLuint link(GLuint, GLuint, const char*);
