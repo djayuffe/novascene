@@ -1,3 +1,23 @@
+# v2.3.3 — NovaScene (GLSL 4.10 return-type fix, issue #5)
+
+Fixed the remaining renderer compile failure under GLSL 4.10 (issue #5):
+"Expression in 'return' statement must match return type of function" at line
+197.
+
+Root cause: `titleCard` (the demoscene title-card helper) was declared
+`float` but returns `vec3 col` (it accumulates a vec3 color). The compiler
+rejects a `vec3` return from a `float` function.
+
+Fix: declared `titleCard` as `vec3`. Its callers already used it as a vec3
+(`c += titleCard(...) * 1.5;` in credits and finale), so no other code
+changed.
+
+Re-audited the whole shader with a corrected brace-tracking parser (the earlier
+audit had a boundary bug that mis-parsed `titleCard` and `torusKnotSDF`):
+every function's declared return type vs every return statement, plus the
+GLSL-4.10 float↔int call args and vec-type mismatches — all clean.
+
+---
 # v2.3.2 — NovaScene (GLSL 4.10 return-type fix, issue #4)
 
 Fixed the remaining renderer compile failure under GLSL 4.10 (issue #4):

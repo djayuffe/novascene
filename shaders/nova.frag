@@ -170,7 +170,7 @@ float textBand(vec2 p,float t){
 // Demoscene title card: a centered "title" line + subtitle, each char placed
 // at its correct advance (an object, not a smear), anti-aliased + glow, with a
 // music-driven glow pulse.
-float titleCard(vec2 p,float t,float yTitle,float ySub){
+vec3 titleCard(vec2 p,float t,float yTitle,float ySub){
  float adv=1.6, sc=1.05;
  vec3 col=vec3(0);
  // Title: N O V A S C E N E  -> msg codes for N,O,V,A,S,C,E,N,E
