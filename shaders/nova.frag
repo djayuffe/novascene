@@ -12,16 +12,11 @@ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 vec3 pal(float t){return .48+.52*cos(6.28318*(vec3(.02,.30,.58)+t));}
 vec3 pal2(float t){return .5+.5*cos(6.28318*(vec3(.33,.50,.10)+t*vec3(1.,.9,.7)));}
-vec3 grade(vec3 c,vec2 p){
- c=1.-exp(-max(c,0.)*1.18);
- c=mix(c,vec3(dot(c,vec3(.299,.587,.114))),-.08);
- float vig=1.-.22*dot(p,p);
- c*=max(.35,vig);
- c*=.965+.035*sin(gl_FragCoord.y*PI);
- return pow(max(c,0.),vec3(.90));
-}
+// Scene shader outputs HDR (unbounded) light; tone-mapped in the post pass.
 float aaLine(float d,float w){return 1.-smoothstep(w,w+max(fwidth(d),.0015),d);}
 float pulse(float x,float w){return exp(-x*x/max(.0001,w));}
+
+// ---- SDF primitives ----
 float sphere(vec3 p,float r){return length(p)-r;}
 float torus(vec3 p,vec2 t){vec2 q=vec2(length(p.xz)-t.x,p.y);return length(q)-t.y;}
 float sdIcosa(vec3 p){
@@ -32,6 +27,68 @@ float sdIcosa(vec3 p){
   s*=2.0;
  }
  return dot(p,normalize(p))*s-0.9;
+}
+// Mandelbulb distance estimator (power 8) in its own (rotated) frame.
+vec2 mapMandelbulb(vec3 p){
+ vec3 z=p;float dr=1.0;float r=0.0;
+ for(int i=0;i<12;i++){
+  r=length(z);
+  if(r>2.0)break;
+  float th=acos(z.z/r)+8.0*acos(z.x/r);
+  float ph=atan(z.y,z.x)+8.0*th;
+  float zr=pow(r,8.0);
+  dr=pow(r,7.0)*8.0*dr+1.0;
+  z=zr*vec3(cos(th),sin(ph)*sin(th),cos(ph)*sin(th))+p;
+ }
+ return vec2(0.5*log(r)*r/dr,r);
+}
+// Raymarched-object maps (used by raymarch + icosahedron + their shadow/AO).
+float mapPrim(vec3 p){
+ p.xz*=rot(uTime*.24);
+ p.xy*=rot(uTime*.13);
+ return min(torus(p,vec2(.8,.19)),sphere(p+vec3(sin(uTime)*.35,0,0),.36));
+}
+float mapMandel(vec3 p){
+ p.xz*=rot(uTime*.18);
+ p.xy*=rot(uTime*.07);
+ return mapMandelbulb(p).x;
+}
+
+// ---- 3D camera (translation + orbit) ----
+vec3 camRay(vec2 p,vec3 ro,vec3 ta,float fl){
+ vec3 fw=normalize(ta-ro);
+ vec3 rt=normalize(cross(fw,vec3(0,1,0)));
+ vec3 up=cross(rt,fw);
+ return normalize(rt*p.x+up*p.y+fw*fl);
+}
+// ---- 3D lighting: key + cool fill + rim + fresnel, with shadow + AO ----
+vec3 light3(vec3 p,vec3 n,vec3 rd,vec3 keyDir,vec3 keyCol,float shadowOn,float ao){
+ float dif=max(dot(n,keyDir),0.0);
+ float fill=max(dot(n,normalize(vec3(.4,-.3,.6))),0.0);
+ float rim=pow(1.0-max(dot(n,-rd),0.0),3.0);
+ float sh=shadowOn>0.5?softShadow(p+0.02*n,keyDir,8.0):1.0;
+ vec3 c=keyCol*dif*sh*2.2+vec3(.3,.4,.6)*fill*.5+vec3(.5,.7,1.0)*rim*1.3;
+ return c*ao;
+}
+// Soft shadow (needs mapPrim/mapMandel declared first - see below).
+float softShadow(vec3 ro,vec3 rd,int steps){
+ float res=1.0,t=0.02;
+ for(int i=0;i<steps;i++){
+  float h=mapPrim(ro+rd*t);
+  res=min(res,10.0*h/t);
+  t+=clamp(h,0.01,0.2);
+  if(h<0.001||t>3.5)break;
+ }
+ return clamp(res,0.0,1.0);
+}
+float calcAO(vec3 p,vec3 n){
+ float occ=0.,sca=1.0;
+ for(int i=0;i<5;i++){
+  float h=0.02+0.11*float(i);
+  occ+=(h-mapPrim(p+n*h))*sca;
+  sca*=0.72;
+ }
+ return clamp(1.0-2.0*occ,0.0,1.0);
 }
 
 // 5x7 bitmap font: A-Z space . / - ( ) !
@@ -119,12 +176,16 @@ vec3 boot(vec2 p,float t){
  return c;}
 vec3 plasma(vec2 p,float t){
  p*=rot(.10*sin(t*.13));
- float warp=.18*sin(p.y*5.-t)+.11*sin(p.x*8+t*.7);
- float v=sin((p.x+warp)*5.+t)+sin((p.y-warp)*7.-t*1.2)+sin((p.x+p.y)*4.+t*.6)+sin(length(p)*10.-t*2.);
+ // Domain-warped plasma for more structure.
+ float n=noise(p*2.0+t*.1);
+ float warp=.18*sin(p.y*5.-t)+.11*sin(p.x*8+t*.7)+.25*(n-.5);
+ vec2 wp=p+warp;
+ float v=sin((wp.x+warp)*5.+t)+sin((wp.y-warp)*7.-t*1.2)+sin((wp.x+wp.y)*4.+t*.6)+sin(length(wp)*10.-t*2.);
  float fil=.5+.5*sin(v*2.8+t);
  vec3 c=pal(v*.095+t*.025+uKick*.07)*(.62+.55*fil)*(.75+.35*uMelody);
  c+=pal(t*.03+.2)*pow(fil,9.)*.45*uSnare;
  c+=pal2(t*.05)*pow(fil,4.)*.2*uBass;
+ c+=pal(t*.02+.4)*pow(n,3.)*.15*uBass;
  return c;}
 vec3 tunnel(vec2 p,float t){
  p+=.08*vec2(sin(t*.47),cos(t*.39));
@@ -133,8 +194,11 @@ vec3 tunnel(vec2 p,float t){
  float checker=mod(floor(q.x*14.)+floor(q.y*2.),2.);
  float ribs=pow(.5+.5*cos(q.y*PI*2.),18.);
  float spokes=pow(.5+.5*cos(a*12.+t),20.);
+ float fine=pow(.5+.5*sin(q.y*PI*8.+t*1.5),6.)*.3;
  float fog=1.-smoothstep(.25,1.55,r);
- vec3 c=pal(q.y*.024+t*.035)*(0.08+.72*checker+.72*ribs+.18*spokes)*fog;
+ vec3 c=pal(q.y*.024+t*.035)*(0.08+.72*checker+.72*ribs+.18*spokes+fine)*fog;
+ // Depth: a glowing core light at the tunnel vanishing point.
+ c+=pal(t*.04)*exp(-6.0*r)*(.4+.8*uEnergy)*fog;
  c+=pal(t*.04)*pulse(r-.25-.04*uKick,.0015)*1.5;
  return c;}
 vec3 balls(vec2 p,float t){
@@ -167,51 +231,91 @@ vec3 particles(vec2 p,float t){
   c+=pal(h+t*.018)*(.0012/(dot(p-x,p-x)+.00038))*(.5+uKick);
  }
  return c;}
+// Pure 3D: a raymarched Mandelbulb (power 8) with orbit-trap coloring,
+// soft shadows, ambient occlusion, a moving key light, fresnel rim and an
+// orbiting + dollying camera.
 vec3 fractal(vec2 p,float t){
- float zoom=1.12+.18*sin(t*.055)+.08*uBass;
- p=rot(.08*sin(t*.031))*p*zoom;
- vec2 z=p,cc=vec2(-.745+.035*sin(t*.09),.113+.03*cos(t*.11));
- float it=0.,trap=10.;
- for(int i=0;i<120;i++){
-  if(float(i)>120.*uQuality)break;
-  z=vec2(z.x*z.x-z.y*z.y,2.*z.x*z.y)+cc;
-  trap=min(trap,abs(length(z)-.72));
-  if(dot(z,z)>12.)break;
-  it++;
+ float fl=1.5;
+ float ca=t*.14+.12*sin(t*.05);
+ vec3 ro=vec3(sin(ca)*3.3,1.15+.45*sin(t*.09),cos(ca)*3.3);
+ vec3 ta=vec3(0,.05,0);
+ vec3 rd=camRay(p,ro,ta,fl);
+ vec3 keyDir=normalize(vec3(cos(t*.25),.7,sin(t*.25)));
+ vec3 keyCol=vec3(1.0,.9,.75);
+ vec3 col=vec3(0);
+ float d=0.,trap=10.;
+ int steps=int(90.*uQuality)+20;
+ for(int i=0;i<110;i++){
+  if(i>=steps)break;
+  vec3 x=ro+rd*d;
+  vec2 m=mapMandelbulb(x);
+  trap=min(trap,abs(m.y-0.8));
+  if(m.x<0.0012*d+0.0006){
+   vec3 e=vec3(0.0012,0.0012,0.0012);
+   vec3 n=normalize(vec3(mapMandelbulb(x+e.xxx).x,
+                         mapMandelbulb(x+e.yyy).x,
+                         mapMandelbulb(x+e.zzz).x)-m.x);
+   float ao=calcAO(x,n);
+   vec3 lit=light3(x,n,rd,keyDir,keyCol,1.0,ao);
+   float fres=pow(1.0-max(dot(n,-rd),0.0),3.0);
+   vec3 base=pal(trap*.16+t*.012+n.y*.12);
+   col=base*lit*(1.2+uMelody*.4)+pal2(t*.03)*fres*1.1;
+   break;
+  }
+  d+=m.x*0.9;
+  if(d>7.0)break;
  }
- float e=it/max(1.,120.*uQuality);
- vec3 c=pal(e*.72+t*.009)*pow(clamp(e,0.,1.),.30)*(1.+.3*uMelody);
- c+=pal(t*.02+.35)*exp(-35.*trap)*.75;
- return c;}
+ // Deep-space nebula backdrop, faint, so the fractal reads against it.
+ float bg=noise(p*2.2+t*.03)+0.5*noise(p*5.0-t*.02);
+ col+=pal(t*.02+.3)*bg*.06;
+ return col;
+}
 vec3 grid(vec2 p,float t){
  vec2 q=rot(.18*sin(t*.2))*p;
  float z=1./max(.045,abs(q.y+.42));
  vec2 g=vec2(q.x*z,z+t*(.9+.25*uEnergy));
  float line=min(abs(fract(g.x*5.)-.5),abs(fract(g.y*2.)-.5));
  float l=1.-smoothstep(.025,.075,line);
+ float minor=1.-smoothstep(.08,.14,abs(fract(g.x*5.)-.5)+abs(fract(g.y*2.)-.5)-1.0);
  float sun=exp(-18.*length(p-vec2(0,.28)));
- return pal(t*.025+g.y*.008)*l*clamp(z*.11,0.,1.)+pal(t*.02)*sun*.7;}
+ // Sky gradient + a few stars above the horizon for depth.
+ float sky=smoothstep(-.42,.3,q.y);
+ float stars=step(.994,hash(floor(p*vec2(60.,90.))))*sky;
+ vec3 c=pal(t*.025+g.y*.008)*l*clamp(z*.11,0.,1.)
+       +pal(t*.025+g.y*.008+.05)*minor*clamp(z*.05,0.,1.)*.4
+       +pal(t*.02)*sun*.7
+       +vec3(.05,.07,.14)*sky
+       +vec3(.7,.8,1.)*stars*.5;
+ return c;}
 vec3 raymarch(vec2 p,float t){
- vec3 ro=vec3(0,0,-3.2),rd=normalize(vec3(p,1.6)),col=vec3(0);
+ float fl=1.5;
+ float ca=t*.18;
+ vec3 ro=vec3(sin(ca)*3.0,.7+.3*sin(t*.11),cos(ca)*3.0);
+ vec3 rd=camRay(p,ro,vec3(0,0,0),fl);
+ vec3 keyDir=normalize(vec3(cos(t*.3),.75,sin(t*.3)));
+ vec3 keyCol=vec3(1.0,.85,.7);
+ vec3 col=vec3(0);
  float d=0.;
- for(int i=0;i<80;i++){
-  if(float(i)>80.*uQuality)break;
+ int steps=int(80.*uQuality)+20;
+ for(int i=0;i<100;i++){
+  if(i>=steps)break;
   vec3 x=ro+rd*d;
-  x.xz*=rot(t*.24);
-  x.xy*=rot(t*.13);
-  float m=min(torus(x,vec2(.8,.19)),sphere(x+vec3(sin(t)*.35,0,0),.36));
-  if(m<.002){
-   vec3 e=vec3(.003,0,0);
-   float dx=min(torus(x+e.xyy,vec2(.8,.19)),sphere(x+e.xyy+vec3(sin(t)*.35,0,0),.36))-m;
-   float dy=min(torus(x+e.yxy,vec2(.8,.19)),sphere(x+e.yxy+vec3(sin(t)*.35,0,0),.36))-m;
-   vec3 n=normalize(vec3(dx,dy,.004));
-   col=pal(t*.03+n.y*.15)*(.25+.75*max(0.,dot(n,normalize(vec3(-.4,.7,-.5)))))*(1.+uKick);
+  float m=mapPrim(x);
+  if(m<0.0015*d+0.0005){
+   vec3 e=vec3(0.002,0.002,0.002);
+   vec3 n=normalize(vec3(mapPrim(x+e.xxx),mapPrim(x+e.yyy),mapPrim(x+e.zzz)));
+   float ao=calcAO(x,n);
+   vec3 lit=light3(x,n,rd,keyDir,keyCol,1.0,ao);
+   float fres=pow(1.0-max(dot(n,-rd),0.0),3.0);
+   col=pal(t*.03+n.y*.15)*lit*(1.0+uKick*.6)+pal2(t*.05)*fres*1.0;
    break;
   }
-  d+=max(m,.001);
-  if(d>8.)break;
+  d+=max(m,0.0015);
+  if(d>7.0)break;
  }
- return col;}
+ col+=vec3(.05,.08,.12)*(1.0-length(p)*.4);
+ return col;
+}
 vec3 kaleido(vec2 p,float t){
  float a=atan(p.y,p.x),r=length(p);
  a=abs(mod(a+PI/8.,PI/4.)-PI/8.);
@@ -281,54 +385,78 @@ vec3 starfield(vec2 p,float t){
   float d=mod(rr+z,1.0);
   float s=1.0/max(d,.02);
   vec2 x=vec2(cos(a),sin(a))*rr*s*1.4;
-  c+=vec3(.7,.85,1.0)*exp(-9.0*length(p-x)*d)*(.25+.75*uEnergy)*fract(d*7.0+h);
+  vec2 dir=normalize(x);
+  // Motion streaks: elongate each star along its velocity (radial).
+  float len=length(p-x);
+  float streak=exp(-9.0*len*d)*exp(-30.0*abs(dot(p-x,dir))*d);
+  vec3 tint=mix(vec3(.7,.85,1.0),pal(h*7.0),h*.5);
+  c+=tint*(streak+exp(-14.0*len*d)*.6)*(.25+.75*uEnergy)*fract(d*7.0+h);
  }
+ // Faint warp tunnel core.
+ c+=vec3(.3,.4,.7)*exp(-5.0*length(p))*(.2+.5*uEnergy);
  return c;}
 vec3 fluid(vec2 p,float t){
  float a=0.;
- for(int i=0;i<5;i++){
+ for(int i=0;i<7;i++){
   float fi=float(i);
   vec2 c=1.1*vec2(sin(t*(.31+fi*.07)+fi*1.7),cos(t*(.23+fi*.05)+fi*2.9));
   float d=length(p-c);
   a+=exp(-d*d*3.2)*(.6+.4*sin(t*2.+fi));
  }
+ // FBM + caustic shimmer for surface detail.
  float n=noise(p*2.5+t*.4)+.5*noise(p*5.0-t*.3);
+ float caustic=pow(noise(p*7.0+t*.7)*noise(p*9.0-t*.5),2.0)*8.0;
  vec3 c=pal(a*.28+t*.02+n*.05)*(.3+.9*a);
  c+=pal2(t*.03)*pow(n,3.)*.35;
+ c+=vec3(.4,.8,1.)*caustic*.12*uEnergy;
  c+=vec3(1.)*uSnare*.08;
  return c;}
+float mapIco(vec3 p){
+ p.xy*=rot(uTime*.3);
+ p.xz*=rot(uTime*.21+uBass*.2);
+ float ico=sdIcosa(p*1.0);
+ vec3 s=p-vec3(cos(uTime*.7)*.75,sin(uTime*.5)*.55,sin(uTime*.7)*.75);
+ return min(ico,sphere(s,.22));
+}
 vec3 icosahedron(vec2 p,float t){
- vec3 ro=vec3(0,0,-2.6),rd=normalize(vec3(p,1.5)),col=vec3(0);
+ float fl=1.5;
+ float ca=t*.2+.3*sin(t*.07);
+ vec3 ro=vec3(sin(ca)*2.7,1.0+.4*sin(t*.09),cos(ca)*2.7);
+ vec3 rd=camRay(p,ro,vec3(0,.1,0),fl);
+ vec3 keyDir=normalize(vec3(cos(t*.35),.7,sin(t*.35)));
+ vec3 keyCol=vec3(.85,.95,1.0);
+ vec3 col=vec3(0);
  float d=0.;
- for(int i=0;i<90;i++){
-  if(float(i)>90.*uQuality)break;
+ int steps=int(90.*uQuality)+20;
+ for(int i=0;i<110;i++){
+  if(i>=steps)break;
   vec3 x=ro+rd*d;
-  x.xy*=rot(t*.3);
-  x.xz*=rot(t*.21+uBass*.2);
-  float m=sdIcosa(x*1.0);
-  if(m<.003){
-   vec3 e=vec3(.003,0,0);
-   float dx=sdIcosa((x+e.xyy)*1.0)-m;
-   float dy=sdIcosa((x+e.yxy)*1.0)-m;
-   vec3 n=normalize(vec3(dx,dy,.003));
-   float fres=pow(1.0-max(0.,dot(n,rd)),3.0);
-   col=pal(t*.04+n.y*.2)*(.3+.7*max(0.,dot(n,normalize(vec3(-.5,.6,-.5)))))
-       +pal2(t*.06)*fres*1.2;
-   col+=vec3(1.)*uKick*.3;
+  float m=mapIco(x);
+  if(m<0.0015*d+0.0005){
+   vec3 e=vec3(0.0015,0.0015,0.0015);
+   vec3 n=normalize(vec3(mapIco(x+e.xxx),mapIco(x+e.yyy),mapIco(x+e.zzz)));
+   float ao=calcAO(x,n);
+   vec3 lit=light3(x,n,rd,keyDir,keyCol,1.0,ao);
+   float fres=pow(1.0-max(dot(n,-rd),0.0),3.0);
+   col=pal(t*.04+n.y*.2)*lit*(1.0+uKick*.5)+pal2(t*.06)*fres*1.3;
    break;
   }
-  d+=max(m,.0012);
-  if(d>6.)break;
+  d+=max(m,0.0015);
+  if(d>6.5)break;
  }
- return col;}
+ col+=vec3(.04,.05,.1)*(1.0-length(p)*.4);
+ return col;
+}
 vec3 warp(vec2 p,float t){
  vec2 q=p;
  for(int i=0;i<5;i++){
   q+=.12*vec2(noise(q*2.0+t*.5),noise(q*2.0+5.2-t*.4));
  }
  float v=noise(q*3.0+t*.6);
+ float v2=noise(q*6.0-t*.4);
  vec3 c=pal(v*.4+t*.03)*(.25+.9*v);
  c+=pal2(t*.04)*pow(v,4.)*.5*uBass;
+ c+=pal(v2*.3+t*.05)*pow(v2,3.)*.3*uMelody;
  c+=vec3(1.)*uMelody*.06;
  return c;}
 vec3 prism(vec2 p,float t){
@@ -360,19 +488,26 @@ vec3 lissajous(vec2 p,float t){
  return c;}
 vec3 orbits(vec2 p,float t){
  vec3 c=vec3(0);
- float a=atan(p.y,p.x),r=length(p);
+ float r=length(p);
  for(int i=0;i<6;i++){
   float fi=float(i);
   float R=.18+fi*.11;
   float spd=.7-fi*.08;
   float th=t*spd+fi*1.1;
-  vec2 s=vec2(cos(th),sin(th))*R;
+  // 3D-like ellipse (tilted) for depth: y compressed + parallax by ring.
+  float tilt=.55+fi*.06;
+  vec2 s=vec2(cos(th)*R,sin(th)*R*tilt);
   float d=length(p-s);
   c+=pal(fi*.11+t*.02)*exp(-d*d*140.)*(.5+.5*uBass);
-  float ring=exp(-abs(r-R)*90.);
-  c+=pal(fi*.11+t*.02+.1)*ring*.18;
+  // Orbit path as an ellipse (brighter where "near" = larger y).
+  float ea=atan(p.y/tilt,p.x);
+  float pr=1.0/(abs(cos(ea))*R+abs(sin(ea))*R*tilt);
+  float path=exp(-abs(pr-1.0)*40.)*smoothstep(.0,1.0,sin(ea)) ;
+  c+=pal(fi*.11+t*.02+.1)*path*.22;
  }
+ // Central star with corona + kick flare.
  c+=vec3(1.,.85,.5)*exp(-8.*r)*(.4+.6*uKick);
+ c+=vec3(1.,.6,.3)*exp(-22.*r)*(.3+.9*uKick);
  return c;}
 vec3 datastream(vec2 p,float t){
  vec3 c=vec3(0);
@@ -384,6 +519,12 @@ vec3 datastream(vec2 p,float t){
   float col=step(abs(p.x-x),.02);
   c+=vec3(.2,1.,.5)*col*step(y,p.y)*exp(-10.*(p.y-y));
   c+=vec3(.2,1.,.5)*col*pulse(p.y-y,.0008)*.8;
+  // Falling glyph characters (matrix-style) in each column.
+  float row=floor(p.y*9.0);
+  int ch=int(mod(fi*13.0+row*7.0+t*6.0,14.0))+1;
+  vec2 gp=vec2((p.x-x)*8.0,fract(p.y*9.0)*7.0);
+  float g=glyph(gp,ch)*col*step(y,p.y+0.12);
+  c+=vec3(.4,1.,.6)*g*.5*exp(-12.0*(p.y-y));
  }
  float head=pulse(p.y-.35,.001)*step(abs(p.x+.2),.03);
  c+=vec3(.2,1.,.5)*head*.6;
@@ -431,8 +572,9 @@ void main(){
   c=mix(a,b,d);
   c+=pal(uTime*.04)*exp(-90.*abs(wipe-.5))*.18;
  }
- c+=vec3(1.,.72,.52)*uSnare*.055;
- c+=pal(uTime*.03)*uDrop*.025;
- c+=pal(uTime*.02+.4)*uSection*.045*(1.-length(p));
- fragColor=vec4(grade(c,p),1);
+  c+=vec3(1.,.72,.52)*uSnare*.055;
+  c+=pal(uTime*.03)*uDrop*.025;
+  c+=pal(uTime*.02+.4)*uSection*.045*(1.-length(p));
+  // Output HDR light (no clamp / no tone-map here - the post pass does ACES + bloom).
+  fragColor=vec4(max(c,vec3(0)),1);
 }

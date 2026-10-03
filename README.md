@@ -51,21 +51,34 @@ and tempo changes stay visually coherent.
 
 ## Rendering pipeline
 
-Two-pass OpenGL 3.3 (3.2 Core on Apple):
+Two-pass OpenGL 3.3 (3.2 Core on Apple), **true HDR**:
 
-- **Pass 1** — the 24-scene procedural shader renders into an RGBA8 FBO
-  (depth attached, unused by flat scenes but present for the raymarch/
-  icosahedron SDF scenes). Adaptive `uQuality` scales iteration counts
-  (voxel, particles, fractal, raymarch, icosahedron, starfield, lissajous,
-  orbits) by drawable pixel count.
-- **Pass 2** — a post shader samples the scene texture and adds: radial
-  chromatic aberration, an 8-tap diagonal bloom of bright parts (kick-scaled),
-  scanlines, a subtle CRT scan modulation, a vignette, an ACES-style tone map
-  and a final gamma.
+- **Pass 1** — the 24-scene procedural shader renders **unbounded HDR light**
+  into an RGBA8 FBO. The three raymarched scenes (Fractal, Raymarch,
+  Icosahedron) are genuine 3D: a `camRay` orbiting + dollying camera,
+  signed-distance raymarching, **soft shadows**, **ambient occlusion**, and a
+  3-light rig (warm key + cool fill + rim) with fresnel. **Fractal is a pure
+  3D raymarched Mandelbulb** (power-8, orbit-trap coloring) — not a 2D Julia
+  slice. Adaptive `uQuality` scales iteration counts (voxel, particles,
+  fractal, raymarch, icosahedron, starfield, lissajous, orbits) by drawable
+  pixel count.
+- **Pass 2** — a post shader samples the scene texture and does the **HDR
+  pipeline**: radial chromatic aberration, a soft-threshold 8-tap diagonal
+  bloom (kick-scaled), scanlines, a subtle CRT scan modulation, a vignette, an
+  **ACES filmic tone map** of the unbounded light, gentle saturation and a
+  final gamma.
 
 The renderer caches every uniform location at init, builds the fullscreen
 triangle from a real VBO (not `gl_VertexID`), and rebuilds the FBO only on
 resize.
+
+## 3D objects, lighting and translation
+Every raymarched scene carries a moving camera (orbit angle + height bob =
+translation), a per-scene key light that travels with the music, soft shadows
+(`softShadow`, up to 8 shadow steps), 5-tap ambient occlusion (`calcAO`), and
+a fresnel rim. The Mandelbulb, the torus+sphere (Raymarch) and the
+icosahedron+orbiting-sphere (Icosahedron) all share the `light3` rig and the
+`mapPrim`/`mapMandel`/`mapIco` SDF maps, so shadow/AO normals stay consistent.
 
 ## Dependencies
 CMake 3.20+, C++20, SDL2, libopenmpt + pkg-config, OpenGL 3.3.
