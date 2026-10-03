@@ -9,13 +9,13 @@ if [[ ! -f assets/music.s3m ]]; then
   python3 assets/fetch_starshine.py || echo "Fetch unavailable; visual-only build will still be produced."
 fi
 ./scripts/make_macos_icon.sh
-ARCHS="${SHOCKSCENE_ARCHS:-$(uname -m)}"
+ARCHS="${NOVA_ARCHS:-$(uname -m)}"
 # Homebrew bottles are built against the current supported macOS SDK baseline.
 # Do not claim an older deployment target than the dylibs we actually link.
 # By default, target the running macOS version. Advanced release builders may
 # override this only when all dependency binaries support that lower target.
 HOST_MACOS="$(sw_vers -productVersion)"
-DEPLOY="${SHOCKSCENE_DEPLOYMENT_TARGET:-${HOST_MACOS}}"
+DEPLOY="${NOVA_DEPLOYMENT_TARGET:-${HOST_MACOS}}"
 echo "macOS deployment target: $DEPLOY"
 rm -rf build-macos
 cmake -S . -B build-macos -G Ninja -DCMAKE_BUILD_TYPE=Release \
@@ -23,7 +23,7 @@ cmake -S . -B build-macos -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 cmake --build build-macos --parallel
 ctest --test-dir build-macos --output-on-failure
-APP="build-macos/ShockScene.app"; [[ -d "$APP" ]] || { echo "Missing $APP" >&2; exit 3; }
+APP="build-macos/NovaScene.app"; [[ -d "$APP" ]] || { echo "Missing $APP" >&2; exit 3; }
 ./scripts/bundle_macos_deps.sh "$APP"
 shopt -s nullglob
 for lib in "$APP"/Contents/Frameworks/*; do [[ -f "$lib" ]] && codesign --force --sign - "$lib"; done

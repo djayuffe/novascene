@@ -1,28 +1,69 @@
-# v1.3.2
+# v2.0.0 — NovaScene
+
+Renamed from ShockScene and expanded from 16 to **24 chapters** with a modern
+two-pass OpenGL pipeline and real audio-band detection.
+
+## New advanced chapters (17–24)
+- **Starfield** — 90-warp hyperspace streaks, energy throttle.
+- **Fluid** — 5-blob metaball field + FBM noise, snare flash.
+- **Icosahedron** — SDF icosahedron raymarch, fresnel + kick.
+- **Warp** — 5-iteration FBM domain warp, bass glow.
+- **Prism** — 3-segment spectral prism, energy throttle, kick core.
+- **Lissajous** — 40-point Lissajous orbit + scope line, melody drive.
+- **Orbits** — 6-planet orbital system, bass + kick.
+- **Datastream** — 26-column digital-rain, high-band flicker.
+
+## Real audio-band detection
+The audio callback now runs a single-pass band analysis (one-pole low/mid/high
+filters + peak, no allocation) and publishes an atomic packed band word plus
+the tracker row. `SyncEngine` derives kick/snare/hat from adaptive onsets on
+those bands — replacing the old row-inferred placeholders. New low/mid/high
+band controls feed the scenes.
+
+## Two-pass rendering pipeline
+- Pass 1: the 24-scene procedural shader renders into an RGBA8 FBO.
+- Pass 2: a post shader adds radial chromatic aberration, 8-tap diagonal bloom
+  (kick-scaled), scanlines, a subtle CRT scan, vignette, ACES-style tone map and
+  gamma.
+- Fullscreen triangle now built from a real VBO. FBO rebuilt only on resize.
+- Per-scene transition (wipe) speed.
+
+## Timeline
+24 scenes, 3 orders each. `SceneId` extended with the 8 advanced chapters.
+`SceneState` gains `transitionSpeed`.
+
+## Text / greetings
+The credits scene now renders a two-column scrolling name block in addition to
+the original scroller band.
+
+## Tests
+`core_tests` expanded: 24-scene ordering, local progress, mix ramp, per-scene
+transition speed, impulse, decay, band pass-through, drop on pattern change,
+energy bounds, and the 24-entry name table.
+
+## Renaming
+Project, binary, macOS bundle, icon, scripts, docs and CI all renamed
+ShockScene → NovaScene (binary `nova`, bundle `NovaScene.app`, v2.0.0).
+
+---
+# v1.3.2 (ShockScene)
 
 - Implemented the previously declared but missing `Analyzer::writeReport`, fixing the final undefined-symbol link failure on arm64 macOS.
 - Release tests now use always-active checks instead of `assert`, so `-DNDEBUG` cannot silently disable the tests or create unused-variable warnings.
-- macOS deployment target now defaults to the running OS and flows into `Info.plist`; removed the conflicting hard-coded 11.0 target. This matches Homebrew-bottle reality unless the builder deliberately supplies dependencies compatible with an older target.
+- macOS deployment target now defaults to the running OS and flows into `Info.plist`.
 - Retains the v1.3.1 libopenmpt 0.8.9 const-correct metadata fix and Apple OpenGL warning suppression.
 
-# Changelog
+# v1.3.0 — macOS hardening
 
-## 1.3.0 — macOS hardening
-
-- Fixed invalid inline Apple preprocessor directives in `App.cpp` that could block compilation.
-- Added checked OpenGL attribute/context creation and useful startup GL/GLSL diagnostics.
+- Fixed invalid inline Apple preprocessor directives in `App.cpp`.
+- Added checked OpenGL attribute/context creation and GL/GLSL diagnostics.
 - Added borderless fullscreen (`F`) and cleaner debug-title toggling.
-- Reduced SDL audio callback size from 1024 to 512 frames for lower sync latency.
+- Reduced SDL audio callback size from 1024 to 512 frames.
 - Tracker speed and tempo now update from libopenmpt during playback.
 - Hardened seeking and audio-device error handling.
-- Added native 1024px application artwork and deterministic `.icns` generation.
-- Added bundle `@rpath` configuration.
-- Added recursive non-system dylib collection into `Contents/Frameworks` and install-name rewriting.
-- Embedded dylibs are ad-hoc signed before the app bundle.
-- Added configurable architecture/deployment target build variables and Universal 2 instructions.
-- Kept GLSL 150 / OpenGL 3.2 Core for Apple compatibility.
-
-## 1.3.2 macOS build fix
-- Fixed libopenmpt 0.8.9 metadata const-correctness in Analyzer.cpp.
-- Silenced expected Apple OpenGL deprecation annotations with GL_SILENCE_DEPRECATION.
-- Expanded core tests so assert-only values do not trigger Release/NDEBUG unused-variable warnings.
+- Native 1024px application artwork and deterministic `.icns` generation.
+- Bundle `@rpath` configuration.
+- Recursive non-system dylib collection into `Contents/Frameworks` + install-name rewriting.
+- Embedded dylibs ad-hoc signed before the app bundle.
+- Configurable architecture/deployment target build variables + Universal 2 instructions.
+- GLSL 150 / OpenGL 3.2 Core for Apple compatibility.

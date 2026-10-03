@@ -20,8 +20,9 @@ void App::title(const MusicalControls& c, const SceneState& s, double fps) {
   if (!debug_ || !win_) return;
   char b[512];
   std::snprintf(b, sizeof(b),
-      "ShockScene | %.1f FPS | %.2fs | O/P/R %d/%d/%d | %s | E %.2f K %.2f S %.2f",
-      fps, c.seconds, c.order, c.pattern, c.row, Timeline::name(s.current), c.energy, c.kick, c.snare);
+      "NovaScene | %.1f FPS | %.2fs | O/P/R %d/%d/%d | %s | E %.2f K %.2f S %.2f H %.2f B %.2f M %.2f",
+      fps, c.seconds, c.order, c.pattern, c.row, Timeline::name(s.current),
+      c.energy, c.kick, c.snare, c.hat, c.bass, c.melody);
   SDL_SetWindowTitle(win_, b);
 }
 
@@ -48,7 +49,7 @@ int App::run(int argc, char** argv) {
     setGlAttribute(SDL_GL_DEPTH_SIZE, 0, "depth");
     setGlAttribute(SDL_GL_STENCIL_SIZE, 0, "stencil");
 
-    win_ = SDL_CreateWindow("ShockScene", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+    win_ = SDL_CreateWindow("NovaScene", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                             1280, 720, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
     if (!win_) throw std::runtime_error(std::string("SDL_CreateWindow: ") + SDL_GetError());
 
@@ -66,7 +67,7 @@ int App::run(int argc, char** argv) {
     if (!renderer_.init(resources / "shaders")) throw std::runtime_error("renderer initialization failed");
 
     if (auto a = Analyzer::inspect(music)) {
-      const auto report = std::filesystem::temp_directory_path() / "ShockScene-S3M-ANALYSIS.md";
+      const auto report = std::filesystem::temp_directory_path() / "NovaScene-S3M-ANALYSIS.md";
       Analyzer::writeReport(report, *a);
       std::cout << "Loaded " << a->title << " duration=" << a->duration << " orders=" << a->orders << '\n';
     }
@@ -84,7 +85,7 @@ int App::run(int argc, char** argv) {
           switch (e.key.keysym.sym) {
             case SDLK_ESCAPE: quit = true; break;
             case SDLK_SPACE: paused_ = !paused_; audio_.play(!paused_); break;
-            case SDLK_F1: debug_ = !debug_; if (!debug_) SDL_SetWindowTitle(win_, "ShockScene"); break;
+            case SDLK_F1: debug_ = !debug_; if (!debug_) SDL_SetWindowTitle(win_, "NovaScene"); break;
             case SDLK_LEFT: audio_.seek(std::max(0.0, audio_.snapshot().seconds - 10.0)); break;
             case SDLK_RIGHT: audio_.seek(audio_.snapshot().seconds + 10.0); break;
             case SDLK_HOME: audio_.seek(0.0); visualTime = 0.0; break;
@@ -106,13 +107,27 @@ int App::run(int argc, char** argv) {
       if (!paused_) visualTime += dt;
 
       auto snap = audio_.snapshot();
+      AudioImpulse imp;
       if (!audio_.valid()) {
         snap.seconds = visualTime;
         snap.order = int(visualTime / 18.0) * 4;
         snap.row = int(std::fmod(visualTime, 18.0) / 18.0 * 64.0);
         snap.serial++;
+        // Visual-only: synthesize a gentle pulse from the beat clock.
+        const float beat = std::pow(1.0f - std::fmod(float(visualTime), 0.5f) * 2.0f, 4.0f);
+        imp.kick = beat;
+        imp.hat = beat * 0.5f;
+        imp.bass = beat * 0.6f;
+        imp.melody = 0.3f + 0.2f * std::sin(float(visualTime) * 0.7f);
+        imp.low = imp.kick;
+        imp.mid = imp.melody;
+        imp.high = imp.hat;
+        imp.level = 0.4f;
+        imp.rowChanged = true;
+      } else {
+        imp = audio_.impulse();
       }
-      const auto c = sync_.update(snap, dt);
+      const auto c = sync_.update(snap, imp, dt);
       const auto s = timeline_.evaluate(c);
       int w = 1, h = 1;
       SDL_GL_GetDrawableSize(win_, &w, &h);
@@ -122,7 +137,7 @@ int App::run(int argc, char** argv) {
       title(c, s, 1.0 / std::max(avg, 1e-6));
     }
   } catch (const std::exception& e) {
-    std::cerr << "ShockScene: " << e.what() << '\n';
+    std::cerr << "NovaScene: " << e.what() << '\n';
     shutdown();
     return 2;
   }

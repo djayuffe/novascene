@@ -4,7 +4,7 @@ from urllib.request import Request,urlopen
 import sys
 URL="https://nnty.fun/downloads/music/ftp.modland.com/pub/modules/Screamtracker%203/Purple%20Motion/starshine.s3m"
 out=Path(__file__).with_name("music.s3m")
-req=Request(URL,headers={"User-Agent":"ShockScene/1.1"})
+req=Request(URL,headers={"User-Agent":"NovaScene/1.1"})
 try:
     data=urlopen(req,timeout=30).read()
 except Exception as e:

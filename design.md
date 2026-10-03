@@ -1,21 +1,49 @@
-# ShockScene — Complete Production Design
+# NovaScene — Complete Production Design
 
 ## Mission
-A directed mid/late-1990s PC demoscene production built around Scream Tracker 3 music. Tracker state is authoritative: order/pattern/row drives chapter selection and seeking remains synchronized.
+A directed mid/late-1990s PC demoscene production built around Scream Tracker 3
+music, expanded to a 24-chapter show with a modern two-pass OpenGL pipeline.
+Tracker state is authoritative: order/pattern/row drives chapter selection and
+seeking remains synchronized.
 
 ## Runtime
-C++20 + SDL2 + OpenGL 3.3 + libopenmpt. Audio callback owns module playback; the render thread consumes atomic tracker state. Visual-only deterministic fallback remains available.
+C++20 + SDL2 + OpenGL 3.3 + libopenmpt. Audio callback owns module playback
+and a single-pass band analysis; the render thread consumes atomic tracker
+state + a packed band word. Visual-only deterministic fallback remains
+available.
 
 ## Direction and effect vocabulary
-Fifteen chapters: phosphor boot/logo, palette plasma, checker/rib tunnel, metaballs, voxel heightfield, particle galaxy/vector field, Julia fractal, perspective grid, SDF raymarch object, kaleidoscope, rotozoomer/checkerboard, procedural fire, interference/ripple field, scrolling greets/credits, and a composite finale. Each chapter reacts independently to kick/snare/hat/bass/melody/section impulses.
+Twenty-four chapters: phosphor boot/logo, palette plasma, checker/rib tunnel,
+metaballs, voxel heightfield, particle galaxy/vector field, Julia fractal,
+perspective grid, SDF raymarch torus/sphere, kaleidoscope, rotozoomer/
+checkerboard, procedural fire, interference/ripple field, vector-storm
+oscilloscope, credits/greetings block, composite finale, plus eight advanced
+chapters: hyperspace starfield, fluid FBM field, SDF icosahedron, domain-warp,
+spectral prism, Lissajous orbits, multi-planet orbits, and a digital-rain
+datastream. Each chapter reacts independently to kick/snare/hat/bass/melody/
+low/mid/high band and section impulses.
 
-Transitions are short music-locked diagonal/dissolve wipes; the finale combines prior vocabulary. Presentation adds scanline persistence, vignette and controlled palette response without reducing the production to a VHS filter.
+Transitions are short music-locked diagonal/dissolve wipes with per-scene wipe
+speeds; the finale combines prior vocabulary. The post pass adds radial
+chromatic aberration, 8-tap bloom (kick-scaled), scanlines, a subtle CRT scan,
+vignette, ACES-style tone map and gamma — presentation without a VHS filter.
 
 ## Music
-Default target: Purple Motion / Future Crew — Starshine (S3M, 1993). The runtime accepts any libopenmpt-compatible module. `assets/fetch_starshine.py` downloads the default module from a documented public mirror and verifies that the result is an S3M before installation. Music is not silently replaced by a fake asset.
+Default target: Purple Motion / Future Crew — Starshine (S3M, 1993). The runtime
+accepts any libopenmpt-compatible module. `assets/fetch_starshine.py` downloads
+the default module from a documented public mirror and verifies that the result
+is an S3M before installation. Music is not silently replaced by a fake asset.
 
 ## Controls
-ESC quit; SPACE pause; LEFT/RIGHT seek ±10s; HOME restart; F1 telemetry. High-DPI resize and vsync supported.
+ESC quit; SPACE pause; LEFT/RIGHT seek ±10 s; HOME restart; F1 telemetry; F
+fullscreen. High-DPI resize and vsync supported.
 
 ## Completion criteria
-All 15 scenes are implemented and wired; music playback/seek/pause works; tracker-native state controls timeline; generated art is procedural and deterministic; credits/greetings are rendered; startup analysis writes `docs/S3M_ANALYSIS.md`; tests cover timeline/sync; build has no TODO/stub functions; music acquisition is reproducible and validated.
+All 24 scenes are implemented and wired; music playback/seek/pause works;
+tracker-native state controls the timeline; the band-impulse audio analysis is
+live (not row-inferred); the two-pass FBO bloom/CRT pipeline renders; generated
+art is procedural and deterministic; credits/greetings are rendered (scroller +
+two-column name block); startup analysis writes `NovaScene-S3M-ANALYSIS.md`;
+tests cover timeline/sync (24-scene ordering, impulse, decay, band, drop);
+build has no TODO/stub functions; music acquisition is reproducible and
+validated.

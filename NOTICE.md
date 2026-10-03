@@ -2,7 +2,7 @@
 
 Copyright (c) 2026 Ulf Bertilsson.
 
-This repository contains the ShockScene macOS/OpenGL demo engine, shaders,
+This repository contains the NovaScene macOS/OpenGL demo engine, shaders,
 documentation, build scripts and validation material. Third-party dependencies
 remain under their own licenses.
 

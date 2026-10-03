@@ -24,6 +24,8 @@ bool AudioPlayer::open(const std::filesystem::path& p) {
   }
   rate_ = got.freq;
   seconds_.store(0.0); order_.store(0); pattern_.store(0); row_.store(0); serial_.store(0);
+  bands_.store(0); impRow_.store(-1);
+  lowPrev_ = midPrev_ = highPrev_ = 0.0f; lastRow_ = -1;
   SDL_PauseAudioDevice(dev_, 0);
   return true;
 }
@@ -41,18 +43,77 @@ void AudioPlayer::seek(double s) {
   seconds_.store(openmpt_module_get_position_seconds(mod_));
   if (dev_) SDL_UnlockAudioDevice(dev_);
 }
-TrackerSnapshot AudioPlayer::snapshot() const { return {seconds_.load(),order_.load(),pattern_.load(),row_.load(),speed_.load(),tempo_.load(),serial_.load()}; }
-void AudioPlayer::callback(void* u, Uint8* stream, int len) { auto* self=static_cast<AudioPlayer*>(u); self->render(reinterpret_cast<float*>(stream), len/int(sizeof(float)*2)); }
+TrackerSnapshot AudioPlayer::snapshot() const {
+  return {seconds_.load(),order_.load(),pattern_.load(),row_.load(),speed_.load(),tempo_.load(),serial_.load()};
+}
+AudioImpulse AudioPlayer::impulse() const {
+  const uint32_t b = bands_.load(std::memory_order_acquire);
+  AudioImpulse imp;
+  imp.low = float((b & 0xFFu)) * (1.0f / 255.0f);
+  imp.mid = float(((b >> 8) & 0xFFu)) * (1.0f / 255.0f);
+  imp.high = float(((b >> 16) & 0xFFu)) * (1.0f / 255.0f);
+  imp.level = float(((b >> 24) & 0xFFu)) * (1.0f / 255.0f);
+  // Onset: band rises above an adaptive threshold => impulse on this row.
+  const int r = row_.load();
+  imp.rowChanged = (r != impRow_.load());
+  const float thr = 0.045f;
+  const float hold = 0.22f;
+  imp.kick = imp.low > (lowPrev_ + thr) && imp.low > hold ? std::min(1.0f, imp.low * 1.4f) : 0.0f;
+  imp.snare = imp.mid > (midPrev_ + thr) && imp.mid > hold ? std::min(1.0f, imp.mid * 1.3f) : 0.0f;
+  imp.hat = imp.high > (highPrev_ + thr) && imp.high > hold * 0.6f ? std::min(1.0f, imp.high * 1.2f) : 0.0f;
+  imp.bass = imp.low > hold * 0.5f ? imp.low : 0.0f;
+  imp.melody = imp.mid * 0.9f;
+  return imp;
+}
+
+void AudioPlayer::callback(void* u, Uint8* stream, int len) {
+  auto* self = static_cast<AudioPlayer*>(u);
+  self->render(reinterpret_cast<float*>(stream), len / (int(sizeof(float) * 2)));
+}
+
+void AudioPlayer::analyze(float* st, int n, float* low, float* mid, float* high, float* level) {
+  // Simple one-pole band filters, no allocation, single pass over stereo frames.
+  float lpL = 0.0f, lpR = 0.0f, mpL = 0.0f, mpR = 0.0f, hpL = 0.0f, hpR = 0.0f;
+  const float aL = 0.08f, aH = 0.35f;
+  double peak = 0.0;
+  for (int i = 0; i < n * 2; i += 2) {
+    const float l = st[i], r = st[i + 1];
+    lpL += aL * (l - lpL); mpL = l - lpL; hpL += aH * (mpL - hpL);
+    lpR += aL * (r - lpR); mpR = r - lpR; hpR += aH * (mpR - hpR);
+    const float a = std::fabs(l); if (a > peak) peak = a;
+  }
+  *low = std::fabs(lpL + lpR) * 0.5f * 14.0f;
+  *mid = std::fabs(mpL + mpR) * 0.5f * 8.0f;
+  *high = std::fabs(hpL + hpR) * 0.5f * 10.0f;
+  *level = float(peak) * 2.0f;
+}
+
 void AudioPlayer::render(float* out, int frames) {
-  if (!mod_) { std::fill(out, out+frames*2, 0); return; }
+  if (!mod_) { std::fill(out, out + frames * 2, 0); return; }
   const size_t n = openmpt_module_read_interleaved_float_stereo(mod_, rate_, size_t(frames), out);
-  if (n < size_t(frames)) std::fill(out+n*2, out+frames*2, 0.f);
+  if (n < size_t(frames)) std::fill(out + n * 2, out + frames * 2, 0.0f);
+  float lo{}, mid{}, hi{}, lvl{};
+  analyze(out, int(n), &lo, &mid, &hi, &lvl);
+  lo = clamp01(lo); mid = clamp01(mid); hi = clamp01(hi); lvl = clamp01(lvl);
+  // Update adaptive onset baselines (attack fast, release slow).
+  const float rel = 0.15f;
+  lowPrev_ = lo > lowPrev_ ? lo : lowPrev_ * (1.0f - rel) + lo * rel;
+  midPrev_ = mid > midPrev_ ? mid : midPrev_ * (1.0f - rel) + mid * rel;
+  highPrev_ = hi > highPrev_ ? hi : highPrev_ * (1.0f - rel) + hi * rel;
+  const int r = int(openmpt_module_get_current_row(mod_));
   seconds_.store(openmpt_module_get_position_seconds(mod_));
   order_.store(int(openmpt_module_get_current_order(mod_)));
   pattern_.store(int(openmpt_module_get_current_pattern(mod_)));
-  row_.store(int(openmpt_module_get_current_row(mod_)));
+  row_.store(r);
   speed_.store(int(openmpt_module_get_current_speed(mod_)));
   tempo_.store(int(std::lround(openmpt_module_get_current_tempo2(mod_))));
+  impRow_.store(r);
+  const uint32_t pack =
+      uint32_t(lo * 255.0f) |
+      (uint32_t(mid * 255.0f) << 8) |
+      (uint32_t(hi * 255.0f) << 16) |
+      (uint32_t(lvl * 255.0f) << 24);
+  bands_.store(pack, std::memory_order_release);
   serial_.fetch_add(1);
 }
 }

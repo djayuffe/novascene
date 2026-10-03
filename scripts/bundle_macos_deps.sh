@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-APP="${1:?usage: bundle_macos_deps.sh path/to/ShockScene.app}"
-BIN="$APP/Contents/MacOS/ShockScene"; FW="$APP/Contents/Frameworks"
+APP="${1:?usage: bundle_macos_deps.sh path/to/NovaScene.app}"
+BIN="$APP/Contents/MacOS/NovaScene"; FW="$APP/Contents/Frameworks"
 mkdir -p "$FW"; [[ -x "$BIN" ]] || { echo "Missing executable: $BIN" >&2; exit 2; }
 shopt -s nullglob
 is_system() { [[ "$1" == /System/Library/* || "$1" == /usr/lib/* || "$1" == @* ]]; }

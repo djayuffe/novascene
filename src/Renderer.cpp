@@ -1,14 +1,123 @@
 #include "Renderer.hpp"
 namespace ss {
-Renderer::~Renderer(){if(prog_)glDeleteProgram(prog_);if(vao_)glDeleteVertexArrays(1,&vao_);}
-GLuint Renderer::compile(GLenum t,const std::string&s){GLuint x=glCreateShader(t);const char*p=s.c_str();glShaderSource(x,1,&p,nullptr);glCompileShader(x);GLint ok=0;glGetShaderiv(x,GL_COMPILE_STATUS,&ok);if(!ok){char b[4096]{};glGetShaderInfoLog(x,4096,nullptr,b);glDeleteShader(x);throw std::runtime_error(b);}return x;}
-GLint Renderer::loc(const char*n)const{return glGetUniformLocation(prog_,n);}
-bool Renderer::init(const std::filesystem::path&d){try{auto vs=compile(GL_VERTEX_SHADER,readText(d/"fullscreen.vert"));auto fs=compile(GL_FRAGMENT_SHADER,readText(d/"demo.frag"));prog_=glCreateProgram();glAttachShader(prog_,vs);glAttachShader(prog_,fs);glLinkProgram(prog_);glDeleteShader(vs);glDeleteShader(fs);GLint ok=0;glGetProgramiv(prog_,GL_LINK_STATUS,&ok);if(!ok){char b[4096]{};glGetProgramInfoLog(prog_,4096,nullptr,b);throw std::runtime_error(b);}glGenVertexArrays(1,&vao_);
-#define U(field,name) u_.field=loc(name)
-U(resolution,"uResolution");U(time,"uTime");U(beat,"uBeat");U(beatPhase,"uBeatPhase");U(kick,"uKick");U(snare,"uSnare");U(hat,"uHat");U(bass,"uBass");U(melody,"uMelody");U(energy,"uEnergy");U(drop,"uDrop");U(mix,"uMix");U(section,"uSection");U(local,"uLocal");U(quality,"uQuality");U(scene,"uScene");U(prevScene,"uPrevScene");
-#undef U
-return true;}catch(const std::exception&e){std::cerr<<"Renderer: "<<e.what()<<"\n";return false;}}
-void Renderer::draw(const MusicalControls&c,const SceneState&s){glViewport(0,0,w_,h_);glDisable(GL_DEPTH_TEST);glDisable(GL_BLEND);glUseProgram(prog_);
-const float pixels=float(w_)*float(h_);const float q=std::clamp(std::sqrt(2073600.0f/std::max(1.0f,pixels)),.55f,1.0f);
-glUniform2f(u_.resolution,float(w_),float(h_));glUniform1f(u_.time,float(c.seconds));glUniform1f(u_.beat,c.beat);glUniform1f(u_.beatPhase,c.beatPhase);glUniform1f(u_.kick,c.kick);glUniform1f(u_.snare,c.snare);glUniform1f(u_.hat,c.hat);glUniform1f(u_.bass,c.bass);glUniform1f(u_.melody,c.melody);glUniform1f(u_.energy,c.energy);glUniform1f(u_.drop,c.drop);glUniform1f(u_.mix,s.mix);glUniform1f(u_.section,s.sectionPulse);glUniform1f(u_.local,s.local);glUniform1f(u_.quality,q);glUniform1i(u_.scene,int(s.current));glUniform1i(u_.prevScene,int(s.previous));glBindVertexArray(vao_);glDrawArrays(GL_TRIANGLES,0,3);}
+Renderer::~Renderer(){
+  if(sceneProg_)glDeleteProgram(sceneProg_);
+  if(postProg_)glDeleteProgram(postProg_);
+  if(vao_)glDeleteVertexArrays(1,&vao_);
+  if(vbo_)glDeleteBuffers(1,&vbo_);
+  destroyFbo();
+}
+GLuint Renderer::compile(GLenum t,const std::string&s){
+  GLuint x=glCreateShader(t);const char*p=s.c_str();
+  glShaderSource(x,1,&p,nullptr);glCompileShader(x);
+  GLint ok=0;glGetShaderiv(x,GL_COMPILE_STATUS,&ok);
+  if(!ok){char b[4096]{};glGetShaderInfoLog(x,4096,nullptr,b);glDeleteShader(x);throw std::runtime_error(b);}
+  return x;
+}
+GLuint Renderer::link(GLuint vs,GLuint fs,const char*name){
+  GLuint p=glCreateProgram();glAttachShader(p,vs);glAttachShader(p,fs);glLinkProgram(p);
+  glDeleteShader(vs);glDeleteShader(fs);
+  GLint ok=0;glGetProgramiv(p,GL_LINK_STATUS,&ok);
+  if(!ok){char b[4096]{};glGetProgramInfoLog(p,4096,nullptr,b);std::string e=std::string(name)+": "+b;throw std::runtime_error(e);}
+  return p;
+}
+GLint Renderer::loc(GLuint prog,const char*n)const{return glGetUniformLocation(prog,n);}
+void Renderer::destroyFbo(){
+  if(sceneFbo_)glDeleteFramebuffers(1,&sceneFbo_);
+  if(sceneTex_)glDeleteTextures(1,&sceneTex_);
+  if(sceneRbo_)glDeleteRenderbuffers(1,&sceneRbo_);
+  sceneFbo_=sceneTex_=sceneRbo_=0;
+}
+void Renderer::makeFbo(){
+  destroyFbo();
+  glGenFramebuffers(1,&sceneFbo_);
+  glGenTextures(1,&sceneTex_);
+  glBindTexture(GL_TEXTURE_2D,sceneTex_);
+  glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,w_,h_,0,GL_RGBA,GL_UNSIGNED_BYTE,nullptr);
+  glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+  glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+  glGenRenderbuffers(1,&sceneRbo_);
+  glBindRenderbuffer(GL_RENDERBUFFER,sceneRbo_);
+  glRenderbufferStorage(GL_RENDERBUFFER,GL_DEPTH_COMPONENT16,w_,h_);
+  glBindFramebuffer(GL_FRAMEBUFFER,sceneFbo_);
+  glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,sceneTex_,0);
+  glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,sceneRbo_);
+  if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)throw std::runtime_error("FBO incomplete");
+  glBindFramebuffer(GL_FRAMEBUFFER,0);
+}
+bool Renderer::init(const std::filesystem::path&d){
+  try{
+    auto vs=compile(GL_VERTEX_SHADER,readText(d/"fullscreen.vert"));
+    auto fs=compile(GL_FRAGMENT_SHADER,readText(d/"nova.frag"));
+    sceneProg_=link(vs,fs,"scene");
+    auto vs2=compile(GL_VERTEX_SHADER,readText(d/"fullscreen.vert"));
+    auto ps=compile(GL_FRAGMENT_SHADER,readText(d/"post.frag"));
+    postProg_=link(vs2,ps,"post");
+    // Fullscreen triangle VBO (3 verts, position xy)
+    const float verts[6]={-1.f,-1.f, 3.f,-1.f, -1.f,3.f};
+    glGenBuffers(1,&vbo_);
+    glBindBuffer(GL_ARRAY_BUFFER,vbo_);
+    glBufferData(GL_ARRAY_BUFFER,sizeof(verts),verts,GL_STATIC_DRAW);
+    glGenVertexArrays(1,&vao_);
+    glBindVertexArray(vao_);
+    glVertexAttribPointer(0,2,GL_FLOAT,GL_FALSE,2*sizeof(float),nullptr);
+    glEnableVertexAttribArray(0);
+    // Bind attribute 0 for both programs
+    glBindVertexArray(0);
+    // Cache scene uniforms
+    #define U(field,name) u_.field=loc(sceneProg_,name)
+    U(resolution,"uResolution");U(time,"uTime");U(beat,"uBeat");U(beatPhase,"uBeatPhase");
+    U(kick,"uKick");U(snare,"uSnare");U(hat,"uHat");U(bass,"uBass");U(melody,"uMelody");
+    U(energy,"uEnergy");U(drop,"uDrop");U(mix,"uMix");U(section,"uSection");U(local,"uLocal");
+    U(quality,"uQuality");U(scene,"uScene");U(prevScene,"uPrevScene");
+    U(transition,"uTransition");U(stereo,"uStereo");U(low,"uLow");U(mid,"uMid");U(high,"uHigh");
+    #undef U
+    #define P(field,name) p_.field=loc(postProg_,name)
+    P(resolution,"uResolution");P(sceneTex,"uScene");P(time,"uTime");
+    P(kick,"uKick");P(snare,"uSnare");P(energy,"uEnergy");P(beat,"uBeat");P(quality,"uQuality");
+    #undef P
+    makeFbo();
+    return true;
+  }catch(const std::exception&e){std::cerr<<"Renderer: "<<e.what()<<"\n";return false;}
+}
+void Renderer::resize(int w,int h){
+  const int nw=std::max(1,w),nh=std::max(1,h);
+  if(nw==w_&&nh==h_)return; // no change: FBO already correct
+  w_=nw;h_=nh;
+  makeFbo();
+}
+void Renderer::draw(const MusicalControls&c,const SceneState&s){
+  const float pixels=float(w_)*float(h_);
+  const float q=std::clamp(std::sqrt(2073600.0f/std::max(1.0f,pixels)),.55f,1.0f);
+  // Pass 1: scene -> FBO
+  glBindFramebuffer(GL_FRAMEBUFFER,sceneFbo_);
+  glViewport(0,0,w_,h_);
+  glDisable(GL_DEPTH_TEST);glDisable(GL_BLEND);
+  glUseProgram(sceneProg_);
+  glUniform2f(u_.resolution,float(w_),float(h_));
+  glUniform1f(u_.time,float(c.seconds));glUniform1f(u_.beat,c.beat);glUniform1f(u_.beatPhase,c.beatPhase);
+  glUniform1f(u_.kick,c.kick);glUniform1f(u_.snare,c.snare);glUniform1f(u_.hat,c.hat);
+  glUniform1f(u_.bass,c.bass);glUniform1f(u_.melody,c.melody);glUniform1f(u_.energy,c.energy);
+  glUniform1f(u_.drop,c.drop);glUniform1f(u_.mix,s.mix);glUniform1f(u_.section,s.sectionPulse);
+  glUniform1f(u_.local,s.local);glUniform1f(u_.quality,q);
+  glUniform1i(u_.scene,int(s.current));glUniform1i(u_.prevScene,int(s.previous));
+  glUniform1f(u_.transition,s.transitionSpeed);
+  glUniform1f(u_.stereo,c.stereo);glUniform1f(u_.low,c.low);glUniform1f(u_.mid,c.mid);glUniform1f(u_.high,c.high);
+  glBindVertexArray(vao_);
+  glDrawArrays(GL_TRIANGLES,0,3);
+  // Pass 2: post -> screen
+  glBindFramebuffer(GL_FRAMEBUFFER,0);
+  glViewport(0,0,w_,h_);
+  glUseProgram(postProg_);
+  glActiveTexture(GL_TEXTURE0);
+  glBindTexture(GL_TEXTURE_2D,sceneTex_);
+  glUniform1i(p_.sceneTex,0);
+  glUniform2f(p_.resolution,float(w_),float(h_));
+  glUniform1f(p_.time,float(c.seconds));
+  glUniform1f(p_.kick,c.kick);glUniform1f(p_.snare,c.snare);
+  glUniform1f(p_.energy,c.energy);glUniform1f(p_.beat,c.beat);glUniform1f(p_.quality,q);
+  glDrawArrays(GL_TRIANGLES,0,3);
+}
 }

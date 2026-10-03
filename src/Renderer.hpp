@@ -11,12 +11,23 @@ class Renderer {
 public:
   ~Renderer();
   bool init(const std::filesystem::path& shaderDir);
-  void resize(int w,int h){w_=std::max(1,w);h_=std::max(1,h);}
-  void draw(const MusicalControls&,const SceneState&);
+  void resize(int w, int h);
+  void draw(const MusicalControls& c, const SceneState& s);
 private:
-  struct Uniforms { GLint resolution{-1},time{-1},beat{-1},beatPhase{-1},kick{-1},snare{-1},hat{-1},bass{-1},melody{-1},energy{-1},drop{-1},mix{-1},section{-1},local{-1},quality{-1},scene{-1},prevScene{-1}; } u_;
-  GLuint prog_{}; GLuint vao_{}; int w_{1280},h_{720};
-  static GLuint compile(GLenum,const std::string&);
-  GLint loc(const char*) const;
+  struct Uniforms {
+    GLint resolution{-1}, time{-1}, beat{-1}, beatPhase{-1}, kick{-1}, snare{-1}, hat{-1},
+          bass{-1}, melody{-1}, energy{-1}, drop{-1}, mix{-1}, section{-1}, local{-1},
+          quality{-1}, scene{-1}, prevScene{-1}, transition{-1}, stereo{-1},
+          low{-1}, mid{-1}, high{-1};
+  } u_;
+  struct PostUniforms { GLint resolution{-1}, sceneTex{-1}, time{-1}, kick{-1}, snare{-1}, energy{-1}, beat{-1}, quality{-1}; } p_;
+  GLuint sceneProg_{}; GLuint postProg_{}; GLuint vao_{}; GLuint vbo_{};
+  GLuint sceneFbo_{}; GLuint sceneTex_{}; GLuint sceneRbo_{};
+  int w_{1280}, h_{720};
+  static GLuint compile(GLenum, const std::string&);
+  static GLuint link(GLuint, GLuint, const char*);
+  GLint loc(GLuint prog, const char* n) const;
+  void makeFbo();
+  void destroyFbo();
 };
 }
