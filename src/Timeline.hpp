@@ -5,7 +5,8 @@ enum class SceneId:int{
   // Boot dropped - the show now opens on Plasma. 24 chapters.
   Plasma,Tunnel,Metaballs,Voxel,Particles,Fractal,Grid,Raymarch,Kaleido,
   Rotozoom,Fire,Interference,VectorStorm,Credits,Finale,
-  Starfield,Fluid,Icosahedron,Warp,Prism,Lissajous,Orbits,Datastream,Quantum,Count
+  Starfield,Fluid,Icosahedron,Warp,Prism,Lissajous,Orbits,Datastream,Quantum,
+  Mirror,Galaxy,Bloom,Count
 };
 struct SceneState{
   SceneId current{SceneId::Plasma},previous{SceneId::Plasma};

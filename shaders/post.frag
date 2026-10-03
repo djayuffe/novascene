@@ -18,19 +18,35 @@ void main(){
  c.r=texture(uScene,uv0+vec2(ca,ca*.5)).r;
  c.g=texture(uScene,uv0).g;
  c.b=texture(uScene,uv0-vec2(ca,ca*.5)).b;
- // HDR bloom: soft-threshold the bright parts, 8-tap diagonal blur.
- vec3 b=vec3(0);
- float thr=.55;
- float r=max(uResolution.x,uResolution.y)*.0016;
- for(int i=0;i<8;i++){
-  float a=6.28318*float(i)/8.;
-  vec2 o=vec2(cos(a),sin(a))*r;
-  vec3 s=texture(uScene,uv0+o).rgb;
-  s=max(s-vec3(thr),vec3(0.))*1.7;
-  b+=s;
- }
- b*=.125;
- c+=b*(.6+.6*uKick);
+  // HDR bloom: soft-threshold the bright parts, 8-tap diagonal blur. The
+  // threshold adapts to the frame's energy (brighter frames bloom a touch less
+  // so the frame doesn't wash out on a drop, dimmer frames bloom more so cores
+  // still glow) - a gentle dynamic knee.
+  vec3 b=vec3(0);
+  float thr=.55-.10*uEnergy;                 // adaptive: .55 dim -> .45 bright
+  float r=max(uResolution.x,uResolution.y)*.0016;
+  for(int i=0;i<8;i++){
+   float a=6.28318*float(i)/8.;
+   vec2 o=vec2(cos(a),sin(a))*r;
+   vec3 s=texture(uScene,uv0+o).rgb;
+   s=max(s-vec3(thr),vec3(0.))*1.7;
+   b+=s;
+  }
+  b*=.125;
+  // Anamorphic bloom: a wider horizontal streak (a second, elongated pass) so
+  // bright cores flare anamorphically left/right (a lens-flare look). Cheaper
+  // than a full 2-pass: reuse the same taps along a stretched x offset.
+  vec3 an=vec3(0);
+  for(int i=0;i<8;i++){
+   float a=6.28318*float(i)/8.;
+   vec2 o=vec2(cos(a)*r*4.0, sin(a)*r*.6);    // stretched horizontally
+   vec3 s=texture(uScene,uv0+o).rgb;
+   s=max(s-vec3(thr),vec3(0.))*1.7;
+   an+=s;
+  }
+  an*=.125;
+  c+=b*(.6+.6*uKick);
+  c+=an*(.35+.5*uKick)*vec3(1.0,.85,.7);      // warm anamorphic streak
  // God rays: radial anamorphic streaks from the center, beat-driven.
  vec2 toC=uv0-vec2(.5);
  float rays=0.0;

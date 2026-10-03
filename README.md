@@ -14,9 +14,9 @@ dependencies and optional music stay under their own licenses.
 
 ## Effects and production logic
 
-The show opens on **Plasma** (the UBER logo opener) and runs **24
-synchronized chapters**. Plasma is a short 1-order opener; every other chapter
-is 3 tracker orders.
+ The show opens on **Plasma** (the UBER logo opener) and runs **27
+ synchronized chapters**. Plasma is a short 1-order opener; every other chapter
+ is 3 tracker orders.
 
 1. **Plasma** — the UBER logo opener: the 20-card pre-rendered logo sequence
    (cycled with distinct per-pair transition effects, audio-reactive pacing,
@@ -44,11 +44,21 @@ is 3 tracker orders.
 21. **Lissajous** — 40-point Lissajous orbit + scope line, melody drive.
 22. **Orbits** — 6-planet 3D ellipses + corona, bass + kick.
 23. **Datastream** — 26-column digital-rain with falling glyphs, high-band flicker.
-24. **Quantum** — Quantum Solar Simulator finale: a pulsing HDR sun (god rays)
-    with a rotating 3-lobe torus-knot "sacred structure" (full 3D light/shadow/
-    AO), a gravitational well bending parallax dust toward the sun, a pulsing
-    entanglement lattice warp-bent by the bass, an energy nebula, and a
-    kick/snare debris storm.
+ 24. **Quantum** — Quantum Solar Simulator: a pulsing HDR sun (god rays)
+     with a rotating 3-lobe torus-knot "sacred structure" (full 3D light/shadow/
+     AO), a gravitational well bending parallax dust toward the sun, a pulsing
+     entanglement lattice warp-bent by the bass, an energy nebula, and a
+     kick/snare debris storm.
+ 25. **Mirror** — an 8-way mirror kaleido chamber: 3D wireframe cube + octahedron
+     inside one mirrored slice, repeated into a symmetric mandala. The mandala
+     rotates with the bass and flares on the kick; the mirror seams glow.
+ 26. **Galaxy** — a rotating spiral galaxy: two logarithmic arms of hashed,
+     twinkling stars at real depths winding with the bass, plus a bright warm
+     galactic core and a parallax field of background stars.
+ 27. **Bloom** — the fireworks/starburst finale: 4 staggered seeded bursts,
+     each a ring of particles flung outward (with gravity droop) + trailing
+     embers + a core flash + an expanding shock ring, detonated on the kick,
+     over a subtle starfield.
 
 **Every chapter is more 3D**: a single **shared 3D camera** (orbiting +
 bobbing) projects all layers through the same view basis and field of view

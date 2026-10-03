@@ -13,25 +13,30 @@ atomic tracker state + a packed band word. Visual-only deterministic fallback
 remains available.
 
 ## Direction and effect vocabulary
-Twenty-four chapters: the UBER logo-sequence plasma opener, checker/rib tunnel,
-metaballs, voxel heightfield, particle galaxy/vector field, Mandelbulb fractal,
-perspective grid, SDF raymarch torus/sphere, kaleidoscope, rotozoomer/
-checkerboard, procedural fire, interference/ripple field, vector-storm
-oscilloscope, credits/greetings block, composite finale, plus eight advanced
-chapters: hyperspace starfield, fluid FBM field, SDF icosahedron, domain-warp,
-spectral prism, Lissajous orbits, multi-planet orbits, and a digital-rain
-datastream. Each chapter reacts independently to kick/snare/hat/bass/melody/
-low/mid/high band and section impulses and carries its own color identity
-(per-scene palette, graded onto the scene).
+ Twenty-seven chapters: the UBER logo-sequence plasma opener, checker/rib
+ tunnel, metaballs, voxel heightfield, particle galaxy/vector field, Mandelbulb
+ fractal, perspective grid, SDF raymarch torus/sphere, kaleidoscope,
+ rotozoomer/checkerboard, procedural fire, interference/ripple field,
+ vector-storm oscilloscope, credits/greetings block, composite finale, plus
+ eleven advanced chapters: hyperspace starfield, fluid FBM field, SDF
+ icosahedron, domain-warp, spectral prism, Lissajous orbits, multi-planet
+ orbits, a digital-rain datastream, the Quantum Solar Simulator, an 8-way
+ mirror kaleido chamber with 3D wireframe objects, a spiral galaxy of hashed
+ twinkling stars, and a fireworks/starburst finale. Each chapter reacts
+ independently to kick/snare/hat/bass/melody/low/mid/high band and section
+ impulses and carries its own color identity (per-scene palette, graded onto
+ the scene). The 3D camera also "dolls in" a touch on every kick
+ (music-reactive FOV).
 
 The opener cycles the 20 pre-rendered UBER logo cards (2D texture array) with
 distinct per-pair transition effects, audio-reactive pacing, an arrival pop,
 and hue integration with the plasma background.
 
-Transitions are short music-locked diagonal/dissolve wipes with per-scene wipe
-speeds; the finale combines prior vocabulary. The post pass adds radial
-chromatic aberration, 8-tap bloom (kick-scaled), scanlines, a subtle CRT scan,
-vignette, ACES-style tone map and gamma — presentation without a VHS filter.
+ Transitions are short music-locked diagonal/dissolve wipes with per-scene wipe
+ speeds; the finale combines prior vocabulary. The post pass adds radial
+ chromatic aberration, 8-tap bloom with an adaptive energy threshold and an
+ anamorphic horizontal streak (kick-scaled), scanlines, a subtle CRT scan,
+ vignette, ACES-style tone map and gamma — presentation without a VHS filter.
 
 ## Music
 Default target: Purple Motion / Future Crew — Starshine (S3M, 1993). The runtime
@@ -44,11 +49,11 @@ ESC quit; SPACE pause; LEFT/RIGHT seek ±10 s; HOME restart; F1 telemetry; F
 fullscreen. High-DPI resize and vsync supported.
 
 ## Completion criteria
-All 24 scenes are implemented and wired; music playback/seek/pause works;
+ All 27 scenes are implemented and wired; music playback/seek/pause works;
 tracker-native state controls the timeline; the band-impulse audio analysis is
 live (not row-inferred); the two-pass FBO bloom/CRT pipeline renders; generated
 art is procedural and deterministic; credits/greetings are rendered (scroller +
 two-column name block); startup analysis writes `NovaScene-S3M-ANALYSIS.md`;
-tests cover timeline/sync (24-scene ordering, impulse, decay, band, drop);
+ tests cover timeline/sync (27-scene ordering, impulse, decay, band, drop);
 build has no TODO/stub functions; music acquisition is reproducible and
 validated.

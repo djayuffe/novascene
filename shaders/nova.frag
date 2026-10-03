@@ -153,9 +153,13 @@ vec3 camRay(vec2 p,vec3 ro,vec3 ta,float fl){
  // camera looks straight up/down (gimbal lock), which poisons the whole frame.
  vec3 ref=abs(fw.y)<0.99?vec3(0,1,0):vec3(1,0,0);
  vec3 rt=normalize(cross(fw,ref));
- vec3 up=cross(rt,fw);
- return normalize(rt*p.x+up*p.y+fw*fl);
-}
+  vec3 up=cross(rt,fw);
+  // Music-reactive FOV: on a kick the focal length grows a touch (the lens
+  // "dolls in"), so the ray widens slightly and the object stays centered -
+  // a subtle punch on every kick for all the raymarched 3D scenes.
+  float flk=fl*(1.0+0.06*uKick);
+  return normalize(rt*p.x+up*p.y+fw*flk);
+ }
 // Forward declaration: light3 below calls softShadow before its definition.
 float softShadow(vec3 ro,vec3 rd,float steps);
 // ---- 3D lighting: key + cool fill + rim + fresnel, with shadow + AO ----
@@ -669,7 +673,10 @@ vec3 debris(vec2 p,float t,int n,float spread){
     vec3 rel=world-ro;
     float cr=cos(roll),sr=sin(roll);
     vec3 relr=vec3(rel.x*cr-rel.y*sr,rel.x*sr+rel.y*cr,rel.z);
-    return vec3(dot(relr,rt),dot(relr,up),dot(rel,fw));
+    // Music-reactive FOV squeeze: on a kick the camera "dolls in" (zoom up),
+    // giving the 3D point-scene a punch. Gentle (<=1.08x) so it never clips.
+    float fov=1.0+0.08*uKick;
+    return vec3(dot(relr,rt)/fov,dot(relr,up)/fov,dot(rel,fw));
   }
   // Camera-motion parallax: offset a screen-space point by the camera's own
  // position scaled by (1/depth) so near layers sway more as the camera moves.
@@ -1648,8 +1655,138 @@ vec3 datastream(vec2 p,float t){
   col+=vec3(.6,.4,1.)*shock(p-vec2(.1,.08),t+.04,.015)*.35*uSnare;
   return col;
  }
- vec3 scene(int s,vec2 p,float t){
-  if(s==0)return plasma(p,t);
+  // ---- MIRROR: an 8-way mirror kaleido chamber with 3D wireframe objects ----
+  // The screen is divided into 8 pie slices; each slice is a mirror of its
+  // neighbour, so the wireframe cube + octahedron (rendered in one slice) are
+  // repeated into a symmetric mandala. The whole mandala rotates with the bass
+  // and flares on the kick. A true "mirror ball" room: a demoscene classic.
+  vec3 mirrorScene(vec2 p,float t){
+   vec3 c=vec3(0);
+   // 8-way mirror: fold the angle into [0, PI/4) and mirror alternate slices.
+   float a=atan(p.y,p.x),r=length(p);
+   float cell=a/ (PI/4.0);
+   float ci=floor(cell);
+   float fa=fract(cell);
+   // Mirror: even slices go one way, odd slices are flipped.
+   fa=(int(ci)%2==0)?fa:1.0-fa;
+   float ma=fa*(PI/4.0);
+   vec2 q=vec2(cos(ma),sin(ma))*r;
+   // The mirror boundary lines glow (the "mirror seams").
+   float seam=exp(-abs(fract(cell)-0.5)*30.0)*0.6;
+   // Slow rotation of the whole mandala (music-driven).
+   q*=rot(t*.06+uBass*.3);
+   // 3D wireframe objects INSIDE the mirror cell (one cube + one octahedron).
+   float scl=0.5+0.15*sin(t*.4);
+   vec3 cc=vec3(0.0,.2,0.0);
+   c+=wireCube(q,t,scl,cc)*1.1;
+   c+=wireOcta(q,t,scl*1.1,vec3(0.15,.25,.1))*1.1;
+   // Central hot core where all mirrors meet.
+   c+=pal(t*.05)*exp(-r*7.0)*(0.4+0.9*beatPulse()+0.5*uKick);
+   // Mirror seams (the glowing fold lines).
+   c+=pal(t*.04+0.2)*seam*clamp(1.0/r,0.0,1.5)*0.8;
+   // A faint radial vignette so the mandala reads against the black.
+   c+=vec3(0.02,0.03,0.06)*(1.0-r*0.5);
+   c+=debris(p,t,16,0.9)*0.4;
+   return c;}
+  // ---- GALAXY: a rotating spiral galaxy with 2D texture-array stars ----
+  // Two logarithmic spiral arms of glowing stars at real depths, projected
+  // through the shared camera. A bright galactic core glows at the center;
+  // the arms wind with the bass and brighten with the melody. The stars are
+  // hashed (deterministic per-run via uSeed) and twinkle on the beat.
+  vec3 galaxy(vec2 p,float t){
+   vec3 c=vec3(0);
+   // Galactic core: a bright warm bloom at the center (the "bulge").
+   float r=length(p);
+   c+=vec3(1.0,0.85,0.6)*exp(-r*4.0)*(0.5+0.7*beatPulse()+0.5*uBass)*1.3;
+   // Spiral arms: two arms, each a band of hashed stars at a spiral angle.
+   for(int arm=0;arm<2;arm++){
+    float af=float(arm)*PI;               // the two arms are 180 deg apart
+    float a0=atan(p.y,p.x)+af;
+    // Logarithmic spiral: angle offset grows with radius (the wind).
+    float wind=1.9-1.6*exp(-r*1.4)+uBass*.5;
+    float sa=a0-r*wind+t*.05;
+    // The arm is a band in (radius, spiral-angle) space.
+    float band=exp(-abs(fract(sa/PI+ r*.3 - t*.02)-0.5)*4.0);
+    // Stars: hashed points inside the band, at real depths.
+    for(int i=0;i<60;i++){
+     if(float(i)>60.*uQuality)break;
+     float fi=float(i),h=hash(vec2(fi,fi*3.1+arm*7.0)+uSeed*13.0);
+     float ang=fi*2.399+h*6.28318;
+     float rr=.2+.8*h;                    // radial position along the arm
+     float aa=ang+rr*wind+t*.05+af;
+     vec2 pos=vec2(cos(aa),sin(aa))*rr;
+     // Star twinkle + size (closer = bigger + brighter).
+     float tw=0.5+0.5*sin(t*(2.0+4.0*h)+h*40.0);
+     float sz=.0018*(1.5+rr);
+     float dd=dot(p-pos,p-pos);
+     c+=pal(h*.4+t*.02+arm*.1)*exp(-dd*500.0)*sz*(.3+.7*tw)*(0.4+uMelody)*band;
+    }
+    // The arm's own glow (a soft band, not just points).
+    c+=pal(t*.03+arm*.15)*band*exp(-r*.8)*(.2+.5*uEnergy)*.6;
+   }
+   // A few background field stars (parallax dust).
+   for(int i=0;i<3;i++){
+    float fi=float(i);
+    float du=step(.985,hash(floor((p+t*.05)*vec2(40.,40.))+fi*11.0));
+    c+=vec3(.6,.7,1.)*du*(0.15+0.1*fi)*.4;
+   }
+   c+=vec3(1.)*shock(p,t,.03)*.4*uKick;
+   return c;}
+  // ---- BLOOM: a fireworks / starburst finale ----
+  // On each strong beat a starburst "firework" detonates: a ring of glowing
+  // particles flung outward, trailing embers, and a bright core flash. Up to
+  // 4 bursts coexist (staggered), so the finale is a continuous shower. The
+  // bursts are deterministic (seeded) and music-driven (kick = detonation).
+  vec3 bloomScene(vec2 p,float t){
+   vec3 c=vec3(0);
+   float r=length(p);
+   // 4 staggered bursts, each with its own detonation phase.
+   for(int b=0;b<4;b++){
+    float fi=float(b);
+    // Each burst detonates on its own beat sub-phase; the detonation time is
+    // deterministic per burst index.
+    float phase=fract(t*.25+fi*.25);         // 0..1 through the burst life
+    float det=exp(-phase*6.0);               // 1 at detonation, decays
+    float amp=max(det,uKick*det);            // music gates the detonation
+    if(amp<0.01)continue;
+    // Burst center (seeded, drifts slowly).
+    float hb=hash(vec2(fi,fi*5.1)+uSeed*7.0);
+    vec2 bc=vec2(hb-.5,hash(vec2(fi*3.0,1.0)+uSeed*3.0)-.5)*0.6;
+    // A ring of particles flung outward from the burst center.
+    for(int i=0;i<48;i++){
+     if(float(i)>48.*uQuality)break;
+     float ii=float(i),h=hash(vec2(ii,fi*3.0));
+     float ang=h*6.28318+ii*.4;
+     float spd=.5+0.8*h;
+     // Particles fly outward and fall (gravity), leaving a trail.
+     float pos=phase*spd*1.2;
+     vec2 dir=vec2(cos(ang),sin(ang));
+     vec2 pp=bc+dir*pos-vec2(0.0,phase*phase*.4);   // gravity droop
+     float sz=.004*(1.0-phase*.5);
+     float dd=dot(p-pp,p-pp);
+     // Trail: a streak behind each particle (from the center to the particle).
+     vec2 to=pp-bc;
+     float tl=0.;
+     float tt=clamp(dot(p-bc,to)/max(dot(to,to),1e-4),0.,1.);
+     vec2 prj=bc+to*tt;
+     tl=exp(-dot(p-prj,p-prj)/max(dot(to,to)*.0008,.00008));
+     float colr=pal(h*.6+t*.02+fi*.1);
+     c+=colr*(exp(-dd*900.0)*sz+tl*sz*.5)*amp*(.4+.9*(1.0-phase));
+    }
+    // The core flash at detonation.
+    c+=vec3(1.0,0.9,0.7)*exp(-dot(p-bc,p-bc)*200.0)*amp*2.0;
+    // A shock ring expanding from the burst center.
+    c+=vec3(1.0,0.8,0.5)*exp(-abs(r-length(p-bc)-phase*1.4)*40.0)*amp*.5;
+   }
+   // A subtle starfield backdrop so the black isn't empty between bursts.
+   float du=step(.99,hash(floor(p*vec2(60.,60.))));
+   c+=vec3(.5,.6,.9)*du*.3;
+   // Global kick flash + debris.
+   c+=vec3(1.)*uKick*.12;
+   c+=debris(p,t,24,1.3)*.5;
+   return c;}
+  vec3 scene(int s,vec2 p,float t){
+   if(s==0)return plasma(p,t);
  if(s==1)return tunnel(p,t);
  if(s==2)return balls(p,t);
  if(s==3)return voxel(p,t);
@@ -1671,9 +1808,13 @@ vec3 datastream(vec2 p,float t){
  if(s==19)return prism(p,t);
   if(s==20)return lissajous(p,t);
   if(s==21)return orbits(p,t);
-  if(s==22)return datastream(p,t);
-  return quantum(p,t);
- }
+   if(s==22)return datastream(p,t);
+   if(s==23)return quantum(p,t);
+   if(s==24)return mirrorScene(p,t);
+   if(s==25)return galaxy(p,t);
+   if(s==26)return bloomScene(p,t);
+   return quantum(p,t);   // fallback
+  }
 void main(){
  vec2 p=(gl_FragCoord.xy*2.-uResolution)/uResolution.y;
  vec3 c;

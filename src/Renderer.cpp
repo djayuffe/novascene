@@ -321,6 +321,8 @@ void Renderer::draw(const MusicalControls&c,const SceneState&s){
   glUniform1f(u_.drop,c.drop);glUniform1f(u_.mix,s.mix);glUniform1f(u_.section,s.sectionPulse);
   glUniform1f(u_.local,s.local);glUniform1f(u_.quality,q);
   glUniform1i(u_.scene,int(s.current));glUniform1i(u_.prevScene,int(s.previous));
+  // uTransition is the scene wipe speed multiplier (the Timeline computes it
+  // per scene); it gates the diagonal dissolve in main().
   glUniform1f(u_.transition,s.transitionSpeed);
   glUniform1f(u_.stereo,c.stereo);glUniform1f(u_.low,c.low);glUniform1f(u_.mid,c.mid);glUniform1f(u_.high,c.high);
   glUniform1f(u_.seed,seed_);

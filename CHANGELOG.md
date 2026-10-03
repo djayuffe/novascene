@@ -1,3 +1,41 @@
+# v2.8.0 — NovaScene (3 new scenes, anamorphic bloom, music-reactive FOV)
+
+Expanded the show from 24 to **27 chapters** and sharpened the 3D feel.
+
+## Three new chapters (Mirror, Galaxy, Bloom)
+- **Mirror** (order 70–72): an 8-way mirror kaleido chamber — 3D wireframe
+  cube + octahedron rendered inside one mirrored slice, repeated into a
+  symmetric mandala. The mandala rotates with the bass and flares on the kick;
+  the mirror seams glow. A true "mirror ball" demoscene classic.
+- **Galaxy** (order 73–75): a rotating spiral galaxy — two logarithmic arms of
+  hashed, twinkling stars at real depths (seeded per-run via `uSeed`) winding
+  with the bass, a bright warm galactic core, and a parallax field of
+  background stars. Slow majestic transition speed (0.8×).
+- **Bloom** (order 76+): the fireworks/starburst finale — 4 staggered seeded
+  bursts, each a ring of particles flung outward with gravity droop + trailing
+  embers + a core flash + an expanding shock ring, detonated on the kick, over
+  a subtle starfield. Punchy 1.35× transition speed.
+
+## Post pass: adaptive + anamorphic bloom
+- The HDR bloom threshold is now **adaptive to the frame's energy** (`.55` dim
+  → `.45` bright) — a gentle dynamic knee so a drop doesn't wash the frame out
+  and dim cores still glow.
+- Added an **anamorphic bloom**: a second, horizontally-stretched set of taps
+  so bright cores flare left/right (a lens-flare look), kick-scaled and warm.
+
+## Music-reactive FOV (lens "dolls in" on the kick)
+- `camRay` (all raymarched 3D scenes) and `projCam` (the per-point 3D scenes)
+  now grow the focal length a touch on every kick (`×(1+0.06·uKick)` /
+  `×(1+0.08·uKick)`), a subtle, centered lens squeeze that gives the 3D scenes
+  a punch without clipping or panning.
+
+## Wiring + tests
+- New `SceneId`s `Mirror`, `Galaxy`, `Bloom` (enum + name table + per-scene
+  transition speeds + shader `scene()` dispatch).
+- `core_tests`: scene count 24→27, "order far beyond clamps to the last scene"
+  now expects Bloom, plus boundary/transition-speed checks for the three new
+  chapters. All pass.
+
 # v2.7.0 — NovaScene (deep audit: upright text, thread-safe audio, per-run seed, perf)
 
 Deep audit pass over all 24 scenes, the post pipeline, the C++ runtime, and the

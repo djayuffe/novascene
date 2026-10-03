@@ -4,7 +4,8 @@ const char* Timeline::name(SceneId s){
   static constexpr const char*n[]= {
     "PLASMA","TUNNEL","METABALLS","VOXEL","PARTICLES","FRACTAL","GRID","RAYMARCH","KALEIDO","ROTOZOOM",
     "FIRE","INTERFERENCE","VECTORSTORM","CREDITS","FINALE",
-    "STARFIELD","FLUID","ICOSAHEDRON","WARP","PRISM","LISSAJOUS","ORBITS","DATASTREAM","QUANTUM"
+    "STARFIELD","FLUID","ICOSAHEDRON","WARP","PRISM","LISSAJOUS","ORBITS","DATASTREAM","QUANTUM",
+    "MIRROR","GALAXY","BLOOM"
   };
   return n[std::clamp(int(s),0,int(SceneId::Count)-1)];
 }
@@ -52,8 +53,10 @@ SceneState Timeline::evaluate(const MusicalControls&c)const{
     case SceneId::Starfield:
     case SceneId::Warp:
     case SceneId::Datastream: s.transitionSpeed=1.35f;break;
+    case SceneId::Bloom: s.transitionSpeed=1.35f;break;   // burst finale: punchy
     case SceneId::Credits:
     case SceneId::Finale: s.transitionSpeed=0.7f;break;
+    case SceneId::Galaxy: s.transitionSpeed=0.8f;break;   // slow majestic drift
     default: s.transitionSpeed=1.0f;break;
   }
   return s;

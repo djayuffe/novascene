@@ -4,8 +4,9 @@ The director advances in tracker orders so the visual language evolves
 frequently while remaining tracker-native. **Plasma (the UBER logo-card opener)
 is a short 1-order chapter; every other chapter is 3 orders.** The exact pattern
 numbers are read at runtime; order position is the synchronization authority.
-24 chapters (Boot was dropped — the show now opens straight on the UBER logo
-plasma opener, and Quantum was added as the final chapter).
+ 27 chapters (Boot was dropped — the show now opens straight on the UBER logo
+ plasma opener). The three newest chapters (Mirror, Galaxy, Bloom) sit at the
+ tail; Bloom is the fireworks/starburst finale.
 
 Cumulative order offsets (Plasma = 1 order, all others = 3):
 
@@ -34,10 +35,14 @@ Cumulative order offsets (Plasma = 1 order, all others = 3):
 | 58–60 | Lissajous | 40-point Lissajous orbit + scope line; melody drive |
 | 61–63 | Orbits | 6-planet orbital system + central star corona; bass + kick |
 | 64–66 | Datastream | 26-column digital-rain with falling glyphs; high-band flicker |
-| 67+ | Quantum | pulsing HDR sun (god rays) + rotating 3-lobe torus-knot "sacred structure"; gravity dust, entanglement grid |
+ | 67–69 | Quantum | pulsing HDR sun (god rays) + rotating 3-lobe torus-knot "sacred structure"; gravity dust, entanglement grid |
+ | 70–72 | Mirror | 8-way mirror kaleido chamber with 3D wireframe cube + octahedron inside; bass rotates the mandala, kick flares the seams |
+ | 73–75 | Galaxy | rotating spiral galaxy: two logarithmic arms of hashed, twinkling stars at real depths + a bright galactic core; arms wind with the bass |
+ | 76+ | Bloom | fireworks/starburst finale: 4 staggered seeded bursts (ring of particles + embers + core flash + shock ring), detonated on the kick, over a starfield |
 
 Every boundary uses a brief noisy diagonal wipe (per-scene speed: fast for
 Plasma/Particles/Fractal/Starfield/Warp/Datastream, slow for Credits/Finale)
-rather than a long fade. The finale intentionally reuses earlier motifs so the
-production has visual memory. The eight advanced chapters (Starfield → Datastream)
-plus Quantum extend the show's runtime so a long module has more than one "act".
+ rather than a long fade. The finale intentionally reuses earlier motifs so the
+ production has visual memory. The eight advanced chapters (Starfield → Datastream)
+ plus Quantum, Mirror, Galaxy and the Bloom finale extend the show's runtime so a
+ long module has more than one "act".
