@@ -7,8 +7,18 @@ uniform int uScene,uPrevScene;
 
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
 float hash1(float p){return fract(sin(p*127.1)*43758.5453123);}
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
- return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+float noise(vec2 p){
+ vec2 ip=floor(p);
+ vec2 fp=fract(p);
+ vec2 u=fp*fp*(3.0-2.0*fp);
+ float c00=hash(ip);
+ float c10=hash(ip+vec2(1.0,0.0));
+ float c01=hash(ip+vec2(0.0,1.0));
+ float c11=hash(ip+vec2(1.0,1.0));
+ float x0=mix(c00,c10,u.x);
+ float x1=mix(c01,c11,u.x);
+ return mix(x0,x1,u.y);
+}
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 vec3 pal(float t){return .48+.52*cos(6.28318*(vec3(.02,.30,.58)+t));}
 vec3 pal2(float t){return .5+.5*cos(6.28318*(vec3(.33,.50,.10)+t*vec3(1.,.9,.7)));}
@@ -291,12 +301,39 @@ vec3 debris(vec2 p,float t,int n,float spread){
   vec2 parallax(vec2 p,float depth){return p*depth;}
   // 3D value noise + FBM (for organic, non-synthetic warps).
   float hash3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
-  float noise3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
-   return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),
-                  mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),
-              mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),
-                  mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z);}
-  float fbm3(vec3 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise3(p);p*=2.02;a*=.5;}return v;}
+  // 3D value noise. Written as plain sequential statements (no combined
+  // declarations / deeply nested expressions) so strict GLSL compilers parse it
+  // reliably.
+  float noise3(vec3 p){
+   vec3 ip=floor(p);
+   vec3 fp=fract(p);
+   vec3 u=fp*fp*(3.0-2.0*fp);
+   float c000=hash3(ip);
+   float c100=hash3(ip+vec3(1.0,0.0,0.0));
+   float c010=hash3(ip+vec3(0.0,1.0,0.0));
+   float c110=hash3(ip+vec3(1.0,1.0,0.0));
+   float c001=hash3(ip+vec3(0.0,0.0,1.0));
+   float c101=hash3(ip+vec3(1.0,0.0,1.0));
+   float c011=hash3(ip+vec3(0.0,1.0,1.0));
+   float c111=hash3(ip+vec3(1.0,1.0,1.0));
+   float x0=mix(c000,c100,u.x);
+   float x1=mix(c010,c110,u.x);
+   float x2=mix(c001,c101,u.x);
+   float x3=mix(c011,c111,u.x);
+   float y0=mix(x0,x1,u.y);
+   float y1=mix(x2,x3,u.y);
+   return mix(y0,y1,u.z);
+  }
+  float fbm3(vec3 p){
+   float v=0.0;
+   float a=0.5;
+   for(int i=0;i<4;i++){
+    v+=a*noise3(p);
+    p=p*2.02;
+    a=a*0.5;
+   }
+   return v;
+  }
   // 3D domain warp: displaces a world point by a music-driven FBM field.
   vec3 warp3(vec3 p,float amp,float t){
    vec3 q=vec3(noise3(p*1.3+vec3(0.,0.,t*.2)),
