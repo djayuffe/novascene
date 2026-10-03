@@ -38,6 +38,10 @@ The show is arranged as 24 synchronized chapters (3 tracker orders each):
 23. **Orbits** — 6-planet orbital system, bass + kick.
 24. **Datastream** — 26-column digital-rain, high-band flicker.
 
+A global scroller overlay (rails + FBM back-glow), a procedural FBM grain and
+post-grade material polish, plus prism glyph panels and a music-reactive vector
+glyph rain run on top of every chapter.
+
 Short order-locked dissolve/wipe transitions join the chapters (per-scene wipe
 speed). The audio thread exposes atomic tracker snapshots **and** a packed
 band-impulse word (low/mid/high/level); `SyncEngine` converts those into
