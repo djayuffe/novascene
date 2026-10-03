@@ -61,6 +61,8 @@ vec3 camRay(vec2 p,vec3 ro,vec3 ta,float fl){
  vec3 up=cross(rt,fw);
  return normalize(rt*p.x+up*p.y+fw*fl);
 }
+// Forward declaration: light3 below calls softShadow before its definition.
+float softShadow(vec3 ro,vec3 rd,int steps);
 // ---- 3D lighting: key + cool fill + rim + fresnel, with shadow + AO ----
 vec3 light3(vec3 p,vec3 n,vec3 rd,vec3 keyDir,vec3 keyCol,float shadowOn,float ao){
  float dif=max(dot(n,keyDir),0.0);
