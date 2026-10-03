@@ -548,306 +548,36 @@ vec3 debris(vec2 p,float t,int n,float spread){
    return c;
   }
 
-// Auto-generated ASCII banner bitmap: 137 rows x 84 cols, brightness bucket 0..7.
-// bannerBitmap(cx, cy) -> the brightness bucket of that cell (0 = blank).
-// Encoded as 7 "bucket>=k" bit-planes (32-bit words); bucket = #planes set.
- int P[2877]=int[2877](
-  7 0 0 511 0 0 383 0 0 255 0 0 7 0,
-  0 7 0 0 7 0 0 12295 0 0 131067 0 0 120827,
-  0 0 131071 0 0 3 0 0 3 0 0 127 0 0,
-  2043 0 0 2043 0 0 2047 0 0 1023 0 0 416 0,
-  0 131087 0 0 4177855 0 0 4030461 0 0 2097141 0 0 4194295,
-  0 0 66137344 0 0 1023 0 0 1023 0 0 255 0 0,
-  255 0 0 24583 0 0 262143 0 0 262143 0 0 131055 0,
-  0 -1191182355 2095168951 59 -1109395217 4128737 0 -33555201 8388577 0 -769 8355811 0 -770,
-  8388579 0 -1196805 8388515 0 -2491137 8388579 0 -1530267425 4158372 0 -1078347553 117144807 801998,
-  -1545 8388547 0 -1073743361 8388579 0 -34305 5767011 0 -541066757 8384483 0 -2131457 6223843,
-  0 -1073743361 7340007 0 -4212225 8384495 0 -36365 3932135 0 363 0 0 735,
-  0 0 759 0 0 951 0 0 951 0 0 1015 0 0,
-  1023 0 0 1015 0 0 895 0 0 297 0 0 297 0,
-  0 3207 0 0 16383 0 0 16383 0 0 16383 0 0 16383,
-  0 0 254 0 0 254 0 0 254 0 0 511 0 0,
-  511 0 0 7 0 0 951 0 0 2047 0 0 1023 0,
-  0 1023 0 0 31 0 0 511 0 0 511 0 0 511,
-  0 0 511 0 0 31 0 0 4095 0 0 4095 0 0,
-  4095 0 0 4095 0 0 15 0 0 15358 0 0 16382 0,
-  0 16382 0 0 16383 0 0 911 0 0 131070 0 0 131070,
-  0 0 262142 0 0 131070 0 0 524287 0 0 1048575 0 0,
-  1048575 0 0 1048543 0 0 26252 0 0 886 0 0 1023 0,
-  0 2047 0 0 1515 0 0 2047 0 0 1612 0 0 15,
-  0 0 4095 0 0 8121 0 0 8189 0 0 4095 0 0,
-  652 0 0 127 0 0 1791 0 0 2047 0 0 3577 0,
-  0 4095 0 0 1292 0 0 6151 0 0 8187 0 0 8187,
-  0 0 8171 0 0 8191 0 0 6276 0 0 31 0 0,
-  57085 0 0 65021 0 0 65517 0 0 65535 0 0 46112 0,
-  0 7711 0 0 2096893 0 0 4194301 0 0 4060141 0 0 4194303,
-  0 0 874912 0 0 7 0 0 511 0 0 383 0 0,
-  255 0 0 7 0 0 7 0 0 7 0 0 12295 0,
-  0 131067 0 0 120827 0 0 131071 0 0 3 0 0 3,
-  0 0 127 0 0 2043 0 0 2043 0 0 2047 0 0,
-  1023 0 0 416 0 0 131087 0 0 4177855 0 0 4030461 0,
-  0 2097141 0 0 4194295 0 0 66137344 0 0 1023 0 0 1023,
-  0 0 255 0 0 255 0 0 24583 0 0 262143 0 0,
-  262143 0 0 131055 0 0 -1191182355 2095168951 59 -1109395217 4128737 0 -33555201 8388577,
-  0 -769 8355811 0 -770 8388579 0 -1196805 8388515 0 -2491137 8388579 0 -1530267425,
-  4158372 0 -1078347553 117144807 801998 -1545 8388547 0 -1073743361 8388579 0 -34305 5767011 0,
-  -541066757 8384483 0 -2131457 6223843 0 -1073743361 7340007 0 -4212225 8384495 0 -36365 3932135,
-  0 363 0 0 735 0 0 759 0 0 951 0 0 951,
-  0 0 1015 0 0 1023 0 0 1015 0 0 895 0 0,
-  297 0 0 297 0 0 3207 0 0 16383 0 0 16383 0,
-  0 16383 0 0 16383 0 0 254 0 0 254 0 0 254,
-  0 0 511 0 0 511 0 0 7 0 0 951 0 0,
-  2047 0 0 1023 0 0 1023 0 0 31 0 0 511 0,
-  0 511 0 0 511 0 0 511 0 0 31 0 0 4095,
-  0 0 4095 0 0 4095 0 0 4095 0 0 15 0 0,
-  15358 0 0 16382 0 0 16382 0 0 16383 0 0 911 0,
-  0 131070 0 0 131070 0 0 262142 0 0 131070 0 0 524287,
-  0 0 1048575 0 0 1048575 0 0 1048543 0 0 26252 0 0,
-  886 0 0 1023 0 0 2047 0 0 1515 0 0 2047 0,
-  0 1612 0 0 15 0 0 4095 0 0 8121 0 0 8189,
-  0 0 4095 0 0 652 0 0 127 0 0 1791 0 0,
-  2047 0 0 3577 0 0 4095 0 0 1292 0 0 6151 0,
-  0 8187 0 0 8187 0 0 8171 0 0 8191 0 0 6276,
-  0 0 31 0 0 57085 0 0 65021 0 0 65517 0 0,
-  65535 0 0 46112 0 0 7711 0 0 2096893 0 0 4194301 0,
-  0 4060141 0 0 4194303 0 0 874912 0 0 7 0 0 511,
-  0 0 383 0 0 255 0 0 7 0 0 7 0 0,
-  7 0 0 12295 0 0 131067 0 0 120827 0 0 131071 0,
-  0 3 0 0 3 0 0 127 0 0 2043 0 0 2043,
-  0 0 2047 0 0 1023 0 0 416 0 0 131087 0 0,
-  4177855 0 0 4030461 0 0 2097141 0 0 4194295 0 0 66137344 0,
-  0 1023 0 0 1023 0 0 255 0 0 255 0 0 24583,
-  0 0 262143 0 0 262143 0 0 131055 0 0 -1191182355 2095168951 59,
-  -1109395217 4128737 0 -33555201 8388577 0 -769 8355811 0 -770 8388579 0 -1196805 8388515,
-  0 -2491137 8388579 0 -1530267425 4158372 0 -1078347553 117144807 801998 -1545 8388547 0 -1073743361,
-  8388579 0 -34305 5767011 0 -541066757 8384483 0 -2131457 6223843 0 -1073743361 7340007 0,
-  -4212225 8384495 0 -36365 3932135 0 363 0 0 735 0 0 759 0,
-  0 951 0 0 951 0 0 1015 0 0 1023 0 0 1015,
-  0 0 895 0 0 297 0 0 297 0 0 3207 0 0,
-  16383 0 0 16383 0 0 16383 0 0 16383 0 0 254 0,
-  0 254 0 0 254 0 0 511 0 0 511 0 0 7,
-  0 0 951 0 0 2047 0 0 1023 0 0 1023 0 0,
-  31 0 0 511 0 0 511 0 0 511 0 0 511 0,
-  0 31 0 0 4095 0 0 4095 0 0 4095 0 0 4095,
-  0 0 15 0 0 15358 0 0 16382 0 0 16382 0 0,
-  16383 0 0 911 0 0 131070 0 0 131070 0 0 262142 0,
-  0 131070 0 0 524287 0 0 1048575 0 0 1048575 0 0 1048543,
-  0 0 26252 0 0 886 0 0 1023 0 0 2047 0 0,
-  1515 0 0 2047 0 0 1612 0 0 15 0 0 4095 0,
-  0 8121 0 0 8189 0 0 4095 0 0 652 0 0 127,
-  0 0 1791 0 0 2047 0 0 3577 0 0 4095 0 0,
-  1292 0 0 6151 0 0 8187 0 0 8187 0 0 8171 0,
-  0 8191 0 0 6276 0 0 31 0 0 57085 0 0 65021,
-  0 0 65517 0 0 65535 0 0 46112 0 0 7711 0 0,
-  2096893 0 0 4194301 0 0 4060141 0 0 4194303 0 0 874912 0,
-  0 7 0 0 498 0 0 361 0 0 249 0 0 3,
-  0 0 7 0 0 7 0 0 12295 0 0 122874 0 0,
-  116723 0 0 131055 0 0 1 0 0 3 0 0 127 0,
-  0 2040 0 0 2040 0 0 1524 0 0 1015 0 0 416,
-  0 0 131087 0 0 4177855 0 0 4030460 0 0 1654752 0 0,
-  4194259 0 0 66137344 0 0 1023 0 0 1023 0 0 255 0,
-  0 255 0 0 24583 0 0 262143 0 0 262143 0 0 131055,
-  0 0 -1191182355 2095168951 59 -1117784017 3989441 0 -33588161 8249249 0 -17305 6246371 0,
-  -201361290 3988963 0 -1262477 8322979 0 -539460490 8183747 0 608827407 3937156 0 -1078347553 117144807,
-  801998 -1545 8388547 0 -1073743361 8257507 0 -2135945 1570627 0 -608175877 8384451 0 -2131713,
-  2029251 0 -1074530049 7208903 0 -4474689 8384463 0 -36365 3932135 0 363 0 0,
-  735 0 0 208 0 0 132 0 0 134 0 0 128 0,
-  0 1019 0 0 128 0 0 891 0 0 297 0 0 297,
-  0 0 7 0 0 15356 0 0 15356 0 0 14306 0 0,
-  16383 0 0 254 0 0 246 0 0 214 0 0 511 0,
-  0 511 0 0 6 0 0 950 0 0 742 0 0 142,
-  0 0 479 0 0 31 0 0 510 0 0 495 0 0,
-  47 0 0 511 0 0 24 0 0 2042 0 0 3834 0,
-  0 1256 0 0 3583 0 0 7 0 0 15344 0 0 16376,
-  0 0 14432 0 0 16383 0 0 903 0 0 130928 0 0,
-  131064 0 0 202688 0 0 131066 0 0 524287 0 0 1048575 0,
-  0 948207 0 0 1048543 0 0 26252 0 0 886 0 0 1023,
-  0 0 2047 0 0 1257 0 0 2047 0 0 1612 0 0,
-  15 0 0 4095 0 0 8104 0 0 7080 0 0 2047 0,
-  0 652 0 0 127 0 0 1775 0 0 2047 0 0 2505,
-  0 0 3071 0 0 1292 0 0 6151 0 0 8185 0 0,
-  4091 0 0 3819 0 0 3583 0 0 6276 0 0 31 0,
-  0 57069 0 0 64992 0 0 65504 0 0 64470 0 0 46112,
-  0 0 7711 0 0 2096877 0 0 4194272 0 0 3797984 0 0,
-  3932118 0 0 874912 0 0 0 0 0 2 0 0 0 0,
-  0 0 0 0 3 0 0 1 0 0 4 0 0 0,
-  0 0 0 0 0 2 0 0 0 0 0 1 0 0,
-  3 0 0 2 0 0 8 0 0 1384 0 0 1396 0,
-  0 356 0 0 416 0 0 0 0 0 131081 0 0 2980680,
-  0 0 1649504 0 0 2448192 0 0 1125632 0 0 22 0 0,
-  614 0 0 255 0 0 247 0 0 0 0 0 16388 0,
-  0 157286 0 0 114668 0 0 134840173 671094832 9 -1387272159 3462528 0 -34640833,
-  5627777 0 -536888220 6246371 0 -1010995104 3722435 0 1582087281 8316706 0 -1780974474 8182721 0,
-  608827407 3937028 0 674310367 2847904 263170 -472631178 2044992 0 -1374946833 6087395 0 -1677721529 98818,
-  0 1119772747 3911168 0 -527667189 1613954 0 -1102915369 7148416 0 -608462785 5238413 0 -2113650624,
-  2130436 0 362 0 0 735 0 0 208 0 0 128 0 0,
-  128 0 0 128 0 0 640 0 0 128 0 0 512 0,
-  0 297 0 0 297 0 0 1 0 0 0 0 0 12792,
-  0 0 13728 0 0 15569 0 0 206 0 0 198 0 0,
-  198 0 0 297 0 0 495 0 0 4 0 0 4 0,
-  0 612 0 0 134 0 0 204 0 0 25 0 0 2,
-  0 0 421 0 0 36 0 0 108 0 0 24 0 0,
-  0 0 0 1656 0 0 1256 0 0 3320 0 0 0 0,
-  0 0 0 0 5368 0 0 14432 0 0 11360 0 0 128,
-  0 0 256 0 0 130808 0 0 136768 0 0 36384 0 0,
-  33801 0 0 710123 0 0 939439 0 0 677193 0 0 26252 0,
-  0 0 0 0 717 0 0 1951 0 0 1257 0 0 1225,
-  0 0 1612 0 0 0 0 0 9 0 0 4776 0 0,
-  7080 0 0 1192 0 0 652 0 0 0 0 0 9 0,
-  0 1897 0 0 2377 0 0 2377 0 0 1292 0 0 0,
-  0 0 4105 0 0 1209 0 0 3819 0 0 1337 0 0,
-  6276 0 0 0 0 0 9 0 0 46560 0 0 45024 0,
-  0 43328 0 0 46112 0 0 0 0 0 4617 0 0 3101536,
-  0 0 2716512 0 0 2708288 0 0 874912 0 0 0 0 0,
-  2 0 0 0 0 0 0 0 0 2 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 2 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 134348800 0 0 1048576 1024 0 0 0 0 32,
-  16384 0 0 0 0 2 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 32 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 2,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 1568 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 32 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0 0 0 0 0 0 0 0,
-  0 0 0 0 0 0 0
-);
-float bannerBitmap(float cx,float cy,int row,int word,int bit){
- int b=0;
- float s=pow(2.0,float(bit));
- b+=int(floor(float(P[0*411+row*3+word]%int(2.0*pow(2.0,float(bit))))/s))%2;
- b+=int(floor(float(P[1*411+row*3+word]%int(2.0*pow(2.0,float(bit))))/s))%2;
- b+=int(floor(float(P[2*411+row*3+word]%int(2.0*pow(2.0,float(bit))))/s))%2;
- b+=int(floor(float(P[3*411+row*3+word]%int(2.0*pow(2.0,float(bit))))/s))%2;
- b+=int(floor(float(P[4*411+row*3+word]%int(2.0*pow(2.0,float(bit))))/s))%2;
- b+=int(floor(float(P[5*411+row*3+word]%int(2.0*pow(2.0,float(bit))))/s))%2;
- b+=int(floor(float(P[6*411+row*3+word]%int(2.0*pow(2.0,float(bit))))/s))%2;
- return float(b);
-}
-// ---- ASCII-art banner with an "asc" (ascent) reveal effect ----
-// The banner is a 3D bitmap panel (the show's ASCII art) projected through the
-// shared camera, floating in the scene, gently twisting in true 3D. It is
-// revealed by a rising scanline: a hot bright edge sweeps bottom->top with a
-// trailing glow, and the cells twinkle (per-cell random + music) so it never
-// looks static or synthetic. HDR (bloom-picked-up) + beat pulse.
+// ---- Show banner with an "asc" (ascent) reveal ----
+// A demoscene banner: the "NOVASCENE" wordmark + "GLORIOUS" subtitle (the
+// title-card object), a scrolling credit band, and a rising scanline that
+// sweeps bottom->top with a hot edge + trailing glow (the "asc" effect).
+// Built from the same fontChar/textBand/titleCard patterns that already
+// compile (no large data arrays) so it is robust on strict GLSL compilers.
 vec3 banner(vec2 p,float t){
- float H=137.0,W=84.0;
- vec3 col=vec3(0);
- // Panel size in world units (the art is 84 wide x 137 tall -> aspect W/H).
- float panelH=1.95, panelW=panelH*(W/H);
- // 3D placement: a billboarded plane just in front of the camera target,
- // floating at a fixed depth, twisting gently in true 3D (correct perspective).
- vec3 center=camTgt(t)+vec3(0.0,0.06,-0.35);
- float ang=t*0.10+0.06*uBass;
- vec3 axis=normalize(vec3(0.15,1.0,0.05));
- vec3 ro=camPos(t);
- vec3 fw=normalize(camTgt(t)-ro);
- vec3 rt=normalize(cross(fw,vec3(0.0,1.0,0.0)));
- vec3 up=cross(rt,fw);
- // Local panel coords: u in [-panelW/2,panelW/2], v in [panelH/2,-panelH/2].
- // Map screen p onto the plane: solve p = center + u*rt + v*up (in view space).
- // Build the view-space of the pixel ray and intersect with the plane.
- vec3 roV=vec3(0,0,0);
- vec3 rd=(camDir(p,1.5));
- vec3 rel=ro-roV;
- // plane point: center, normal fw
- float denom=dot(fw,rd);
- float tc=dot(center-ro,fw)/max(denom,1e-4);
- vec3 hit=ro+rd*tc;
- vec3 local=hit-center;
- float u=dot(local,rt)*0.5;      // [-0.5,0.5]*panelW
- float vv=dot(local,up)*0.5;     // [-0.5,0.5]*panelH
- // twist the panel in true 3D (rotates u/v around the panel normal via axis)
- float ca=cos(ang),sa=sin(ang);
- vec2 uv=vec2(u,vv);
- uv=vec2(uv.x*ca-uv.y*sa,uv.x*sa+uv.y*ca)*vec2(panelW,panelH);
- // bitmap grid coords
- float cx=uv.x+panelW*0.5;       // [0,panelW]
- float cy=panelH*0.5-uv.y;       // [0,panelH]  (row 0 at top)
-  float gx=(cx/panelW)*W;
-  float gy=(cy/panelH)*H;
-  int brow=int(gy), bword=int(gx)/32, bbit=int(gx)%32;
-  float b=bannerBitmap(gx,gy,brow,bword,bbit);
-  float smear=bannerBitmap(gx,gy-1.0,brow,bword,bbit)*0.4
-             +bannerBitmap(gx,gy+1.0,brow,bword,bbit)*0.4
-             +bannerBitmap(gx,gy-2.0,brow,bword,bbit)*0.2
-             +bannerBitmap(gx,gy+2.0,brow,bword,bbit)*0.2;
- // per-cell twinkle: deterministic random + music shimmer (less synthetic).
- float cellid=floor(gx)*7.13+floor(gy)*3.7;
- float twk=0.75+0.25*sin(t*3.0+cellid)*(0.4+0.6*uEnergy)
-          +0.2*hash(vec2(cellid,floor(t*4.0)));
- // "asc" reveal: rising scanline from bottom to top, looping every ~9s.
- float span=H+30.0;
- float cyc=mod(t*0.9,span);         // 0 -> bottom, span -> top
- float edge=gy-cyc;                 // <0 above the scanline (revealed)
- float reveal=1.0-smoothstep(-2.0,3.0,edge);   // 1 revealed, 0 not yet
- float hot=exp(-22.0*abs(edge))* (1.0+1.5*beatPulse());   // hot leading edge
- float trail=exp(-10.0*max(edge,0.0));          // trailing glow above edge
- // fade in the whole banner with the scene + twinkle + music reactivity
- float band=clamp(uLow+uMid+uHigh,0.0,1.0);
- float pulse=0.55+0.55*beatPulse()+0.4*uKick+0.3*band;
- vec3 base=pal(t*0.02+gy*0.004);
- // brighten higher-brightness buckets; HDR so bloom catches the hot cells.
- float inten=b/7.0;
- float cellGlow=0.25+0.9*inten;
- float a=cellGlow*twk*pulse*(0.55+0.45*reveal);
- // hot edge: white-hot line + vertical smear
-  float lineGlow=hot*(0.6+0.9*inten);
-  // (smear computed above with the 5-arg bannerBitmap)
-  col+=base*a;
- col+=vec3(1.0,0.9,0.6)*lineGlow;
- col+=base*smear*0.35*twk;
- // a soft cyan rim on revealed cells for extra eye-candy
- col+=vec3(0.2,0.7,1.0)*a*0.25*reveal;
- return col;
+  vec3 col=vec3(0);
+  // Rising "asc" scanline: sweeps bottom(-.6) -> top(.6) over ~9s, hot edge + trail.
+  float span=1.2+0.6;
+  float cyc=-0.7+mod(t*0.22,span*1.0);
+  float edge=p.y-cyc;
+  float reveal=1.0-smoothstep(-0.02,0.10,edge);      // 1 below the scanline (revealed)
+  float hot=exp(-70.0*abs(edge))*(0.5+1.0*beatPulse());
+  float trail=exp(-18.0*max(edge,0.0));
+  // Band visibility: full frame, masked by the reveal so content "ascends".
+  float mask=0.25+0.75*reveal;
+  // Title wordmark (NOVASCENE / GLORIOUS) as the banner centerpiece.
+  col+=titleCard(p,t,0.16,-0.02)*1.5*mask;
+  // Scrolling credit band (the show scroller) in the lower third.
+  float band=textBand(p-vec2(0.0,-0.5),t);
+  col+=vec3(0.25,1.0,0.8)*band*2.0*mask;
+  // Hot leading edge + trailing glow (white-hot, bloom-picked-up).
+  col+=vec3(1.0,0.95,0.75)*hot*2.2;
+  col+=pal(t*0.03)*trail*0.5;
+  // A faint cyan rim on the revealed region for extra eye-candy.
+  col+=vec3(0.2,0.7,1.0)*reveal*0.08*(1.0-length(p)*0.5);
+  return col;
 }
+
 
  vec3 plasma(vec2 p,float t){
   // 3 layers at different depths, projected through the SHARED camera (correct
