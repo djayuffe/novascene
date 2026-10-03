@@ -138,34 +138,33 @@ int rowBits(int ch,int y){if(ch==0)return 0;
  if(ch==31){int r[7]=int[7](1,1,1,1,1,1,1);return r[y];}
  int r[7]=int[7](31,1,2,4,8,16,31);return r[y];}
 float glyph(vec2 p,int ch){ivec2 g=ivec2(floor(p*vec2(5.,7.)));if(g.x<0||g.x>4||g.y<0||g.y>6)return 0.;int bits=rowBits(ch,6-g.y);return float((bits&(1<<(4-g.x)))!=0);}
-// Clean readable font char: 5x7 grid, 1:1.4 advance, supersampled AA so glyphs
-// are crisp at any scale (fixes the smeared/scrolled look of the raw glyph()).
+// Clean readable font char: maps a 5x7 glyph into a 1x1.4 cell (glyph width 5
+// -> cell width 1.4, so 1:1.4 advance), supersampled AA so glyphs are crisp at
+// any scale (fixes the smeared/scrolled look of the raw glyph()).
 float fontChar(vec2 p,int ch){
+ vec2 g=p*vec2(5.0/1.4,7.0);
  float acc=0.;
- for(int y=0;y<4;y++){for(int x=0;x<4;x++){
-  vec2 s=vec2(x,y)/3.0+vec2(.5)/4.0;
-  acc+=glyph(p*vec2(.8,.56)+s,ch);
+ for(int y=0;y<3;y++){for(int x=0;x<3;x++){
+  vec2 s=vec2(x,y)/3.0+vec2(.5)/3.0;
+  acc+=glyph(g+s,ch);
  }}
- return clamp(acc/16.0,0.0,1.0);
+ return clamp(acc/9.0,0.0,1.0);
 }
-// Horizontal scroller: a string of msg() chars at a fixed advance (1.4 units
-// per 5-unit glyph), scrolling at a music-driven speed; anti-aliased + glow.
+// Horizontal scroller: msg() chars at a fixed 1.4-unit advance, scrolling at a
+// music-driven speed; anti-aliased + glow. The current cell draws its own char
+// in [0,1.4) and the next cell's char in [1.4,2.8) so the tiling is seamless.
 float textBand(vec2 p,float t){
- float adv=1.4, scale=1.0;
+ float adv=1.4;
  float x=(p.x*adv)+t*(.55+.25*uEnergy);
- int cell=int(floor(x));
- float f=fract(x);
- vec2 g=vec2((p.x*adv)-float(cell),p.y);
- float chA=msg((cell)%74);
- float chB=msg((cell+1)%74);
- // current char + next char (so the advance is seamless).
- float a=fontChar(g*scale,chA);
- float b=fontChar((g-adv)*scale+adv,chB);
+ int cell=int(floor(x/adv));
+ vec2 g=vec2(p.x*adv-float(cell)*adv,p.y);
+ int chA=msg(cell%74);            // int (GLSL 4.10: no implicit float->int for calls)
+ int chB=msg((cell+1)%74);
+ float a=fontChar(g,chA);         // covers g.x in [0,1.4)
+ float b=fontChar(g-adv,chB);     // covers g.x in [1.4,2.8)
  float m=max(a,b);
- float mask=step(abs(p.y),.06);
- // glow: a blurred copy underneath.
- float glow=fontChar(g*scale,chA)+fontChar((g-adv)*scale+adv,chB);
- return (m*mask)+glow*.15;
+ float mask=step(abs(p.y),.5);    // glyph is 7 units tall -> +/-0.5
+ return m*mask+(a+b)*.15;         // + soft glow
 }
 // Vertical credits block: two scrolling columns with real names.
 // Demoscene title card: a centered "title" line + subtitle, each char placed
@@ -450,7 +449,8 @@ vec3 debris(vec2 p,float t,int n,float spread){
    vec3 c=ro+vec3(cos(t*(.34+fi*.013)+fi*1.4)*.8,
                   sin(t*(.27+fi*.017)+fi*2.1)*.8,
                   -z);
-   c+=vec3(gravityWarp(vec2(c.x-ro.x,c.y-ro.y),.3+uBass*.4)*z*.1);
+   vec2 gw=gravityWarp(vec2(c.x-ro.x,c.y-ro.y),.3+uBass*.4)*z*.1;
+   c+=vec3(gw,0.0);
    vec3 s=proj(c);                             // screen xy + depth
    vec2 sp=s.xy/max(s.z,.4);
    float size=(.04+.03*uBass)*(z*.4);

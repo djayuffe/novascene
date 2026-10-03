@@ -1,3 +1,31 @@
+# v2.3.1 — NovaScene (GLSL 4.10 compile fix, issue #3)
+
+Fixed the renderer failing to initialize under GLSL 4.10 (issue #3):
+"ERROR: 0:162: No matching function for call to fontChar(vec2, float)".
+
+Root cause: **GLSL 4.10 does not implicitly convert `float`→`int`** for
+function calls (unlike C++). The demoscene text helpers stored the character
+code in a `float` and passed it to `fontChar(vec2,int)` / `glyph(vec2,int)`,
+which the compiler rejected — cascading into "undeclared identifier a/b/m/glow"
+and "return type mismatch" errors. Also a malformed `vec3(vec2)` constructor
+(GLSL has no vec-of-same-vec constructor) and `fontChar` clipped the last two
+glyph columns (scaled x by 0.8, so a 5-wide glyph only showed ~4 columns).
+
+Fixes:
+- `textBand`: the character codes are now `int` (`int chA=msg(...)`,
+  `int chB=...`), and the next-char sample uses the correct offset.
+- Metaballs: `c += vec3(vec2,...)` replaced with an explicit
+  `vec3(gw, 0.0)`.
+- `fontChar`: maps the full 5x7 glyph into the 1.4-wide cell (no more
+  clipped columns), 3x3 supersampled AA.
+- `textBand` advance fixed to a true 1.4-unit character advance with seamless
+  current+next-char tiling and a correct vertical mask.
+
+Audited the whole shader for the same class of GLSL-4.10 hazards (float→int
+call args, `vecN(vecM)` constructors, non-literal array sizes, int division) —
+all clean.
+
+---
 # v2.3.0 — NovaScene (correct 3D + interacting layers + demoscene)
 
 ## Correct perspective / FOV / parallax on every layer
