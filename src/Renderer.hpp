@@ -43,7 +43,7 @@ private:
     GLint resolution{-1}, time{-1}, beat{-1}, beatPhase{-1}, kick{-1}, snare{-1}, hat{-1},
           bass{-1}, melody{-1}, energy{-1}, drop{-1}, mix{-1}, section{-1}, local{-1},
           quality{-1}, scene{-1}, prevScene{-1}, transition{-1}, stereo{-1},
-          low{-1}, mid{-1}, high{-1};
+          low{-1}, mid{-1}, high{-1}, seed{-1};
   } u_;
   struct PostUniforms { GLint resolution{-1}, sceneTex{-1}, time{-1}, kick{-1}, snare{-1}, energy{-1}, beat{-1}, quality{-1}; } p_;
   struct TextUniforms { GLint resolution{-1}, time{-1}; } t_;
@@ -59,6 +59,7 @@ private:
   static bool decodeCard(const std::filesystem::path& p, int& w, int& h,
                          std::vector<unsigned char>& out);
   int w_{1280}, h_{720};
+  float seed_{0.5f};   // per-run variation seed (set once at init)
   bool diagDone_{false};
   bool direct_{false};
   bool solid_{false};

@@ -5,6 +5,8 @@ uniform sampler2D uScene;
 #define PI 3.14159265359
 float hash21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
 vec3 pal2(float t){return .5+.5*cos(6.28318*(vec3(.33,.50,.10)+t*vec3(1.,.9,.7)));}
+// Beat pulse: 1 on the beat, decaying through it (matches nova.frag's shape).
+float beatPulse(){return exp(-5.5*uBeat);}
 // ACES filmic tone map (unbounded input -> [0,1]).
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){
@@ -57,11 +59,21 @@ void main(){
  // Animated film grain (very subtle, flickers with time).
  float grain=(hash21(gl_FragCoord.xy+floor(uTime*60.0))-.5)*.03;
  c+=vec3(grain);
- // Tone map (ACES) + gentle saturation + gamma
- c=aces(c*1.25);
- c=mix(vec3(dot(c,vec3(.299,.587,.114))),c,1.07);
- c=pow(max(c,vec3(0.)),vec3(.92));
- // Beat flash: a brief white lift on strong beats.
- c+=vec3(1.)*uKick*uBeat*.06;
- fragColor=vec4(c,1);
+  // ---- HDR handling ----
+  // Exposure: a base exposure + a music-reactive lift so the frame brightens
+  // on energetic passages (the show "pops" on the drop). Then a soft
+  // highlight roll-off BEFORE the ACES tone-map preserves detail in the bright
+  // areas (the bloom/glint cores don't just clip to white) - a Reinhard-ish
+  // knee that tames the >1.0 HDR peaks while keeping their color.
+  float exposure=1.20*(1.0+0.18*uEnergy+0.10*beatPulse());
+  vec3 h=c*exposure;
+  // Highlight roll-off: compress the >1.0 peaks with a smooth knee at ~1.0.
+  h=h*(1.0+0.25*h)/(1.0+0.35*h);   // soft HDR knee (keeps hue, tames clipping)
+  // Tone map (ACES) + gentle saturation + gamma.
+  c=aces(h);
+  c=mix(vec3(dot(c,vec3(.299,.587,.114))),c,1.08);
+  c=pow(max(c,vec3(0.)),vec3(.92));
+  // Beat flash: a brief white lift on strong beats.
+  c+=vec3(1.)*uKick*uBeat*.06;
+  fragColor=vec4(c,1);
 }

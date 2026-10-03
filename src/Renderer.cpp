@@ -2,6 +2,7 @@
 #include <iostream>
 #include <vector>
 #include <algorithm>
+#include <cstdlib>
 #include <filesystem>
 // stb_image (public domain, single header) - the one and only place the
 // implementation is compiled in. Used to decode the pre-rendered UBER logo
@@ -211,7 +212,11 @@ void Renderer::makeFbo(){
     U(energy,"uEnergy");U(drop,"uDrop");U(mix,"uMix");U(section,"uSection");U(local,"uLocal");
     U(quality,"uQuality");U(scene,"uScene");U(prevScene,"uPrevScene");
     U(transition,"uTransition");U(stereo,"uStereo");U(low,"uLow");U(mid,"uMid");U(high,"uHigh");
+    U(seed,"uSeed");
     #undef U
+    // Per-run variation seed: a fresh random value every time the app starts,
+    // so each play of the show varies (palettes, noise, glimmer all differ).
+    seed_=float(std::rand()%1000)/1000.0f;
     u_logo=loc(sceneProg_,"uLogo");
     u_logoValid=loc(sceneProg_,"uLogoValid");
     u_logoAspect=loc(sceneProg_,"uLogoAspect");
@@ -299,6 +304,7 @@ void Renderer::draw(const MusicalControls&c,const SceneState&s){
   glUniform1i(u_.scene,int(s.current));glUniform1i(u_.prevScene,int(s.previous));
   glUniform1f(u_.transition,s.transitionSpeed);
   glUniform1f(u_.stereo,c.stereo);glUniform1f(u_.low,c.low);glUniform1f(u_.mid,c.mid);glUniform1f(u_.high,c.high);
+  glUniform1f(u_.seed,seed_);
   // UBER logo cards: bind the 2D texture array (unit 0) and tell the shader
   // how many cards are loaded + their aspect, so the opener cycles the images
   // (else the shader-drawn wordmark).

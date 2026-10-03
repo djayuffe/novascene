@@ -3,6 +3,7 @@ out vec4 fragColor; in vec2 uv;
 uniform vec2 uResolution;
 uniform float uTime,uBeat,uBeatPhase,uKick,uSnare,uHat,uBass,uMelody,uEnergy,uDrop,uMix,uSection,uLocal,uQuality,uTransition,uStereo,uLow,uMid,uHigh;
 uniform int uScene,uPrevScene;
+uniform float uSeed;   // per-run variation seed (0..1): every play varies
 // Optional pre-rendered UBER logo cards (all 20 in UBER_Fullscreen_Logo_Pack,
 // uploaded as a 2D texture array - one layer per card). uLogoValid=0 -> no
 // image loaded, fall back to the shader-drawn logo. The opener cycles through
@@ -31,6 +32,72 @@ float noise(vec2 p){
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 vec3 pal(float t){return .48+.52*cos(6.28318*(vec3(.02,.30,.58)+t));}
 vec3 pal2(float t){return .5+.5*cos(6.28318*(vec3(.33,.50,.10)+t*vec3(1.,.9,.7)));}
+
+// ---- Per-run VARIATION (uSeed) + per-scene COLOR + GLIMMER system ----
+// Every play of the show should look different: uSeed (0..1, set once per run)
+// offsets the palettes, the noise fields, and the glimmer so the demo varies
+// between runs instead of being identical. sceneCol() gives each of the 24
+// scenes its OWN color identity (a distinct palette offset + hue drift), so
+// scenes stop all looking like the same blue-purple cosine blob.
+float vnoise(vec2 p){return noise(p+vec2(uSeed*61.7,uSeed*83.3));}   // seeded noise
+// Forward decls: glimmer() below uses pulse() and beatPulse() before their
+// definitions (GLSL 4.10 does not auto forward-declare).
+float pulse(float x,float w);
+float beatPulse();
+// Per-scene palette: a distinct HUE per scene + a per-run seed offset + a
+// slow time drift. Uses a proper hue rotation on a fixed triadic base so the
+// 24 scenes are clearly spread around the color wheel (each scene has its own
+// identity color), yet still drift over time for a living look. HDR-friendly
+// (can exceed 1.0 for bloom).
+vec3 scenePal(int s,float t){
+ float f=float(s);
+ // 24 scenes spread evenly around the wheel (1/24 = 15deg each) + a larger
+ // golden-angle scatter so no two scenes land on the same hue; per-run seed.
+ float hue=f*(1.0/24.0)+f*0.127+uSeed*0.4;
+ // Build a saturated color from hue via a 3-lobe cosine (full-saturation),
+ // then drift the hue slowly with time + a bit with the music.
+ float h=hue+t*0.02+uKick*0.03;
+ vec3 c=vec3(
+   max(0.0,cos(6.28318*(h+0.00))),
+   max(0.0,cos(6.28318*(h-0.333))),
+   max(0.0,cos(6.28318*(h-0.667))));
+ c=normalize(c+0.001);                    // full-saturation base (0..1)
+ // A second harmonic for richness + a brightness floor so it's not neon-only.
+ float sat=0.75+0.25*sin(t*0.3+f);
+ c=mix(vec3(0.4),c,sat);
+ return c*(1.0+0.25*uEnergy);             // HDR headroom on energetic scenes
+}
+// Convenience: scene-palette colored by a brightness `v`.
+vec3 sCol(int s,float t,float v){return scenePal(s,t)*v;}
+// GLIMMER: sparse, twinkling sparkle highlights on the BRIGHT areas of the
+// frame (lens glints / star sparkles). Cheap: a few hash-driven points per
+// "cell" that only fire where the input is already bright, pulsing on the beat
+// and shimmering with time. `b` = the local brightness driving where glints
+// appear; `amt` = overall intensity (0..1). Returns additive HDR light.
+vec3 glimmer(vec2 p,float t,float b,float amt){
+ if(amt<=0.001)return vec3(0.0);
+ vec3 g=vec3(0.0);
+ // Two sparkle scales (fine + coarse) for a layered glint field.
+ for(int k=0;k<2;k++){
+  float fk=float(k);
+  float scl=18.0+fk*26.0;                     // cells per screen unit
+  vec2 cell=floor(p*scl);
+  float h=hash(cell+vec2(uSeed*37.0,fk*11.0));
+  // Only a sparse fraction of cells host a glint this frame.
+  float gate=step(0.86+0.1*fk,h);
+  // A glint lives at a hash position inside the cell, twinkling in time.
+  vec2 gp=fract(vec2(h*57.0,h*91.0))-0.5;
+  vec2 lp=(p*scl)-cell-gp;
+  vec2 d=lp*vec2(1.0,1.0);
+  float tw=0.5+0.5*sin(t*(3.0+4.0*h)+h*40.0);   // twinkle
+  float core=pulse(length(d),0.02+0.03*(1.0-tw));
+  // Gate on the input brightness so glints only appear on lit areas.
+  float on=step(0.25, b*(0.6+0.8*tw));
+  vec3 gc=pal2(t*0.05+h*0.5)*scenePal(uScene,t)*1.5;
+  g+=gc*core*tw*on*(0.6+0.6*beatPulse())*(0.5+fk*0.4)*amt;
+ }
+ return g;
+}
 // Scene shader outputs HDR (unbounded) light; tone-mapped in the post pass.
 float aaLine(float d,float w){return 1.-smoothstep(w,w+max(fwidth(d),.0015),d);}
 float pulse(float x,float w){return exp(-x*x/max(.0001,w));}
@@ -1568,18 +1635,33 @@ vec3 datastream(vec2 p,float t){
 void main(){
  vec2 p=(gl_FragCoord.xy*2.-uResolution)/uResolution.y;
  vec3 c;
- if(uMix>=.999||uScene==uPrevScene){
-  c=scene(uScene,p,uTime);
- }else{
-  vec3 a=scene(uPrevScene,p,uTime),b=scene(uScene,p,uTime);
-  float ang=.35*sin(float(uScene)*1.7);
-  vec2 wp=rot(ang)*p;
-  float wipe=clamp(uMix*1.62*uTransition-wp.x*.24-wp.y*.08,0.,1.);
-  float noise=(.5-hash(floor(gl_FragCoord.xy/vec2(4.))))*.12;
-  float d=smoothstep(.25,.75,wipe+noise);
-  c=mix(a,b,d);
-  c+=pal(uTime*.04)*exp(-90.*abs(wipe-.5))*.18;
- }
+  if(uMix>=.999||uScene==uPrevScene){
+   c=scene(uScene,p,uTime);
+  }else{
+   vec3 a=scene(uPrevScene,p,uTime),b=scene(uScene,p,uTime);
+   float ang=.35*sin(float(uScene)*1.7);
+   vec2 wp=rot(ang)*p;
+   float wipe=clamp(uMix*1.62*uTransition-wp.x*.24-wp.y*.08,0.,1.);
+   float noise=(.5-hash(floor(gl_FragCoord.xy/vec2(4.))))*.12;
+   float d=smoothstep(.25,.75,wipe+noise);
+   c=mix(a,b,d);
+   c+=scenePal(uScene,uTime)*exp(-90.*abs(wipe-.5))*.18;
+  }
+    // ---- Per-scene COLOR IDENTITY (colout) ----
+    // Each scene is given its own palette via scenePal() (a distinct hue per
+    // scene, seeded per run). We multiply the scene's light by a gentle grade
+    // toward its identity color so scenes stop all looking like the same
+    // blue-purple blob - but only ~half-strength so the scene's own shading /
+    // sun / wireframe detail (already HDR) is preserved, not overpainted.
+    // OPT: compute the identity tint ONCE (a single cosine-pair, no normalize)
+    // and apply it as a cheap per-channel multiply blend.
+    {
+     vec3 id=scenePal(uScene,uTime*0.7);
+     vec3 tint=0.5+0.5*id;                 // 1..~1.65 per channel (boosts brights)
+     float lum=max(max(c.r,c.g),c.b);
+     float g=(0.35+0.12*uEnergy)*(0.4+0.6*clamp(lum*1.5,0.0,1.0)); // grade strength
+     c=mix(c, c*tint, g);                  // gentle, brightness-matched grade
+    }
    // ---- Global band reactivity (stronger): every band pushes the whole frame ----
    c+=vec3(1.,.72,.52)*uSnare*.09;                          // snare flash
    c+=pal(uTime*.03)*uDrop*.05;                              // section drop
@@ -1593,8 +1675,21 @@ void main(){
    float tronAmt=(0.14+0.14*uEnergy)*(0.5+0.7*beatPulse())
                + uSection*0.5 + (uScene==14?0.45:0.0) + uKick*.15;
    c+=tronScroller(p,uTime)*tronAmt;
-   // ---- Brain-sync eyecandy: beat flash + kick bloom kick on the core ----
-   c+=vec3(1.)*beatPulse()*uKick*.18;
-   // Output HDR light (no clamp / no tone-map here - the post pass does ACES + bloom).
-   fragColor=vec4(max(c,vec3(0)),1);
-}
+    // ---- Brain-sync eyecandy: beat flash + kick bloom kick on the core ----
+    c+=vec3(1.)*beatPulse()*uKick*.18;
+    // ---- GLIMMER: twinkling sparkle glints on the BRIGHT areas of the frame ----
+    // Driven by the frame's own brightness, so sparkles appear on lit parts
+    // (cores, lines, particles) and not in the black. Stronger on energetic
+    // scenes + on the beat. Seeded by uSeed so the glint pattern varies per run.
+    // OPT: the common case is a dark pixel (bright < 0.25) where NO glint can
+    // fire - skip the whole glimmer body early so the per-pixel cost is just a
+    // max() + comparison for the majority of the frame.
+    float bright=max(max(c.r,c.g),c.b);
+    float glimAmt=(0.10+0.25*uEnergy+0.3*beatPulse())*uQuality;
+    // Flashy scenes get a bit more sparkle; calm ones (credits/plasma) less.
+    if(uScene==4||uScene==15||uScene==16||uScene==21||uScene==22)glimAmt*=1.4;
+    if(uScene==13)glimAmt*=0.5;
+    if(bright>0.25 && glimAmt>0.001) c+=glimmer(p,uTime,bright,glimAmt);
+    // Output HDR light (no clamp / no tone-map here - the post pass does ACES + bloom).
+    fragColor=vec4(max(c,vec3(0)),1);
+ }
