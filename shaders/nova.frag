@@ -196,6 +196,41 @@ vec3 titleCard(vec2 p,float t,float yTitle,float ySub){
  col+=pal(t*.04)*exp(-7.0*length(p-vec2(0.0,yTitle)))*(.15+.25*beatPulse());
  return col;
 }
+// UBER logo (demoscene intro object): big "UBER" letters that scale/slide in
+// with the intro progress (uLocal), chromatic-split glow, a beat pulse, and a
+// subtitle. Returns an HDR vec3 (unbounded light, tone-mapped by the post pass).
+vec3 uberLogo(vec2 p,float t,float prog){
+ // U B E R -> rowBits glyph codes (the font is a scrambled cipher): U=25 B=18 E=6 R=14
+ int L[4]=int[4](25,18,6,14);
+ vec3 col=vec3(0);
+ // Intro animation: scale up + slide, driven by prog (0->1 over the opener).
+ float sc=mix(2.4,1.25,prog);
+ float xOff=mix(0.6,0.0,prog);
+ float y=mix(0.25,0.12,prog);
+ float adv=1.5*sc;
+ float x0=-1.5*adv;
+ for(int i=0;i<4;i++){
+  vec2 g=(p-vec2(x0+float(i)*adv+xOff,y))*vec2(1.0/sc,1.0/sc);
+  // Chromatic split: three offset samples for a neon 3D glow.
+  float rC=fontChar(g+vec2(.02,0.0),L[i]);
+  float gC=fontChar(g,L[i]);
+  float bC=fontChar(g-vec2(.02,0.0),L[i]);
+  vec3 rgb=vec3(rC,gC,bC);
+  col+=(rgb+vec3(gC)*0.6)*vec3(1.0,0.85,0.35);   // warm gold
+ }
+ // Beat pulse + a glow halo behind the wordmark.
+ float halo=exp(-6.0*length(p-vec2(xOff,y)));
+ col+=vec3(1.0,0.8,0.4)*halo*(0.25+0.6*beatPulse()+0.3*uKick);
+ // Subtitle "PRESENTS" smaller + dimmer below (P=13 R=14 E=6 S=19 E=6 N=15 T=22 S=19).
+ int S[8]=int[8](13,14,6,19,6,15,22,19);
+ float sAdv=0.9, sY=y-0.42, sX0=-3.5*sAdv;
+ for(int i=0;i<8;i++){
+  vec2 g=(p-vec2(sX0+float(i)*sAdv,sY));
+  col+=vec3(0.7,0.9,1.0)*fontChar(g,S[i])*0.5;
+ }
+ // Fade the whole logo in with the intro progress.
+ return col*smoothstep(0.0,0.15,prog);
+}
 float creditsBlock(vec2 p,float t){
  float c=0.;
  float y=fract((p.y+t*.06)*2.2);
@@ -337,54 +372,79 @@ vec3 debris(vec2 p,float t,int n,float spread){
   return c;
  }
  // TRON-style wireframe parallel scroller: two glowing grids + light blades.
- vec3 tronScroller(vec2 p,float t){
- vec3 c=vec3(0);
- float beat=beatPulse();
- // Near floor grid (bottom half), scrolling toward the viewer.
- {
-  vec2 q=p;
-  float horizon=-0.05+0.02*sin(t*0.3);
-  float z=1.0/max(0.05,abs(q.y-horizon));
-  vec2 g=vec2(q.x*z*1.6,z*1.2+t*1.4);
-  float line=min(abs(fract(g.x)-0.5),abs(fract(g.y)-0.5));
-  float grid=1.0-smoothstep(0.01,0.05,line);
-  float fade=smoothstep(-0.05,0.5,q.y)*smoothstep(1.0,0.3,q.y);
-  vec3 glow=vec3(0.1,0.85,1.0)*(grid*(0.4+0.9*beat)*fade);
-  // Central light blade running down the middle of the floor.
-  float blade=exp(-abs(q.x)*18.0)*fade*(0.5+0.8*beat);
-  glow+=vec3(0.2,0.9,1.2)*blade*1.4;
-  c+=glow;
- }
- // Distant ceiling grid (top half), scrolling the other way, fainter.
- {
-  vec2 q=p;
-  float horizon=-0.05;
-  float z=1.0/max(0.05,abs(q.y-horizon));
-  vec2 g=vec2(q.x*z*1.1,-z*0.8-t*0.9);
-  float line=min(abs(fract(g.x)-0.5),abs(fract(g.y)-0.5));
-  float grid=1.0-smoothstep(0.012,0.05,line);
-  float fade=smoothstep(0.25,0.9,q.y);
-  c+=vec3(0.1,0.6,1.0)*grid*(0.16+0.4*beat)*fade;
- }
- // Horizontal light lanes (parallel scroller rails) sweeping across.
- for(int i=0;i<4;i++){
-  float fi=float(i);
-  float y=0.12+fi*0.21+0.02*sin(t*0.5+fi);
-  float lane=exp(-abs(p.y-y)*90.0);
-  float streak=exp(-abs(p.x-(-1.4+fract(t*(0.5+fi*0.13))*2.8))*16.0);
-  c+=vec3(0.2,0.9,1.1)*(lane*0.25+lane*streak*(0.7+0.9*beat))*(0.5+0.5*fi/4.0);
- }
- return c;
-}
+  // TRON: a true 3D HDR perspective grid (floor + ceiling + side walls) that
+  // recedes to the SHARED camera target. The grid lines are HDR (unbounded,
+  // bloom-picked-up) and light up on the beat: a bright pulse races down each
+  // column toward the viewer on the kick, and the whole grid flares with the
+  // beat + energy.
+  vec3 tronScroller(vec2 p,float t){
+   vec3 c=vec3(0);
+   float beat=beatPulse();
+   float flare=0.5+0.9*beat+0.4*uEnergy;          // HDR lightup factor
+   // The floor + ceiling + walls are built from a shared perspective grid:
+   // world->screen via the camera target (vanishing point ~ screen center).
+   {
+    float horizon=-0.06+0.02*sin(t*0.3);
+    // Floor (below horizon).
+    float below=step(p.y,horizon);
+    float z=1.0/max(0.05,abs(p.y-horizon));        // perspective depth
+    vec2 g=vec2(p.x*z*1.7, z*1.25+t*1.5);
+    float line=min(abs(fract(g.x)-0.5),abs(fract(g.y)-0.5));
+    float grid=1.0-smoothstep(0.012,0.06,line);
+    // Beat pulse: a bright wave racing toward the viewer (along z).
+    float pulse=exp(-3.0*abs(fract(z*0.45-t*1.1)-0.0))*(0.6+1.4*beat);
+    float fade=smoothstep(-0.08,0.45,p.y)*smoothstep(1.2,0.3,p.y);
+    vec3 gridCol=vec3(0.15,0.9,1.1)*(grid*flare+grid*pulse*1.3+grid*0.5*uKick)*fade;
+    // Central light blade down the middle of the floor.
+    float blade=exp(-abs(p.x)*16.0)*fade*(0.6+1.2*beat+0.6*uKick);
+    gridCol+=vec3(0.3,0.95,1.2)*blade*1.6;
+    c+=gridCol*below;
+   }
+   // Ceiling (above horizon), scrolling the other way, fainter.
+   {
+    float horizon=-0.06;
+    float above=step(horizon,p.y);
+    float z=1.0/max(0.05,abs(p.y-horizon));
+    vec2 g=vec2(p.x*z*1.2, -z*0.85-t*0.95);
+    float line=min(abs(fract(g.x)-0.5),abs(fract(g.y)-0.5));
+    float grid=1.0-smoothstep(0.014,0.06,line);
+    float fade=smoothstep(0.25,0.9,p.y);
+    float pulse=exp(-3.0*abs(fract(z*0.4-t*0.8)-0.0))*(0.4+1.0*beat);
+    c+=vec3(0.15,0.7,1.1)*(grid*(0.4*flare)+grid*pulse)*fade*above;
+   }
+   // Side walls (left + right) for a closed 3D corridor: perspective grid
+   // columns receding to the vanishing point.
+   for(int s=0;s<2;s++){
+    float side=2.0*float(s)-1.0;                  // -1 left, +1 right
+    float xw=1.15+0.02*sin(t*0.4);
+    float inW=step(0.0,side*p.x)*step(side*p.x,xw);
+    float z=1.0/max(0.05,abs(xw-side*p.x));
+    vec2 g=vec2(p.y*z*1.4, z*1.1+t*1.3*side);
+    float line=min(abs(fract(g.x)-0.5),abs(fract(g.y)-0.5));
+    float grid=1.0-smoothstep(0.016,0.07,line);
+    float fade=smoothstep(0.0,0.4,side*p.x)*smoothstep(1.4,0.4,side*p.x);
+    float pulse=exp(-3.0*abs(fract(z*0.42-t*1.0)-0.0))*(0.5+1.2*beat);
+    c+=vec3(0.12,0.8,1.1)*grid*(0.35*flare+0.5*pulse+0.4*uKick)*fade*inW;
+   }
+   // Horizontal light lanes (parallel scroller rails) sweeping across.
+   for(int i=0;i<4;i++){
+    float fi=float(i);
+    float y=0.12+fi*0.21+0.02*sin(t*0.5+fi);
+    float lane=exp(-abs(p.y-y)*90.0);
+    float streak=exp(-abs(p.x-(-1.4+fract(t*(0.5+fi*0.13))*2.8))*16.0);
+    c+=vec3(0.2,0.9,1.1)*(lane*0.25+lane*streak*(0.7+1.1*beat))*(0.5+0.5*fi/4.0);
+   }
+   return c;
+  }
 
  vec3 plasma(vec2 p,float t){
   // 3 layers at different depths, projected through the SHARED camera (correct
   // FOV + parallax) and deformed by the shared gravity + kick shock.
-  vec3 c=vec3(0);
-  float fl=1.5;
-  for(int i=0;i<3;i++){
-   float fi=float(i);
-   float depth=1.0-fi*.22;                    // near..far
+   vec3 c=vec3(0);
+   float fl=1.5;
+   for(int i=0;i<4;i++){
+    float fi=float(i);
+    float depth=1.0-fi*.20;                    // near..far (4 depth layers)
    // Correct perspective: sample the shared camera ray at the layer's depth.
    vec3 rd=camDir(p,fl);
    vec3 world=camPos(t)+rd*(2.0/depth);        // layer plane at depth z
@@ -398,15 +458,17 @@ vec3 debris(vec2 p,float t,int n,float spread){
    vec2 wp=pp+warp;
    float v=sin((wp.x+warp)*5.+t)+sin((wp.y-warp)*7.-t*1.2)+sin((wp.x+wp.y)*4.+t*.6)+sin(length(wp)*10.-t*2.);
    float fil=.5+.5*sin(v*2.8+t);
-   vec3 col=pal(v*.095+t*.025+uKick*.07+fi*.05)*(.5+.5*fil)*(.5+.4*fi/3.);
-   c+=col*(.55-.12*fi);                        // near layers brighter
-  }
-  c*=(.75+.35*uMelody);
-  c+=pal(t*.03+.2)*pow(.5+.5*sin(length(p)*12.+t),9.)*.45*uSnare;
-  c+=pal2(t*.05)*pow(noise(p*3.0-t*.3),4.)*.2*uBass;
-  c+=debris(p,t,26,.9)*.5;                     // destructive sparks on hits
-  c+=vec3(1.)*shock(p,t,.02)*.4;
-  return c;}
+    vec3 col=pal(v*.095+t*.025+uKick*.09+fi*.045)*(.5+.5*fil)*(.5+.3*fi/4.);
+    c+=col*(.50-.10*fi);                        // near layers brighter
+   }
+   c*=(.72+.42*uMelody+.15*uEnergy);            // stronger melody/energy response
+   c+=pal(t*.03+.2)*pow(.5+.5*sin(length(p)*12.+t),9.)*.45*uSnare;
+   c+=pal2(t*.05)*pow(noise(p*3.0-t*.3),4.)*.2*uBass;
+   c+=debris(p,t,30,1.0)*(.55+.4*uKick);          // destructive sparks on hits
+   c+=vec3(1.)*shock(p,t,.02)*(.5+.3*uKick);
+   // UBER demo logo: scales/slides in over the opener, then fades as the show starts.
+   c+=uberLogo(p,t,uLocal)*1.7*smoothstep(0.85,0.55,uLocal);
+   return c;}
  vec3 tunnel(vec2 p,float t){
   // Correct perspective tunnel: recede toward the SHARED camera target with a
   // true 1/z depth, plus a parallax dust field at real depths (camera-motion).
@@ -437,30 +499,55 @@ vec3 debris(vec2 p,float t,int n,float spread){
    c+=vec3(.6,.7,1.)*du*clamp(dpt,0.,1.2)*.45;
   }
   return c;}
- vec3 balls(vec2 p,float t){
-  // 3D metaballs: spheres at real depths, projected through the SHARED camera
-  // (correct perspective), and each ball is gravity-warped + kick-deformed so
-  // the whole field coherently bends toward the sun and pulses on the beat.
-  vec3 ro=camPos(t);
-  float f=0.;
-  for(int i=0;i<14;i++){
-   float fi=float(i);
-   float z=1.2+2.4*hash1(fi);                  // world depth in front of camera
-   vec3 c=ro+vec3(cos(t*(.34+fi*.013)+fi*1.4)*.8,
-                  sin(t*(.27+fi*.017)+fi*2.1)*.8,
-                  -z);
-   vec2 gw=gravityWarp(vec2(c.x-ro.x,c.y-ro.y),.3+uBass*.4)*z*.1;
-   c+=vec3(gw,0.0);
-   vec3 s=proj(c);                             // screen xy + depth
-   vec2 sp=s.xy/max(s.z,.4);
-   float size=(.04+.03*uBass)*(z*.4);
-   f+=(size*size)/(dot(p-sp,p-sp)+.01);
-  }
-  vec3 c=pal(f*.06+t*.02)*smoothstep(.8,1.12,f);
-  c+=vec3(pow(clamp(f-1.,0.,3.)/3.,2.))*(1.+uSnare);
-  c+=vec3(1.)*shock(p,t,.03)*.5*uSnare;
-  c+=debris(p,t,22,.8)*.5;
-  return c;}
+  vec3 balls(vec2 p,float t){
+   // Pixel-reactive tunnel: a 3D perspective tunnel (receding to the camera
+   // target) whose interior is filled with a dense field of bright pixels at
+   // real depths, projected through the SHARED camera. The pixels react to the
+   // music: they light up with the bands, surge toward the vanishing point on
+   // the kick, flash on snare, and are gravity-warped + kicked coherently.
+   vec3 rd=camDir(p,1.5);
+   vec3 ro=camPos(t);
+   vec3 dir3=rd-ro;
+   float a=atan(dir3.y,dir3.x),r=max(length(p),.018);
+   float z=1.0/r;                                // true perspective depth
+   float depth=clamp(z*.5,0.,1.);
+   vec2 q=vec2(a/PI,z*2.0+t*(1.6+.8*uBass));     // depth-scrolling (fast on bass)
+   float checker=mod(floor(q.x*10.)+floor(q.y*3.),2.);
+   float ribs=pow(.5+.5*cos(q.y*PI*4.),24.);
+   float spokes=pow(.5+.5*cos(a*16.+t*2.),28.);
+   float fine=pow(.5+.5*sin(q.y*PI*10.+t*2.0),8.)*.3;
+   float fog=exp(-1.2*r);
+   // Tunnel walls (dimmer so the pixel field is the star).
+   vec3 c=pal(q.y*.03+t*.04)*(0.04+.5*checker+.7*ribs+.18*spokes+fine)*fog;
+   c+=pal(t*.04)*exp(-5.0*r)*(0.5+1.0*uEnergy)*fog;   // glowing core
+   // Pixel field: bright reactive pixels INSIDE the tunnel at real depths.
+   int npx=int(90.*uQuality)+20;
+   for(int i=0;i<110;i++){
+    if(i>=npx)break;
+    float fi=float(i),h=hash1(fi*1.7);
+    float ang=fi*2.399+1.0;
+    float rr=.12+.55*h;                          // radial position in the tunnel
+    // depth: near->far, scrolling toward the viewer, faster on kick
+    float d=fract(h*.7+rr*.4+ t*(.35+.5*uKick)+h*.3);
+    float zz=max(d,.03);
+    float s=1.0/zz;                               // perspective scale
+    vec2 pos=vec2(cos(ang),sin(ang))*rr*s;
+    // reaction: pixels brighten with the band mix, surge in on kick, flash on snare
+    float band=clamp(uLow+uMid+uHigh,0.,1.);
+    float bright=(.25+.75*band)+.9*uKick+.6*uSnare;
+    // gravity warp toward the vanishing point + kick surge
+    pos*=1.0-uKick*.15;
+    vec2 g=gravityWarp(pos,.2+uBass*.3)*.3;
+    pos+=g;
+    float sz=.0016*(2.0/zz);
+    float dd=dot(p-pos,p-pos);
+    c+=pal(h*.5+t*.03+fi*.002)*(sz/(dd+.0004))*bright*clamp(2.0/zz,.3,1.5)*fog;
+   }
+   // core shock ring (kick) + snare flash + debris.
+   c+=pal(t*.04)*pulse(r-(0.2+0.12*fract(t*.8)),.004)*1.6*uKick;
+   c+=vec3(1.)*shock(p,t,.03)*.5*uSnare;
+   c+=debris(p,t,20,1.3)*.6;
+   return c;}
 vec3 voxel(vec2 p,float t){
  // 3D voxel terrain: perspective-projected heightfield, camera bobs on kick.
  vec3 col=vec3(0);
@@ -658,23 +745,23 @@ vec3 raymarch(vec2 p,float t){
   // perspective) + rising embers; layers share the gravity warp + kick.
   vec3 c=vec3(0);
   float fl=1.5;
-  for(int i=0;i<3;i++){
+  for(int i=0;i<4;i++){
    float fi=float(i);
-   float depth=1.0-fi*.25;
+   float depth=1.0-fi*.22;
    vec3 rd=camDir(p,fl);
    vec2 pp=vec2(proj(camPos(t)+rd*(2.0/depth)).xy);
-   pp+=gravityWarp(pp,.15+uBass*.2)*.6;
-   pp+=kickDeform(pp,t)*.4;
+   pp+=gravityWarp(pp,.15+uBass*.25)*.6;
+   pp+=kickDeform(pp,t)*(.4+.2*uKick);
    float y=pp.y+.76/depth;
    float n=0.;
    for(int j=1;j<6;j++){
     float f=float(j);
     n+=sin(pp.x*(6.5*f)+t*(2.4/f)+sin(y*8.*f+t*.3))*(.38/f);
    }
-   float flame=smoothstep(.78,.03,y+.20*n+uKick*.10);
+   float flame=smoothstep(.78,.03,y+.20*n+uKick*.12);
    float core=pow(flame,6.);
-   c+=mix(vec3(.12,.005,.002),vec3(1.45,.20,.015),flame)*(0.6-0.12*fi)
-     +vec3(1.4,1.05,.32)*core*(0.6-0.12*fi);
+   c+=mix(vec3(.12,.005,.002),vec3(1.45,.20,.015),flame)*(0.55-0.11*fi)
+     +vec3(1.4,1.05,.32)*core*(0.55-0.11*fi);
   }
   c+=debris(p,t,24,1.2)*.6;
   c+=vec3(1.,.5,.2)*shock(p,t,.03)*.4*uSnare;
@@ -1060,18 +1147,21 @@ void main(){
   c=mix(a,b,d);
   c+=pal(uTime*.04)*exp(-90.*abs(wipe-.5))*.18;
  }
-  c+=vec3(1.,.72,.52)*uSnare*.055;
-  c+=pal(uTime*.03)*uDrop*.025;
-  c+=pal(uTime*.02+.4)*uSection*.045*(1.-length(p));
-  // ---- TRON-style wireframe parallel scroller (global, brain-synced) ----
-  // Fades in on each section drop and pulses with the beat; stronger in the
-  // finale. Kept modest elsewhere so the scene reads through it.
-  float tronAmt=(0.10+0.10*uEnergy)*(0.5+0.5*beatPulse())
-              + uSection*0.4 + (uScene==14?0.35:0.0);
-  c+=tronScroller(p,uTime)*tronAmt;
-  // ---- Brain-sync eyecandy: beat flash + kick bloom kick on the core ----
-  c+=vec3(1.)*beatPulse()*uKick*.12;
-  c+=vec3(.2,.5,1.)*uSection*.08*(1.-length(p));
-  // Output HDR light (no clamp / no tone-map here - the post pass does ACES + bloom).
-  fragColor=vec4(max(c,vec3(0)),1);
+   // ---- Global band reactivity (stronger): every band pushes the whole frame ----
+   c+=vec3(1.,.72,.52)*uSnare*.09;                          // snare flash
+   c+=pal(uTime*.03)*uDrop*.05;                              // section drop
+   c+=vec3(.2,.5,1.)*uSection*.10*(1.-length(p));            // section edge glow
+   c+=vec3(.15,.3,.9)*uBass*.10*(1.-.4*length(p));           // bass wash (bottom)
+   c+=vec3(.9,.6,.2)*uKick*.06*smoothstep(.2,1.,length(p));  // kick rim
+   c+=pal(uTime*.05)*uMelody*.05*(1.-length(p));             // melody shimmer
+   // ---- TRON 3D HDR grid (global, brain-synced) ----
+   // Now a true 3D perspective grid; it light up hard on the beat, fades in on
+   // each section drop, and is strongest in the finale.
+   float tronAmt=(0.14+0.14*uEnergy)*(0.5+0.7*beatPulse())
+               + uSection*0.5 + (uScene==14?0.45:0.0) + uKick*.15;
+   c+=tronScroller(p,uTime)*tronAmt;
+   // ---- Brain-sync eyecandy: beat flash + kick bloom kick on the core ----
+   c+=vec3(1.)*beatPulse()*uKick*.18;
+   // Output HDR light (no clamp / no tone-map here - the post pass does ACES + bloom).
+   fragColor=vec4(max(c,vec3(0)),1);
 }

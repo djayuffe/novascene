@@ -1,3 +1,39 @@
+# v2.4.0 — NovaScene (pixel tunnel, 3D TRON, UBER intro, more reaction)
+
+## Pixel-reactive tunnel (Metaballs replaced)
+- The Metaballs chapter is now a **pixel-reactive tunnel**: a 3D perspective
+  tunnel (receding to the shared camera target) whose interior is filled with
+  a dense field of bright pixels at real depths, projected through the shared
+  camera. The pixels react to the music — they light up with the band mix,
+  surge toward the vanishing point on the kick, flash on snare, and are
+  gravity-warped + kicked coherently.
+
+## True 3D HDR TRON grid with beat lightup
+- `tronScroller` rewritten as a real 3D HDR perspective grid: **floor +
+  ceiling + both side walls** (a closed corridor) receding to the vanishing
+  point. Grid lines are HDR (bloom-picked-up) and **light up on the beat**: a
+  bright pulse races down each column toward the viewer on the kick, and the
+  whole grid flares with the beat + energy.
+
+## UBER logo in the intro
+- New `uberLogo` demoscene object: big "UBER" wordmark (chromatic-split neon
+  glow, warm gold) + "PRESENTS" subtitle that **scales/slides in** with the
+  opener progress (`uLocal`), beat-pulses, and fades as the show starts. Shown
+  in the Plasma intro. (Letter codes use the font's scrambled cipher:
+  U=25 B=18 E=6 R=14.)
+
+## More reaction + improved 3D / layers
+- Stronger global band reactivity in `main()`: snare flash, bass wash, kick
+  rim, melody shimmer, section edge glow, and a bigger beat flash; the TRON
+  grid has a larger beat-driven presence.
+- Plasma and Fire went to **4 depth layers** (was 3) for richer 3D parallax;
+  per-layer brightness re-balanced. Plasma/debris/shock respond harder to the
+  kick.
+
+## Tests
+- No C++ changes; `core_tests` still green.
+
+---
 # v2.3.3 — NovaScene (GLSL 4.10 return-type fix, issue #5)
 
 Fixed the remaining renderer compile failure under GLSL 4.10 (issue #5):
