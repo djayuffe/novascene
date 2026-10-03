@@ -1,8 +1,11 @@
 #include "Renderer.hpp"
 #include <iostream>
+#include <vector>
+#include <algorithm>
+#include <filesystem>
 // stb_image (public domain, single header) - the one and only place the
 // implementation is compiled in. Used to decode the pre-rendered UBER logo
-// card JPGs into an RGB texture.
+// card JPGs/PNGs into RGB textures.
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 namespace ss {
@@ -67,33 +70,116 @@ void Renderer::makeFbo(){
   if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)throw std::runtime_error("FBO incomplete");
    glBindFramebuffer(GL_FRAMEBUFFER,0);
  }
- // Decode the logo card (JPG/PNG) with stb_image and upload it as an sRGB GL
- // texture. Best-effort: any failure leaves logoTex_==0 so the shader-drawn
- // logo is used instead. Never throws.
- bool Renderer::loadLogo(const std::filesystem::path&p){
-  if(logoTex_){glDeleteTextures(1,&logoTex_);logoTex_=0;}
-  int w=0,h=0,comp=0;
-  unsigned char*px=stbi_load(p.string().c_str(),&w,&h,&comp,3);   // force RGB
-  if(!px||w<2||h<2){
+  // Decode a single card (JPG/PNG) with stb_image into a contiguous RGB buffer
+  // (3 bytes/pixel, top-down). Shared by loadLogo and loadLogoSequence.
+  bool Renderer::decodeCard(const std::filesystem::path&p,int&w,int&h,std::vector<unsigned char>&out){
+   int comp=0;
+   unsigned char*px=stbi_load(p.string().c_str(),&w,&h,&comp,3);   // force RGB
+   if(!px||w<2||h<2){
     if(px)stbi_image_free(px);
+    return false;
+   }
+   out.assign(px,px+size_t(w)*h*3);
+   stbi_image_free(px);
+   return true;
+  }
+  // Decode the logo card (JPG/PNG) with stb_image and upload it as a 2D
+  // texture ARRAY (1 layer) so the shader's sampler2DArray works uniformly for
+  // both a single card and a full sequence. Best-effort: any failure leaves
+  // logoTex_==0 so the shader-drawn logo is used instead. Never throws.
+  bool Renderer::loadLogo(const std::filesystem::path&p){
+   int w=0,h=0;std::vector<unsigned char>px;
+   if(!decodeCard(p,w,h,px)){
     std::cerr<<"[logo] could not decode "<<p.string()
              <<" (missing or unsupported) - using shader-drawn UBER logo.\n";
     return false;
+   }
+   logoAspect_=float(w)/float(h);
+   logoCount_=1;
+   if(logoTex_){glDeleteTextures(1,&logoTex_);logoTex_=0;}
+   glGenTextures(1,&logoTex_);
+   glBindTexture(GL_TEXTURE_2D_ARRAY,logoTex_);
+   glPixelStorei(GL_UNPACK_ALIGNMENT,1);
+   glTexImage3D(GL_TEXTURE_2D_ARRAY,0,GL_RGB8,w,h,1,0,GL_RGB,GL_UNSIGNED_BYTE,px.data());
+   glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+   glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+   glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+   glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+   glPixelStorei(GL_UNPACK_ALIGNMENT,4);
+   std::cout<<"[logo] loaded "<<p.filename().string()<<" ("<<w<<"x"<<h
+            <<") as the UBER opener card.\n";
+   return true;
   }
-  logoAspect_=float(w)/float(h);
-  glGenTextures(1,&logoTex_);
-  glBindTexture(GL_TEXTURE_2D,logoTex_);
-  glPixelStorei(GL_UNPACK_ALIGNMENT,1);
-  glTexImage2D(GL_TEXTURE_2D,0,GL_RGB8,w,h,0,GL_RGB,GL_UNSIGNED_BYTE,px);
-  glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
-  glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
-  glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
-  glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
-  stbi_image_free(px);
-  std::cout<<"[logo] loaded "<<p.filename().string()<<" ("<<w<<"x"<<h
-           <<") as the UBER opener card.\n";
-  return true;
- }
+  // Scan `dir` for UBER_*.{jpg,png} cards, sort them by filename (so the
+  // UBER_01..20 order is preserved), and upload them all as one 2D texture
+  // array. All cards are expected to share the same size; the first card's
+  // size defines the array (others are rejected if they differ). The sequence
+  // is what the opener cycles through. Best-effort: returns false if none
+  // decode. Never throws.
+  bool Renderer::loadLogoSequence(const std::filesystem::path&dir){
+   if(!std::filesystem::exists(dir)){
+    std::cerr<<"[logo] sequence dir not found: "<<dir.string()
+             <<" - using shader-drawn UBER logo.\n";
+    return false;
+   }
+   // Collect candidate card paths (UBER_*.jpg/png), sorted by filename so the
+   // UBER_01..20 numbering is the sequence order.
+   std::vector<std::filesystem::path>files;
+   for(const auto&e:std::filesystem::directory_iterator(dir)){
+    if(!e.is_regular_file())continue;
+    const auto f=e.path().filename().string();
+    const auto ext=e.path().extension().string();
+    if(ext==".jpg"||ext==".jpeg"||ext==".png"){files.push_back(e.path());}
+   }
+   std::sort(files.begin(),files.end(),
+    [](const std::filesystem::path&a,const std::filesystem::path&b){
+     return a.filename().string()<b.filename().string();});
+   if(files.empty()){
+    std::cerr<<"[logo] no UBER cards in "<<dir.string()
+             <<" - using shader-drawn UBER logo.\n";
+    return false;
+   }
+   // Decode the first card to learn the shared size + aspect.
+   int w=0,h=0;std::vector<std::vector<unsigned char>>bufs;
+   std::vector<std::string>names;
+   for(const auto&f:files){
+    int fw=0,fh=0;std::vector<unsigned char>b;
+    if(!decodeCard(f,fw,fh,b))continue;
+    if(bufs.empty()){w=fw;h=fh;}
+    else if(fw!=w||fh!=h){
+     std::cerr<<"[logo] skipping "<<f.filename().string()
+              <<" ("<<fw<<"x"<<fh<<") - does not match "<<w<<"x"<<h<<".\n";
+     continue;
+    }
+    bufs.push_back(std::move(b));
+    names.push_back(f.filename().string());
+   }
+   const int n=int(bufs.size());
+   if(n==0){
+    std::cerr<<"[logo] no decodable UBER cards in "<<dir.string()
+             <<" - using shader-drawn UBER logo.\n";
+    return false;
+   }
+   if(n==1)return loadLogo(files.front());   // single card: 1-layer array
+   logoAspect_=float(w)/float(h);
+   logoCount_=n;
+   if(logoTex_){glDeleteTextures(1,&logoTex_);logoTex_=0;}
+   glGenTextures(1,&logoTex_);
+   glBindTexture(GL_TEXTURE_2D_ARRAY,logoTex_);
+   glPixelStorei(GL_UNPACK_ALIGNMENT,1);
+   glTexImage3D(GL_TEXTURE_2D_ARRAY,0,GL_RGB8,w,h,n,0,GL_RGB,GL_UNSIGNED_BYTE,nullptr);
+   for(int i=0;i<n;i++)
+    glTexSubImage3D(GL_TEXTURE_2D_ARRAY,0,0,0,i,w,h,1,GL_RGB,GL_UNSIGNED_BYTE,bufs[size_t(i)].data());
+   glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+   glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+   glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+   glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+   glPixelStorei(GL_UNPACK_ALIGNMENT,4);
+   std::cout<<"[logo] loaded "<<n<<" UBER opener cards ("<<w<<"x"<<h<<") from "
+            <<dir.filename().string()<<".\n";
+   for(int i=0;i<n;i++)std::cout<<"       ["<<i<<"] "<<names[size_t(i)]<<"\n";
+   return true;
+  }
  bool Renderer::init(const std::filesystem::path&d){
   try{
     auto vs=compile(GL_VERTEX_SHADER,readText(d/"fullscreen.vert"));
@@ -129,6 +215,7 @@ void Renderer::makeFbo(){
     u_logo=loc(sceneProg_,"uLogo");
     u_logoValid=loc(sceneProg_,"uLogoValid");
     u_logoAspect=loc(sceneProg_,"uLogoAspect");
+    u_logoCount=loc(sceneProg_,"uLogoCount");
     #define P(field,name) p_.field=loc(postProg_,name)
     P(resolution,"uResolution");P(sceneTex,"uScene");P(time,"uTime");
     P(kick,"uKick");P(snare,"uSnare");P(energy,"uEnergy");P(beat,"uBeat");P(quality,"uQuality");
@@ -212,17 +299,19 @@ void Renderer::draw(const MusicalControls&c,const SceneState&s){
   glUniform1i(u_.scene,int(s.current));glUniform1i(u_.prevScene,int(s.previous));
   glUniform1f(u_.transition,s.transitionSpeed);
   glUniform1f(u_.stereo,c.stereo);glUniform1f(u_.low,c.low);glUniform1f(u_.mid,c.mid);glUniform1f(u_.high,c.high);
-  // UBER logo card: bind the texture (unit 0) and tell the shader whether a
-  // card is loaded + its aspect, so the opener shows the image (else the
-  // shader-drawn wordmark).
+  // UBER logo cards: bind the 2D texture array (unit 0) and tell the shader
+  // how many cards are loaded + their aspect, so the opener cycles the images
+  // (else the shader-drawn wordmark).
   if(logoTex_){
     glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D,logoTex_);
+    glBindTexture(GL_TEXTURE_2D_ARRAY,logoTex_);
     glUniform1i(u_logo,0);
     glUniform1i(u_logoValid,1);
     glUniform2f(u_logoAspect,logoAspect_,1.0f);
+    glUniform1f(u_logoCount,float(logoCount_>0?logoCount_:1));
   }else{
     glUniform1i(u_logoValid,0);
+    glUniform1f(u_logoCount,1.0f);
   }
   glBindVertexArray(vao_);   // empty VAO: triangle comes from gl_VertexID
   glDrawArrays(GL_TRIANGLES,0,3);

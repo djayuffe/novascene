@@ -33,6 +33,10 @@ public:
   // Returns false (and leaves the shader-drawn logo in use) if the file is
   // missing or undecodable. Best-effort: never throws.
   bool loadLogo(const std::filesystem::path& p);
+  // Load a SEQUENCE of UBER logo cards from a directory (all UBER_*.jpg/png,
+  // sorted) into a 2D texture array so the opener cycles through them. Falls
+  // back to loadLogo(single) behavior if only one card is found. Best-effort.
+  bool loadLogoSequence(const std::filesystem::path& dir);
   bool hasLogo() const { return logoTex_ != 0; }
 private:
   struct Uniforms {
@@ -45,9 +49,15 @@ private:
   struct TextUniforms { GLint resolution{-1}, time{-1}; } t_;
   GLuint sceneProg_{}; GLuint postProg_{}; GLuint textProg_{}; GLuint vao_{}; GLuint vbo_{};
   GLuint sceneFbo_{}; GLuint sceneTex_{}; GLuint sceneRbo_{};
-  // Pre-rendered UBER logo card texture (uLogo) + its aspect (w/h).
-  GLuint logoTex_{}; float logoAspect_{16.0f/9.0f};
-  GLint u_logo{-1}, u_logoValid{-1}, u_logoAspect{-1};
+  // Pre-rendered UBER logo cards as a 2D texture array (uLogo). One layer per
+  // card; logoCount_ = how many cards are loaded; logoAspect_ = w/h of the
+  // cards (all 1920x1080 = 16:9).
+  GLuint logoTex_{}; float logoAspect_{16.0f/9.0f}; int logoCount_{0};
+  GLint u_logo{-1}, u_logoValid{-1}, u_logoAspect{-1}, u_logoCount{-1};
+  // Shared decode helper for a single card into an RGB buffer (used by both
+  // loadLogo and loadLogoSequence). Returns false on failure.
+  static bool decodeCard(const std::filesystem::path& p, int& w, int& h,
+                         std::vector<unsigned char>& out);
   int w_{1280}, h_{720};
   bool diagDone_{false};
   bool direct_{false};

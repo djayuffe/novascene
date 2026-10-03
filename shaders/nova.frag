@@ -3,11 +3,15 @@ out vec4 fragColor; in vec2 uv;
 uniform vec2 uResolution;
 uniform float uTime,uBeat,uBeatPhase,uKick,uSnare,uHat,uBass,uMelody,uEnergy,uDrop,uMix,uSection,uLocal,uQuality,uTransition,uStereo,uLow,uMid,uHigh;
 uniform int uScene,uPrevScene;
-// Optional pre-rendered UBER logo card (one of the 20 in UBER_Fullscreen_Logo_Pack).
-// uLogoValid=0 -> no image loaded, fall back to the shader-drawn logo.
-uniform sampler2D uLogo;
+// Optional pre-rendered UBER logo cards (all 20 in UBER_Fullscreen_Logo_Pack,
+// uploaded as a 2D texture array - one layer per card). uLogoValid=0 -> no
+// image loaded, fall back to the shader-drawn logo. The opener cycles through
+// the cards in order; each gets 1/uLogoCount of the opener, with its own
+// transition effect woven between adjacent cards.
+uniform sampler2DArray uLogo;
 uniform int uLogoValid;
-uniform vec2 uLogoAspect;   // (w/h) of the loaded card, for correct letterboxing
+uniform float uLogoCount;   // number of loaded cards (1..20)
+uniform vec2 uLogoAspect;   // (w/h) of the cards (they're all 1920x1080 = 16:9)
 #define PI 3.14159265359
 
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
@@ -291,50 +295,91 @@ vec3 titleCard(vec2 p,float t,float yTitle,float ySub){
  // glow + a subtle music-reactive brightness so it lives with the scene.
  // Returns the card's HDR color (0 when the card doesn't cover this pixel, or
  // when no image is loaded). The caller composites it over the opener.
-  // Sample the UBER card at a card-local uv (in [-1,1]) with a per-channel
-  // chromatic offset. The RGB channels are sampled slightly apart so a
-  // kick-driven offset splits the colors (neon aberration on the beat).
-  vec3 logoSample(vec2 q,float ca){
-   vec2 uv=vec2((q.x+1.0)*0.5,(1.0-(q.y+1.0))*0.5);
-   float r=texture(uLogo,uv+vec2(ca,0.0)).r;
-   float g=texture(uLogo,uv).g;
-   float b=texture(uLogo,uv-vec2(ca,0.0)).b;
-   return vec3(r,g,b);
-  }
-  vec3 logoImage(vec2 p,float t,float prog){
-   if(uLogoValid<=0)return vec3(0.0);
-   // Fit the card (aspect uLogoAspect.x) INSIDE the screen (aspect resAspect),
-   // preserving the card's aspect, centered. Letterboxes correctly on any
-   // display aspect (the old halfW=0.5*cardAspect only worked at exactly 16:9).
-   float resAspect=uResolution.x/uResolution.y;   // screen aspect (p is normalized to height)
-   float screenHalfW=resAspect*0.5;
-   float cardW=uLogoAspect.x, cardH=1.0;
-   if(cardW>2.0*screenHalfW){cardH=cardW/(2.0*screenHalfW);cardW=2.0*screenHalfW;}
-   // ---- Effects woven INTO the card ----
-   // 1. Intro: the card eases from 1.14x -> 1.0x and settles into place.
-   float intro=mix(1.14,1.0,prog);
-   // 2. Ken-Burns camera drift: a slow, music-modulated pan + zoom so the
-   //    card never sits still (a living camera, not a static image).
-   float drift=0.015*sin(t*.22)+0.02*prog;
-   float zoom=mix(1.0,1.06,prog)+0.02*beatPulse();
-   // 3. Beat/kick: the card breathes (scales up a hair) and splits its RGB.
-   float beatScale=1.0+0.03*beatPulse()+0.04*uKick;
-   float ca=0.006+0.03*uKick;                    // chromatic aberration amount
-   cardW*=intro*zoom*beatScale; cardH*=intro*zoom*beatScale;
-   // Slow horizontal drift of the whole card (screen units).
-   vec2 pp=p+vec2(-drift,0.02*sin(t*.17));
-   vec2 q=vec2(pp.x/(cardW*0.5), pp.y/(cardH*0.5));   // card-local in [-1,1]
-   if(abs(q.x)>1.0||abs(q.y)>1.0)return vec3(0.0);
-   vec3 col=logoSample(q,ca);
-   // A soft vignette glow concentrated on the logo's own lit areas (the card's
-   // bright pixels bloom), so the effects live on the logo, not just around it.
-   float lum=dot(col,vec3(0.299,0.587,0.114));
-   col+=vec3(1.0,0.85,0.5)*pow(lum,2.0)*(0.15+0.4*beatPulse()+0.3*uKick);
-   // Fade in over the intro (from black) + a gentle beat pulse so it lives.
-   float fadeIn=smoothstep(0.0,0.22,prog);
-   float pulse=0.92+0.10*beatPulse()+0.12*uKick;
-   return col*fadeIn*pulse;
-  }
+   // Sample the UBER card (texture-array layer `layer`) at a card-local uv
+   // (in [-1,1]) with a per-channel chromatic offset. The RGB channels are
+   // sampled slightly apart so a kick-driven offset splits the colors (neon
+   // aberration on the beat). The y-axis is flipped (GL is bottom-up, the
+   // image is top-down).
+   vec3 logoSample(vec2 q,float layer,float ca){
+    vec2 uv=vec2((q.x+1.0)*0.5,(1.0-(q.y+1.0))*0.5);
+    float r=texture(uLogo,vec3(uv+vec2(ca,0.0),layer)).r;
+    float g=texture(uLogo,vec3(uv,layer)).g;
+    float b=texture(uLogo,vec3(uv-vec2(ca,0.0),layer)).b;
+    return vec3(r,g,b);
+   }
+   // Map the opener progress (prog 0->1) to a card index + the local phase
+   // within that card's segment. Each card holds 1/uLogoCount of the opener.
+   // Returns the active layer in [0,count) and a 0->1 phase through the card.
+   void cardPhase(float prog,out float layer,out float phase){
+    float f=clamp(prog,0.0,0.9999)*uLogoCount;
+    layer=floor(f);
+    phase=f-layer;
+   }
+   // Distinct transition effect woven BETWEEN two adjacent cards, blended by
+   // `amt` (0=card A, 1=card B). Different card-pairs get different wipes so
+   // every handoff between cards looks different (the "correct cards" effects):
+   //  0 = vertical wipe      1 = radial iris   2 = horizontal shutter
+   //  3 = diagonal sweep     4 = pixelate/blur dissolve  5 = shockwave ring
+    float cardTransition(vec2 p,float phase,int aKind){
+    float amt=smoothstep(0.5,1.0,phase);          // A->B over the card's 2nd half
+    vec2 cc=vec2(0.0);
+    float m;
+    if(aKind==0){ m=step(p.y, mix(-1.0,1.0,amt)); }                       // vertical wipe
+    else if(aKind==1){ m=1.0-step(length(p-cc), mix(0.0,1.6,amt)); }      // radial iris
+    else if(aKind==2){ m=step(p.x, mix(1.0,-1.0,amt)); }                  // horizontal shutter
+    else if(aKind==3){ m=step(p.x+p.y, mix(-2.2,2.2,amt)); }              // diagonal sweep
+    else if(aKind==4){ m=smoothstep(.5,.5+amt*1.4, noise(p*14.0)); }      // noise dissolve
+    else { float r=mix(0.0,1.8,amt); m=1.0-step(abs(length(p)-r),0.06); } // shockwave ring
+    return m;   // 0 -> show card A, 1 -> show card B
+   }
+   // The UBER logo: the active card from the sequence, with its transition to
+   // the next card woven in over the latter half of its segment. Scales/slides
+   // in over the intro, letterboxed to the card's aspect (16:9 fills a 16:9
+   // screen exactly; other aspects letterbox), beat-pulsed + music-reactive.
+   // Returns the card's HDR color (0 when no image is loaded).
+   vec3 logoImage(vec2 p,float t,float prog){
+    if(uLogoValid<=0)return vec3(0.0);
+    float layer,phase;
+    cardPhase(prog,layer,phase);
+    float L=clamp(layer,0.0,uLogoCount-1.0);
+    // Fit the card (aspect uLogoAspect.x) INSIDE the screen, preserving aspect.
+    // (All cards are 16:9; on a 16:9 screen this fills the frame exactly.)
+    float resAspect=uResolution.x/uResolution.y;
+    float screenHalfW=resAspect*0.5;
+    float cardW=uLogoAspect.x, cardH=1.0;
+    if(cardW>2.0*screenHalfW){cardH=cardW/(2.0*screenHalfW);cardW=2.0*screenHalfW;}
+    // ---- Effects woven INTO the card ----
+    // 1. The card eases from 1.10x -> 1.0x as it settles into place (per-card
+    //    intro on the FIRST 40% of its segment, so each card "arrives").
+    float intro=mix(1.10,1.0,clamp(phase/0.4,0.0,1.0));
+    // 2. Ken-Burns camera drift: a slow, per-card pan + zoom so each card has
+    //    its own living camera move (phase + card-index seeded, so they differ).
+    float seed=L*1.7;
+    float drift=0.02*sin(t*.22+seed)+0.018*(phase-0.5);
+    float zoom=mix(1.03,1.0,phase)+0.015*beatPulse();
+    // 3. Beat/kick: the card breathes (scales up a hair) and splits its RGB.
+    float beatScale=1.0+0.025*beatPulse()+0.035*uKick;
+    float ca=0.005+0.03*uKick;                    // chromatic aberration amount
+    cardW*=intro*zoom*beatScale; cardH*=intro*zoom*beatScale;
+    // Slow drift of the whole card (screen units).
+    vec2 pp=p+vec2(-drift,0.015*sin(t*.17+seed));
+    // ---- The transition to the NEXT card (woven between the correct cards) ----
+    // Over the 2nd half of this card's segment, crossfade to card L+1 with a
+    // distinct effect chosen by the card index (aKind = L mod 6).
+    float trans=cardTransition(pp,phase,int(mod(L,6.0)));
+    vec2 q=vec2(pp.x/(cardW*0.5), pp.y/(cardH*0.5));   // card-local in [-1,1]
+    if(abs(q.x)>1.05||abs(q.y)>1.05)return vec3(0.0);
+    vec3 colA=logoSample(q,L,ca);
+    vec3 colB=logoSample(q,fract(L+1.0),ca);          // next card (wraps at end)
+    vec3 col=mix(colA,colB,trans);
+    // A soft bloom on the logo's own lit areas so the effects live ON the logo.
+    float lum=dot(col,vec3(0.299,0.587,0.114));
+    col+=vec3(1.0,0.85,0.5)*pow(lum,2.0)*(0.12+0.35*beatPulse()+0.28*uKick);
+    // Fade in over the intro (from black) + a gentle beat pulse so it lives.
+    float fadeIn=smoothstep(0.0,0.12,prog);           // from black at the very start
+    float pulse=0.92+0.09*beatPulse()+0.11*uKick;
+    return col*fadeIn*pulse;
+   }
  // Vertical scrolling greetings in two columns: the people the show greets.
 // Column 1 (left):  AGA  RUNAR  STIAN
 // Column 2 (right): HAVARD  THOMAS

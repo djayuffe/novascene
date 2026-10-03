@@ -74,12 +74,13 @@ int App::run(int argc, char** argv) {
       } else positional.push_back(std::move(a));
     }
     music = !positional.empty() ? std::filesystem::path(positional.front())
-                                 : resources / "assets/music.s3m";
-    // Default UBER card: a pre-rendered logo from the pack, if present.
+                                  : resources / "assets/music.s3m";
+    // Default UBER logo: the whole pack directory (all 20 cards, cycled by the
+    // opener), if present. A --logo arg may name a directory (sequence) or a
+    // single file (one card).
     if (!noLogo && logo.empty()) {
       const auto pack = resources / "UBER_Fullscreen_Logo_Pack";
-      const auto defaultCard = pack / "UBER_06_neon_glitch_1920x1080.jpg";
-      if (std::filesystem::exists(defaultCard)) logo = defaultCard;
+      if (std::filesystem::is_directory(pack)) logo = pack;
     }
   }
 
@@ -135,8 +136,13 @@ int App::run(int argc, char** argv) {
     if (!solid && !renderer_.init(resources / "shaders"))
       throw std::runtime_error("renderer initialization failed");
 
-    // Optional pre-rendered UBER logo card for the opener (best-effort).
-    if (!solid && !text && !logo.empty()) renderer_.loadLogo(logo);
+    // Optional pre-rendered UBER logo cards for the opener (best-effort). A
+    // directory loads the whole sequence (cycled by the opener); a file loads
+    // a single card.
+    if (!solid && !text && !logo.empty()) {
+      if (std::filesystem::is_directory(logo)) renderer_.loadLogoSequence(logo);
+      else renderer_.loadLogo(logo);
+    }
 
     if (auto a = Analyzer::inspect(music)) {
       const auto report = std::filesystem::temp_directory_path() / "NovaScene-S3M-ANALYSIS.md";
