@@ -248,67 +248,93 @@ vec3 titleCard(vec2 p,float t,float yTitle,float ySub){
 // UBER logo (demoscene intro object): big "UBER" letters that scale/slide in
 // with the intro progress (uLocal), chromatic-split glow, a beat pulse, and a
 // subtitle. Returns an HDR vec3 (unbounded light, tone-mapped by the post pass).
-vec3 uberLogo(vec2 p,float t,float prog){
- // U B E R -> glyph codes in the A-Z font: U=21 B=2 E=5 R=18
- int L[4]=int[4](21,2,5,18);
- vec3 col=vec3(0);
- // Intro animation: scale up + slide, driven by prog (0->1 over the opener).
- float sc=mix(2.4,1.25,prog);
- float xOff=mix(0.6,0.0,prog);
- float y=mix(0.25,0.12,prog);
- float adv=1.5*sc;
- float x0=-1.5*adv;
- for(int i=0;i<4;i++){
-  vec2 g=(p-vec2(x0+float(i)*adv+xOff,y))*vec2(1.0/sc,1.0/sc);
-  // Chromatic split: three offset samples for a neon 3D glow.
-  float rC=fontChar(g+vec2(.02,0.0),L[i]);
-  float gC=fontChar(g,L[i]);
-  float bC=fontChar(g-vec2(.02,0.0),L[i]);
-  vec3 rgb=vec3(rC,gC,bC);
-  col+=(rgb+vec3(gC)*0.6)*vec3(1.0,0.85,0.35);   // warm gold
- }
- // Beat pulse + a glow halo behind the wordmark.
- float halo=exp(-6.0*length(p-vec2(xOff,y)));
- col+=vec3(1.0,0.8,0.4)*halo*(0.25+0.6*beatPulse()+0.3*uKick);
-  // Subtitle "PRESENTS" smaller + dimmer below (P=16 R=18 E=5 S=19 E=5 N=14 T=20 S=19).
-  int S[8]=int[8](16,18,5,19,5,14,20,19);
-  float sSc=sc*.4, sAdv=1.5*sSc, sY=y-0.42, sX0=-3.5*sAdv;
-  for(int i=0;i<8;i++){
-   vec2 g=(p-vec2(sX0+float(i)*sAdv,sY))/sSc;
-   col+=vec3(0.7,0.9,1.0)*fontChar(g,S[i])*0.8;
+ vec3 uberLogo(vec2 p,float t,float prog){
+  // U B E R -> glyph codes in the A-Z font: U=21 B=2 E=5 R=18
+  int L[4]=int[4](21,2,5,18);
+  vec3 col=vec3(0);
+  // Intro animation: scale up + slide, driven by prog (0->1 over the opener).
+  float sc=mix(2.4,1.25,prog);
+  float xOff=mix(0.6,0.0,prog);
+  float y=mix(0.25,0.12,prog);
+  // Beat/kick: the wordmark breathes (scales up a hair on the hit).
+  sc*=1.0-0.03*beatPulse()-0.04*uKick;
+  // Slow camera drift so the wordmark never sits still.
+  vec2 pp=p+vec2(0.015*sin(t*.22),0.012*sin(t*.17));
+  float adv=1.5*sc;
+  float x0=-1.5*adv;
+  // Kick-driven chromatic split amount (neon aberration on the beat).
+  float ca=0.02+0.05*uKick;
+  for(int i=0;i<4;i++){
+   vec2 g=(pp-vec2(x0+float(i)*adv+xOff,y))*vec2(1.0/sc,1.0/sc);
+   // Chromatic split: three offset samples for a neon 3D glow.
+   float rC=fontChar(g+vec2(ca,0.0),L[i]);
+   float gC=fontChar(g,L[i]);
+   float bC=fontChar(g-vec2(ca,0.0),L[i]);
+   vec3 rgb=vec3(rC,gC,bC);
+   col+=(rgb+vec3(gC)*0.6)*vec3(1.0,0.85,0.35);   // warm gold
   }
-  // Fade the whole logo in with the intro progress.
-  return col*smoothstep(0.0,0.15,prog);
- }
+  // Beat pulse + a glow halo behind the wordmark.
+  float halo=exp(-6.0*length(pp-vec2(xOff,y)));
+  col+=vec3(1.0,0.8,0.4)*halo*(0.25+0.6*beatPulse()+0.3*uKick);
+   // Subtitle "PRESENTS" smaller + dimmer below (P=16 R=18 E=5 S=19 E=5 N=14 T=20 S=19).
+   int S[8]=int[8](16,18,5,19,5,14,20,19);
+   float sSc=sc*.4, sAdv=1.5*sSc, sY=y-0.42, sX0=-3.5*sAdv;
+   for(int i=0;i<8;i++){
+    vec2 g=(pp-vec2(sX0+float(i)*sAdv,sY))/sSc;
+    col+=vec3(0.7,0.9,1.0)*fontChar(g,S[i])*0.8;
+   }
+   // Fade the whole logo in with the intro progress (from black).
+   return col*smoothstep(0.0,0.18,prog);
+  }
  // Pre-rendered UBER logo card, sampled from uLogo. Scales/slides in over the
  // intro (prog 0->1), letterboxed to the card's aspect, with a beat-pulsed
  // glow + a subtle music-reactive brightness so it lives with the scene.
  // Returns the card's HDR color (0 when the card doesn't cover this pixel, or
  // when no image is loaded). The caller composites it over the opener.
- vec3 logoImage(vec2 p,float t,float prog){
-  if(uLogoValid<=0)return vec3(0.0);
-  // Fit the card (aspect uLogoAspect.x) INSIDE the screen (aspect resAspect),
-  // preserving the card's aspect, centered. This letterboxes correctly on any
-  // display aspect (the old halfW=0.5*cardAspect only worked at exactly 16:9).
-  float resAspect=uResolution.x/uResolution.y;   // screen aspect (p is normalized to height)
-  float screenHalfW=resAspect*0.5;
-  // Card half-extents that fit the screen height (1.0) while staying inside the
-  // screen width: card aspect = cardW/cardH. Set cardH=1.0, cardW=aspect.
-  float cardW=uLogoAspect.x, cardH=1.0;
-  if(cardW>2.0*screenHalfW){cardH=cardW/(2.0*screenHalfW);cardW=2.0*screenHalfW;}
-  // Intro animation: the card eases from 1.12x -> 1.0x (applied to the card,
-  // not the ray, so it scales in cleanly without overflowing the letterbox).
-  float intro=mix(1.12,1.0,prog);
-  cardW*=intro; cardH*=intro;
-  vec2 q=vec2(p.x/(cardW*0.5), p.y/(cardH*0.5));   // card-local in [-1,1]
-  if(abs(q.x)>1.0||abs(q.y)>1.0)return vec3(0.0);
-  vec2 uv=vec2((q.x+1.0)*0.5,(1.0-(q.y+1.0))*0.5);   // flip y (image is top-down)
-  vec3 col=texture(uLogo,uv).rgb;
-  // Fade in over the intro + a gentle beat pulse so the card lives with music.
-  float fadeIn=smoothstep(0.0,0.2,prog);
-  float pulse=0.9+0.12*beatPulse()+0.15*uKick;
-  return col*fadeIn*pulse;
- }
+  // Sample the UBER card at a card-local uv (in [-1,1]) with a per-channel
+  // chromatic offset. The RGB channels are sampled slightly apart so a
+  // kick-driven offset splits the colors (neon aberration on the beat).
+  vec3 logoSample(vec2 q,float ca){
+   vec2 uv=vec2((q.x+1.0)*0.5,(1.0-(q.y+1.0))*0.5);
+   float r=texture(uLogo,uv+vec2(ca,0.0)).r;
+   float g=texture(uLogo,uv).g;
+   float b=texture(uLogo,uv-vec2(ca,0.0)).b;
+   return vec3(r,g,b);
+  }
+  vec3 logoImage(vec2 p,float t,float prog){
+   if(uLogoValid<=0)return vec3(0.0);
+   // Fit the card (aspect uLogoAspect.x) INSIDE the screen (aspect resAspect),
+   // preserving the card's aspect, centered. Letterboxes correctly on any
+   // display aspect (the old halfW=0.5*cardAspect only worked at exactly 16:9).
+   float resAspect=uResolution.x/uResolution.y;   // screen aspect (p is normalized to height)
+   float screenHalfW=resAspect*0.5;
+   float cardW=uLogoAspect.x, cardH=1.0;
+   if(cardW>2.0*screenHalfW){cardH=cardW/(2.0*screenHalfW);cardW=2.0*screenHalfW;}
+   // ---- Effects woven INTO the card ----
+   // 1. Intro: the card eases from 1.14x -> 1.0x and settles into place.
+   float intro=mix(1.14,1.0,prog);
+   // 2. Ken-Burns camera drift: a slow, music-modulated pan + zoom so the
+   //    card never sits still (a living camera, not a static image).
+   float drift=0.015*sin(t*.22)+0.02*prog;
+   float zoom=mix(1.0,1.06,prog)+0.02*beatPulse();
+   // 3. Beat/kick: the card breathes (scales up a hair) and splits its RGB.
+   float beatScale=1.0+0.03*beatPulse()+0.04*uKick;
+   float ca=0.006+0.03*uKick;                    // chromatic aberration amount
+   cardW*=intro*zoom*beatScale; cardH*=intro*zoom*beatScale;
+   // Slow horizontal drift of the whole card (screen units).
+   vec2 pp=p+vec2(-drift,0.02*sin(t*.17));
+   vec2 q=vec2(pp.x/(cardW*0.5), pp.y/(cardH*0.5));   // card-local in [-1,1]
+   if(abs(q.x)>1.0||abs(q.y)>1.0)return vec3(0.0);
+   vec3 col=logoSample(q,ca);
+   // A soft vignette glow concentrated on the logo's own lit areas (the card's
+   // bright pixels bloom), so the effects live on the logo, not just around it.
+   float lum=dot(col,vec3(0.299,0.587,0.114));
+   col+=vec3(1.0,0.85,0.5)*pow(lum,2.0)*(0.15+0.4*beatPulse()+0.3*uKick);
+   // Fade in over the intro (from black) + a gentle beat pulse so it lives.
+   float fadeIn=smoothstep(0.0,0.22,prog);
+   float pulse=0.92+0.10*beatPulse()+0.12*uKick;
+   return col*fadeIn*pulse;
+  }
  // Vertical scrolling greetings in two columns: the people the show greets.
 // Column 1 (left):  AGA  RUNAR  STIAN
 // Column 2 (right): HAVARD  THOMAS
@@ -712,45 +738,64 @@ vec3 banner(vec2 p,float t){
 }
 
 
- vec3 plasma(vec2 p,float t){
-  // 3 layers at different depths, projected through the SHARED camera (correct
-  // FOV + parallax) and deformed by the shared gravity + kick shock.
-   vec3 c=vec3(0);
-   float fl=1.5;
-   for(int i=0;i<4;i++){
-    float fi=float(i);
-    float depth=1.0-fi*.20;                    // near..far (4 depth layers)
-   // Correct perspective: sample the shared camera ray at the layer's depth.
-   vec3 rd=camDir(p,fl);
-   vec3 world=camPos(t)+rd*(2.0/depth);        // layer plane at depth z
-   vec2 pp=vec2(proj(world).xy);
-   pp*=rot(.10*sin(t*.13)+fi*.04);
-   // Interaction: gravity warp toward the sun + kick shock push.
-   pp+=gravityWarp(pp,.25+uBass*.3);
-   pp+=kickDeform(pp,t)*.5;
-   float n=noise(pp*2.0+t*(.1+fi*.04));
-   float warp=.18*sin(pp.y*5.-t*fi)+.11*sin(pp.x*8+t*.7)+.25*(n-.5);
-   vec2 wp=pp+warp;
-   float v=sin((wp.x+warp)*5.+t)+sin((wp.y-warp)*7.-t*1.2)+sin((wp.x+wp.y)*4.+t*.6)+sin(length(wp)*10.-t*2.);
-   float fil=.5+.5*sin(v*2.8+t);
-    vec3 col=pal(v*.095+t*.025+uKick*.09+fi*.045)*(.5+.5*fil)*(.5+.3*fi/4.);
-    c+=col*(.50-.10*fi);                        // near layers brighter
-   }
-   c*=(.72+.42*uMelody+.15*uEnergy);            // stronger melody/energy response
-   c+=pal(t*.03+.2)*pow(.5+.5*sin(length(p)*12.+t),9.)*.45*uSnare;
-   c+=pal2(t*.05)*pow(noise(p*3.0-t*.3),4.)*.2*uBass;
-   c+=debris(p,t,30,1.0)*(.55+.4*uKick);          // destructive sparks on hits
-   c+=vec3(1.)*shock(p,t,.02)*(.5+.3*uKick);
-     // UBER demo logo over the opener: the pre-rendered card image when one is
-     // loaded (uLogoValid), else the shader-drawn UBER wordmark. Both scale/slide
-     // in over the intro (their own fade-in) and stay visible through the opener,
-     // fading out only in the last 15% as the show hands off (1 - smoothstep).
-     // (The old smoothstep(0.85,0.55,uLocal) was inverted - it was ~0 by the time
-     // the opener was actually displaying, so the logo never showed.)
-     vec3 logo=(uLogoValid>0)?logoImage(p,t,uLocal):uberLogo(p,t,uLocal);
-     float logoHold=1.0-smoothstep(0.85,1.0,uLocal);
-     c+=logo*1.7*logoHold;
-     return c;}
+  vec3 plasma(vec2 p,float t){
+   // Opener: UBER logo is the hero, emerging from black with the effects woven
+   // in. The busy plasma background stays DARK early (logo-first) and brightens
+   // as the show hands off. The whole frame fades in from pure black.
+    vec3 c=vec3(0);
+    float fl=1.5;
+    for(int i=0;i<4;i++){
+     float fi=float(i);
+     float depth=1.0-fi*.20;                    // near..far (4 depth layers)
+    // Correct perspective: sample the shared camera ray at the layer's depth.
+    vec3 rd=camDir(p,fl);
+    vec3 world=camPos(t)+rd*(2.0/depth);        // layer plane at depth z
+    vec2 pp=vec2(proj(world).xy);
+    pp*=rot(.10*sin(t*.13)+fi*.04);
+    // Interaction: gravity warp toward the sun + kick shock push.
+    pp+=gravityWarp(pp,.25+uBass*.3);
+    pp+=kickDeform(pp,t)*.5;
+    float n=noise(pp*2.0+t*(.1+fi*.04));
+    float warp=.18*sin(pp.y*5.-t*fi)+.11*sin(pp.x*8+t*.7)+.25*(n-.5);
+    vec2 wp=pp+warp;
+    float v=sin((wp.x+warp)*5.+t)+sin((wp.y-warp)*7.-t*1.2)+sin((wp.x+wp.y)*4.+t*.6)+sin(length(wp)*10.-t*2.);
+    float fil=.5+.5*sin(v*2.8+t);
+     vec3 col=pal(v*.095+t*.025+uKick*.09+fi*.045)*(.5+.5*fil)*(.5+.3*fi/4.);
+     c+=col*(.50-.10*fi);                        // near layers brighter
+    }
+    // Plasma background: dark while the logo is the hero, brightens for handoff.
+    // (logoPresence = how strongly the logo is showing right now.)
+    float logoPresence=smoothstep(0.0,0.30,uLocal)*(1.0-smoothstep(0.85,1.0,uLocal));
+    float plasmaLevel=mix(0.16,1.0,smoothstep(0.55,0.95,uLocal));
+    c*=(.72+.42*uMelody+.15*uEnergy)*plasmaLevel;
+    c+=pal(t*.03+.2)*pow(.5+.5*sin(length(p)*12.+t),9.)*.45*uSnare*plasmaLevel;
+    c+=pal2(t*.05)*pow(noise(p*3.0-t*.3),4.)*.2*uBass*plasmaLevel;
+    c+=debris(p,t,30,1.0)*(.55+.4*uKick)*plasmaLevel;   // destructive sparks on hits
+    c+=vec3(1.)*shock(p,t,.02)*(.5+.3*uKick)*plasmaLevel;
+      // ---- UBER logo, the hero ----
+      // The pre-rendered card image when loaded, else the shader-drawn wordmark.
+      // It emerges from black (its own fade-in), stays visible through the
+      // opener, and fades out in the last 15% as the show hands off.
+      vec3 logo=(uLogoValid>0)?logoImage(p,t,uLocal):uberLogo(p,t,uLocal);
+      float logoHold=1.0-smoothstep(0.85,1.0,uLocal);
+      // Weave the EFFECTS through the logo too, so the logo lives with the scene:
+      //  1. a shock ring that passes over the logo (additive white ring)
+      //  2. a soft glow halo that breathes on the beat (bloom behind the logo)
+      //  3. debris sparks clustered around the logo's edges
+      float ring=shock(p,t,.03)*(0.4+0.9*uKick);
+      vec2 lc=vec2(0.0);                       // logo center (screen units)
+      float halo=exp(-4.0*length(p-lc))*(0.25+0.55*beatPulse()+0.35*uKick);
+      vec3 logoGlow=vec3(1.0,0.85,0.5)*halo*logoHold*0.8;
+      vec3 logoDebris=debris(p*1.2-lc,t+7.0,14,0.7)*logoHold*0.7;
+      // Additive (screen-ish) composite so the logo lights up over the plasma
+      // instead of a flat paste: result = bg + logo*(1-bg) + effects.
+      vec3 bg=c;
+      vec3 logoOut=bg+logo*1.7*logoHold*(1.0-bg)+logoGlow+logoDebris+vec3(ring)*logoHold*0.6;
+      // Fade the WHOLE opener in from black over the first ~20% (pure black
+      // at uLocal=0, fully visible by uLocal~0.2) and out over the handoff.
+      float frameIn=smoothstep(0.0,0.20,uLocal);
+      logoOut*=frameIn;
+      return logoOut;}
  vec3 tunnel(vec2 p,float t){
   // Correct perspective tunnel: recede toward the SHARED camera target with a
   // true 1/z depth, plus a parallax dust field at real depths (camera-motion).

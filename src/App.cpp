@@ -35,6 +35,8 @@ int App::run(int argc, char** argv) {
   bool direct = false, solid = false, text = false;
   std::filesystem::path music, logo;
   bool noLogo = false;
+  bool noHidpi = false;   // render at logical (not Retina 2x) resolution: big perf win
+  bool noSync = false;    // disable vsync for maximum FPS (can tear)
   {
     std::vector<std::string> args(argv + 1, argv + argc);
     std::vector<std::string> positional;
@@ -44,6 +46,8 @@ int App::run(int argc, char** argv) {
       else if (a == "--solid") solid = true;
       else if (a == "--text") text = true;
       else if (a == "--no-logo") noLogo = true;
+      else if (a == "--no-hidpi") noHidpi = true;
+      else if (a == "--nosync") noSync = true;
       else if (a == "--logo") {
         if (i + 1 >= args.size()) {
           std::cerr << "Error: --logo requires a file path argument\n";
@@ -53,15 +57,19 @@ int App::run(int argc, char** argv) {
       }
       else if (a == "--help" || a == "-h") {
         std::cout << "Usage: NovaScene [music.s3m] [--direct] [--solid] [--text]\n"
-                  << "                  [--logo CARD.jpg] [--no-logo]\n"
-                  << "  --direct  render scene straight to screen (skip FBO + post)\n"
-                  << "  --solid   fill screen with solid blue (prove GL/present path)\n"
-                  << "  --text    render ONLY the text layer (font/scroller/title/\n"
-                  << "            greetings) big + bright on black - isolate the text\n"
-                  << "  --logo    use a pre-rendered UBER logo card (JPG/PNG) as the\n"
-                  << "            UBER opener (default: UBER_06_neon_glitch...jpg if\n"
-                  << "            present in UBER_Fullscreen_Logo_Pack/)\n"
-                  << "  --no-logo force the shader-drawn UBER wordmark (no image)\n";
+                   << "                  [--logo CARD.jpg] [--no-logo]\n"
+                   << "                  [--no-hidpi] [--nosync]\n"
+                   << "  --direct   render scene straight to screen (skip FBO + post)\n"
+                   << "  --solid    fill screen with solid blue (prove GL/present path)\n"
+                   << "  --text     render ONLY the text layer (font/scroller/title/\n"
+                   << "             greetings) big + bright on black - isolate the text\n"
+                   << "  --logo     use a pre-rendered UBER logo card (JPG/PNG) as the\n"
+                   << "              UBER opener (default: UBER_06_neon_glitch...jpg if\n"
+                   << "              present in UBER_Fullscreen_Logo_Pack/)\n"
+                   << "  --no-logo  force the shader-drawn UBER wordmark (no image)\n"
+                   << "  --no-hidpi render at logical (not Retina 2x) resolution: big\n"
+                   << "             performance win on Mac Retina displays\n"
+                   << "  --nosync   disable vsync for maximum FPS (image may tear)\n";
         return 0;
       } else positional.push_back(std::move(a));
     }
@@ -99,16 +107,23 @@ int App::run(int argc, char** argv) {
     setGlAttribute(SDL_GL_DEPTH_SIZE, 0, "depth");
     setGlAttribute(SDL_GL_STENCIL_SIZE, 0, "stencil");
 
+    // ALLOW_HIGHDPI makes SDL render at the Retina backing scale (2x on Mac),
+    // i.e. 4x the pixels. --no-hidpi drops it so we render at logical resolution
+    // for a big performance win (the shaders are resolution-independent).
+    Uint32 winFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE;
+    if (!noHidpi) winFlags |= SDL_WINDOW_ALLOW_HIGHDPI;
     win_ = SDL_CreateWindow("NovaScene", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                            1280, 720, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+                            1280, 720, winFlags);
     if (!win_) throw std::runtime_error(std::string("SDL_CreateWindow: ") + SDL_GetError());
 
     gl_ = SDL_GL_CreateContext(win_);
     if (!gl_) throw std::runtime_error(std::string("SDL_GL_CreateContext: ") + SDL_GetError());
     if (SDL_GL_MakeCurrent(win_, gl_) != 0)
       throw std::runtime_error(std::string("SDL_GL_MakeCurrent: ") + SDL_GetError());
-    if (SDL_GL_SetSwapInterval(1) != 0)
-      std::cerr << "Warning: vsync unavailable: " << SDL_GetError() << '\n';
+    // vsync on by default (smooth, no tearing); --nosync disables it for max FPS.
+    const int swapInterval = noSync ? 0 : 1;
+    if (SDL_GL_SetSwapInterval(swapInterval) != 0)
+      std::cerr << "Warning: swap interval unavailable: " << SDL_GetError() << '\n';
 
     std::cout << "Resources: " << resources << '\n'
               << "OpenGL: " << reinterpret_cast<const char*>(glGetString(GL_VERSION)) << '\n'
