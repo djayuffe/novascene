@@ -29,6 +29,11 @@ public:
   // verify the text pipeline in isolation on the GPU.
   void setText(bool d) { text_ = d; }
   bool textMode() const { return text_; }
+  // Load a pre-rendered UBER logo card (JPG/PNG) to show as the UBER opener.
+  // Returns false (and leaves the shader-drawn logo in use) if the file is
+  // missing or undecodable. Best-effort: never throws.
+  bool loadLogo(const std::filesystem::path& p);
+  bool hasLogo() const { return logoTex_ != 0; }
 private:
   struct Uniforms {
     GLint resolution{-1}, time{-1}, beat{-1}, beatPhase{-1}, kick{-1}, snare{-1}, hat{-1},
@@ -40,6 +45,9 @@ private:
   struct TextUniforms { GLint resolution{-1}, time{-1}; } t_;
   GLuint sceneProg_{}; GLuint postProg_{}; GLuint textProg_{}; GLuint vao_{}; GLuint vbo_{};
   GLuint sceneFbo_{}; GLuint sceneTex_{}; GLuint sceneRbo_{};
+  // Pre-rendered UBER logo card texture (uLogo) + its aspect (w/h).
+  GLuint logoTex_{}; float logoAspect_{16.0f/9.0f};
+  GLint u_logo{-1}, u_logoValid{-1}, u_logoAspect{-1};
   int w_{1280}, h_{720};
   bool diagDone_{false};
   bool direct_{false};

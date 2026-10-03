@@ -79,11 +79,21 @@ if(APPLE)
     add_custom_command(TARGET nova POST_BUILD
       COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/assets/music.s3m" "$<TARGET_BUNDLE_CONTENT_DIR:nova>/Resources/assets/music.s3m" VERBATIM)
   endif()
+  # Pre-rendered UBER logo cards for the opener (optional; the app falls back
+  # to the shader-drawn wordmark if the pack is absent).
+  if(EXISTS "${CMAKE_SOURCE_DIR}/UBER_Fullscreen_Logo_Pack")
+    add_custom_command(TARGET nova POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/UBER_Fullscreen_Logo_Pack" "$<TARGET_BUNDLE_CONTENT_DIR:nova>/Resources/UBER_Fullscreen_Logo_Pack"
+      VERBATIM)
+  endif()
 else()
   target_link_libraries(nova PRIVATE OpenGL::GL)
   add_custom_command(TARGET nova POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/shaders $<TARGET_FILE_DIR:nova>/shaders)
   if(EXISTS ${CMAKE_SOURCE_DIR}/assets/music.s3m)
     add_custom_command(TARGET nova POST_BUILD COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:nova>/assets COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/assets/music.s3m $<TARGET_FILE_DIR:nova>/assets/music.s3m)
+  endif()
+  if(EXISTS ${CMAKE_SOURCE_DIR}/UBER_Fullscreen_Logo_Pack)
+    add_custom_command(TARGET nova POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/UBER_Fullscreen_Logo_Pack $<TARGET_FILE_DIR:nova>/UBER_Fullscreen_Logo_Pack)
   endif()
 endif()
 

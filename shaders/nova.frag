@@ -3,6 +3,11 @@ out vec4 fragColor; in vec2 uv;
 uniform vec2 uResolution;
 uniform float uTime,uBeat,uBeatPhase,uKick,uSnare,uHat,uBass,uMelody,uEnergy,uDrop,uMix,uSection,uLocal,uQuality,uTransition,uStereo,uLow,uMid,uHigh;
 uniform int uScene,uPrevScene;
+// Optional pre-rendered UBER logo card (one of the 20 in UBER_Fullscreen_Logo_Pack).
+// uLogoValid=0 -> no image loaded, fall back to the shader-drawn logo.
+uniform sampler2D uLogo;
+uniform int uLogoValid;
+uniform vec2 uLogoAspect;   // (w/h) of the loaded card, for correct letterboxing
 #define PI 3.14159265359
 
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
@@ -267,10 +272,33 @@ vec3 uberLogo(vec2 p,float t,float prog){
    vec2 g=(p-vec2(sX0+float(i)*sAdv,sY))/sSc;
    col+=vec3(0.7,0.9,1.0)*fontChar(g,S[i])*0.8;
   }
- // Fade the whole logo in with the intro progress.
- return col*smoothstep(0.0,0.15,prog);
-}
-// Vertical scrolling greetings in two columns: the people the show greets.
+  // Fade the whole logo in with the intro progress.
+  return col*smoothstep(0.0,0.15,prog);
+ }
+ // Pre-rendered UBER logo card, sampled from uLogo. Scales/slides in over the
+ // intro (prog 0->1), letterboxed to the card's aspect, with a beat-pulsed
+ // glow + a subtle music-reactive brightness so it lives with the scene.
+ // Returns the card's HDR color (0 when the card doesn't cover this pixel, or
+ // when no image is loaded). The caller composites it over the opener.
+ vec3 logoImage(vec2 p,float t,float prog){
+  if(uLogoValid<=0)return vec3(0.0);
+  // Intro animation: scale up from 1.18->1.0 + a slight rise, driven by prog.
+  float sc=mix(1.18,1.0,prog);
+  vec2 pp=p/sc;
+  // Letterbox: the card is 16:9 (uLogoAspect.x ~1.78). Fit it to the screen's
+  // height and center; outside the card region -> transparent (0).
+  float halfH=0.5;                          // card height = 1.0 (fills view height)
+  float halfW=halfH*uLogoAspect.x;
+  vec2 q=vec2(pp.x/halfW,pp.y/halfH);        // card-local uv-ish in [-1,1]
+  if(abs(q.x)>1.0||abs(q.y)>1.0)return vec3(0.0);
+  vec2 uv=vec2((q.x+1.0)*0.5,(1.0-(q.y+1.0))*0.5);   // flip y (GL vs image)
+  vec3 col=texture(uLogo,uv).rgb;
+  // Fade in over the intro + a gentle beat pulse so the card lives with music.
+  float fadeIn=smoothstep(0.0,0.2,prog);
+  float pulse=0.9+0.12*beatPulse()+0.15*uKick;
+  return col*fadeIn*pulse;
+ }
+ // Vertical scrolling greetings in two columns: the people the show greets.
 // Column 1 (left):  AGA  RUNAR  STIAN
 // Column 2 (right): HAVARD  THOMAS
 // Each name is a stack of chars scrolling upward (demoscene credits style),
@@ -701,9 +729,12 @@ vec3 banner(vec2 p,float t){
    c+=pal2(t*.05)*pow(noise(p*3.0-t*.3),4.)*.2*uBass;
    c+=debris(p,t,30,1.0)*(.55+.4*uKick);          // destructive sparks on hits
    c+=vec3(1.)*shock(p,t,.02)*(.5+.3*uKick);
-   // UBER demo logo: scales/slides in over the opener, then fades as the show starts.
-   c+=uberLogo(p,t,uLocal)*1.7*smoothstep(0.85,0.55,uLocal);
-   return c;}
+    // UBER demo logo over the opener: the pre-rendered card image when one is
+    // loaded (uLogoValid), else the shader-drawn UBER wordmark. Both scale/slide
+    // in over the intro and fade as the show starts (smoothstep on uLocal).
+    vec3 logo=(uLogoValid>0)?logoImage(p,t,uLocal):uberLogo(p,t,uLocal);
+    c+=logo*1.7*smoothstep(0.85,0.55,uLocal);
+    return c;}
  vec3 tunnel(vec2 p,float t){
   // Correct perspective tunnel: recede toward the SHARED camera target with a
   // true 1/z depth, plus a parallax dust field at real depths (camera-motion).

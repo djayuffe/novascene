@@ -33,25 +33,42 @@ void App::title(const MusicalControls& c, const SceneState& s, double fps) {
 int App::run(int argc, char** argv) {
   const auto resources = resourceRoot();
   bool direct = false, solid = false, text = false;
-  std::filesystem::path music;
+  std::filesystem::path music, logo;
+  bool noLogo = false;
   {
     std::vector<std::string> args(argv + 1, argv + argc);
     std::vector<std::string> positional;
-    for (auto& a : args) {
+    for (size_t i = 0; i < args.size(); ++i) {
+      const std::string& a = args[i];
       if (a == "--direct") direct = true;
       else if (a == "--solid") solid = true;
       else if (a == "--text") text = true;
+      else if (a == "--no-logo") noLogo = true;
+      else if (a == "--logo") {
+        if (i + 1 < args.size()) logo = std::filesystem::path(args[++i]);
+      }
       else if (a == "--help" || a == "-h") {
         std::cout << "Usage: NovaScene [music.s3m] [--direct] [--solid] [--text]\n"
+                  << "                  [--logo CARD.jpg] [--no-logo]\n"
                   << "  --direct  render scene straight to screen (skip FBO + post)\n"
                   << "  --solid   fill screen with solid blue (prove GL/present path)\n"
                   << "  --text    render ONLY the text layer (font/scroller/title/\n"
-                  << "            greetings) big + bright on black - isolate the text\n";
+                  << "            greetings) big + bright on black - isolate the text\n"
+                  << "  --logo    use a pre-rendered UBER logo card (JPG/PNG) as the\n"
+                  << "            UBER opener (default: UBER_06_neon_glitch...jpg if\n"
+                  << "            present in UBER_Fullscreen_Logo_Pack/)\n"
+                  << "  --no-logo force the shader-drawn UBER wordmark (no image)\n";
         return 0;
       } else positional.push_back(std::move(a));
     }
     music = !positional.empty() ? std::filesystem::path(positional.front())
                                  : resources / "assets/music.s3m";
+    // Default UBER card: a pre-rendered logo from the pack, if present.
+    if (!noLogo && logo.empty()) {
+      const auto pack = resources / "UBER_Fullscreen_Logo_Pack";
+      const auto defaultCard = pack / "UBER_06_neon_glitch_1920x1080.jpg";
+      if (std::filesystem::exists(defaultCard)) logo = defaultCard;
+    }
   }
 
   if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_TIMER) != 0) {
@@ -98,6 +115,9 @@ int App::run(int argc, char** argv) {
     renderer_.setText(text);
     if (!solid && !renderer_.init(resources / "shaders"))
       throw std::runtime_error("renderer initialization failed");
+
+    // Optional pre-rendered UBER logo card for the opener (best-effort).
+    if (!solid && !text && !logo.empty()) renderer_.loadLogo(logo);
 
     if (auto a = Analyzer::inspect(music)) {
       const auto report = std::filesystem::temp_directory_path() / "NovaScene-S3M-ANALYSIS.md";

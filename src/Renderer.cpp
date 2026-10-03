@@ -1,5 +1,10 @@
 #include "Renderer.hpp"
 #include <iostream>
+// stb_image (public domain, single header) - the one and only place the
+// implementation is compiled in. Used to decode the pre-rendered UBER logo
+// card JPGs into an RGB texture.
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
 namespace ss {
 const char* Renderer::glErrorName(GLenum e){
   switch(e){
@@ -17,6 +22,7 @@ void Renderer::shutdown(){
   if(sceneProg_){glDeleteProgram(sceneProg_);sceneProg_=0;}
   if(postProg_){glDeleteProgram(postProg_);postProg_=0;}
   if(textProg_){glDeleteProgram(textProg_);textProg_=0;}
+  if(logoTex_){glDeleteTextures(1,&logoTex_);logoTex_=0;}
   if(vao_){glDeleteVertexArrays(1,&vao_);vao_=0;}
   if(vbo_){glDeleteBuffers(1,&vbo_);vbo_=0;}
   destroyFbo();
@@ -59,9 +65,36 @@ void Renderer::makeFbo(){
   glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,sceneTex_,0);
   glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_RENDERBUFFER,sceneRbo_);
   if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)throw std::runtime_error("FBO incomplete");
-  glBindFramebuffer(GL_FRAMEBUFFER,0);
-}
-bool Renderer::init(const std::filesystem::path&d){
+   glBindFramebuffer(GL_FRAMEBUFFER,0);
+ }
+ // Decode the logo card (JPG/PNG) with stb_image and upload it as an sRGB GL
+ // texture. Best-effort: any failure leaves logoTex_==0 so the shader-drawn
+ // logo is used instead. Never throws.
+ bool Renderer::loadLogo(const std::filesystem::path&p){
+  if(logoTex_){glDeleteTextures(1,&logoTex_);logoTex_=0;}
+  int w=0,h=0,comp=0;
+  unsigned char*px=stbi_load(p.string().c_str(),&w,&h,&comp,3);   // force RGB
+  if(!px||w<2||h<2){
+    if(px)stbi_image_free(px);
+    std::cerr<<"[logo] could not decode "<<p.string()
+             <<" (missing or unsupported) - using shader-drawn UBER logo.\n";
+    return false;
+  }
+  logoAspect_=float(w)/float(h);
+  glGenTextures(1,&logoTex_);
+  glBindTexture(GL_TEXTURE_2D,logoTex_);
+  glPixelStorei(GL_UNPACK_ALIGNMENT,1);
+  glTexImage2D(GL_TEXTURE_2D,0,GL_RGB8,w,h,0,GL_RGB,GL_UNSIGNED_BYTE,px);
+  glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+  glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+  stbi_image_free(px);
+  std::cout<<"[logo] loaded "<<p.filename().string()<<" ("<<w<<"x"<<h
+           <<") as the UBER opener card.\n";
+  return true;
+ }
+ bool Renderer::init(const std::filesystem::path&d){
   try{
     auto vs=compile(GL_VERTEX_SHADER,readText(d/"fullscreen.vert"));
     auto fs=compile(GL_FRAGMENT_SHADER,readText(d/"nova.frag"));
@@ -93,6 +126,9 @@ bool Renderer::init(const std::filesystem::path&d){
     U(quality,"uQuality");U(scene,"uScene");U(prevScene,"uPrevScene");
     U(transition,"uTransition");U(stereo,"uStereo");U(low,"uLow");U(mid,"uMid");U(high,"uHigh");
     #undef U
+    u_logo=loc(sceneProg_,"uLogo");
+    u_logoValid=loc(sceneProg_,"uLogoValid");
+    u_logoAspect=loc(sceneProg_,"uLogoAspect");
     #define P(field,name) p_.field=loc(postProg_,name)
     P(resolution,"uResolution");P(sceneTex,"uScene");P(time,"uTime");
     P(kick,"uKick");P(snare,"uSnare");P(energy,"uEnergy");P(beat,"uBeat");P(quality,"uQuality");
@@ -174,6 +210,18 @@ void Renderer::draw(const MusicalControls&c,const SceneState&s){
   glUniform1i(u_.scene,int(s.current));glUniform1i(u_.prevScene,int(s.previous));
   glUniform1f(u_.transition,s.transitionSpeed);
   glUniform1f(u_.stereo,c.stereo);glUniform1f(u_.low,c.low);glUniform1f(u_.mid,c.mid);glUniform1f(u_.high,c.high);
+  // UBER logo card: bind the texture (unit 0) and tell the shader whether a
+  // card is loaded + its aspect, so the opener shows the image (else the
+  // shader-drawn wordmark).
+  if(logoTex_){
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D,logoTex_);
+    glUniform1i(u_logo,0);
+    glUniform1i(u_logoValid,1);
+    glUniform2f(u_logoAspect,logoAspect_,1.0f);
+  }else{
+    glUniform1i(u_logoValid,0);
+  }
   glBindVertexArray(vao_);   // empty VAO: triangle comes from gl_VertexID
   glDrawArrays(GL_TRIANGLES,0,3);
   // One-time render diagnostic: catch any GL error from pass 1 and report the
