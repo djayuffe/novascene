@@ -1,3 +1,51 @@
+# v3.3.0 — NovaScene (scene-skip hotkey, chapter scroller, skip integration)
+
+A "improve and integrate ALL FUNCTION + ADD SCROLLER" pass: a **hotkey to skip
+scenes** (N = next chapter, P = previous), a persistent on-screen **SCROLLER of
+all 30 chapter names** with the current one highlighted, and the skip is fully
+integrated with the real module (seek by tracker order through the audio thread).
+
+## Scene-skip hotkey (N / P)
+- **N** (or **P**) jumps to the next / previous chapter. With a real module it
+  seeks to the target chapter's **START ORDER** — `AudioPlayer::seekOrder(order)`
+  computes the order's start second (`duration * order / num_orders`) and routes
+  the `set_position_seconds` through the audio thread (libopenmpt is
+  single-threaded, same safety as the existing `seek`). In visual-only mode it
+  steps the synthesized order instead.
+- `Timeline` gains the inverse pair `startOrderFor(scene)` (scene → its start
+  order) and `sceneIndexForOrder(order)` (order → scene) so the skip can find the
+  current chapter and target the next one. Unit-tested: `startOrderFor`/
+  `sceneIndexForOrder` round-trip for all 30 scenes.
+- A brief **confirm flash** (section pulse) fires on each skip so you see it
+  land. Clamped to [0, 29] — the first chapter won't go before, the last won't
+  go after.
+
+## SCROLLER: a bottom ticker of all 30 chapter names
+- A persistent horizontal scroller pinned near the bottom of the frame scrolls
+  the **concatenated list of all 30 chapter names** (separated by `*`),
+  right-to-left at a music-driven speed. The **current chapter is highlighted**
+  (warm color + an underline, pulsing on the beat) so you always know where you
+  are in the show.
+- The 30 names live in the shader as a code table (`sceneNameChar`/
+  `sceneNameLen`, same 5x7 font as the greetings scroller) — verified
+  character-by-character against the known-good font mapping. `sceneScroller()`
+  renders the band + a highlight channel; `main()` composites it (soft base +
+  bright highlight + underline) on top of every scene.
+- The scene-skip confirm flash brightens the scroller highlight on a skip, tying
+  the hotkey and the scroller together.
+
+## Integration
+- Help text documents the new hotkeys. The scroller is purely additive (glows
+  over any scene, dim enough not to fight the show) and works in the `--text`
+  isolation mode too. No new GL state; the skip only adds one atomic seek request
+  per keypress.
+
+## Tests
+- `core_tests`: `startOrderFor(0)==0`, `startOrderFor(1)==1`, `startOrderFor(29)
+  ==85`, a full 30-scene `startOrderFor`/`sceneIndexForOrder` round-trip, and
+  mid-scene order resolution. All pass. All 7 .cpp compile clean; nova.frag
+  braces balanced.
+
 # v3.2.0 — NovaScene (audio-driven camera director, Nebula finale, stereo-pan)
 
 A "continue / improve / expand / integrate / awesome" pass: the shared 3D

@@ -252,9 +252,15 @@ the module or pass any compatible S3M path:
 ./build/nova /path/to/module.s3m
 ```
 
-## Controls
-ESC quit; SPACE pause/resume; LEFT/RIGHT seek ±10 s; HOME restart; F1 debug
-telemetry; F borderless fullscreen.
+ ## Controls
+ ESC quit; SPACE pause/resume; **N / P skip to next / previous scene** (chapter,
+ seeks the module by tracker order); LEFT/RIGHT seek ±10 s; HOME restart; F1
+ debug telemetry; F borderless fullscreen.
+
+ A persistent **scroller** at the bottom of the frame lists all 30 chapter names
+ (separated by `*`) and **highlights the current chapter** (warm color +
+ underline, pulsing on the beat), so you always know where you are. Pressing N/P
+ flashes the scroller to confirm the skip.
 
 ## Architecture
 SDL audio owns libopenmpt mutation. The audio callback also runs a single-pass
@@ -288,6 +294,7 @@ See `docs/MACOS.md`.
 - `F` — toggle borderless fullscreen
 - `F1` — debug/telemetry title
 - `Space` — pause/resume
+- `N` / `P` — skip to next / previous scene (seeks the module by tracker order)
 - `Left` / `Right` — seek 10 seconds
 - `Home` — restart
 - `Esc` — quit

@@ -13,6 +13,20 @@ int Timeline::ordersFor(int sceneIndex){
   // The opener (Plasma) is a short 1-order chapter; every other chapter is 3.
   return sceneIndex==0?1:kOrdersPerScene;
 }
+int Timeline::startOrderFor(int sceneIndex){
+  // Cumulative order at which scene `sceneIndex` begins.
+  int o=0;
+  for(int k=0;k<std::max(0,sceneIndex);k++) o+=ordersFor(k);
+  return o;
+}
+int Timeline::sceneIndexForOrder(int order){
+  // Inverse of startOrderFor: which scene a given order belongs to.
+  int count=std::max(1,kSceneCount);
+  for(int i=count-1;i>=0;i--){
+    if(order>=startOrderFor(i))return i;
+  }
+  return 0;
+}
 namespace {
 // Cumulative order offsets: scene i begins at startOrder[i].
 int startOrder(int i){

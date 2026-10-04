@@ -67,9 +67,11 @@ int App::run(int argc, char** argv) {
                    << "              UBER opener (default: UBER_06_neon_glitch...jpg if\n"
                    << "              present in UBER_Fullscreen_Logo_Pack/)\n"
                    << "  --no-logo  force the shader-drawn UBER wordmark (no image)\n"
-                   << "  --no-hidpi render at logical (not Retina 2x) resolution: big\n"
-                   << "             performance win on Mac Retina displays\n"
-                   << "  --nosync   disable vsync for maximum FPS (image may tear)\n";
+                    << "  --no-hidpi render at logical (not Retina 2x) resolution: big\n"
+                    << "             performance win on Mac Retina displays\n"
+                    << "  --nosync   disable vsync for maximum FPS (image may tear)\n"
+                    << "Hotkeys: SPACE play/pause  N/P next/previous scene (skip chapter)\n"
+                    << "          LEFT/RIGHT seek 10s  HOME restart  F fullscreen  F1 info\n";
         return 0;
       } else positional.push_back(std::move(a));
     }
@@ -167,6 +169,8 @@ int App::run(int argc, char** argv) {
             case SDLK_LEFT: audio_.seek(std::max(0.0, audio_.snapshot().seconds - 10.0)); break;
             case SDLK_RIGHT: audio_.seek(audio_.snapshot().seconds + 10.0); break;
             case SDLK_HOME: audio_.seek(0.0); visualTime = 0.0; break;
+            case SDLK_n: skipScene_ = +1; break;   // next scene (skip forward)
+            case SDLK_p: skipScene_ = -1; break;   // previous scene (skip back)
             case SDLK_f: {
               const Uint32 flags = SDL_GetWindowFlags(win_);
               SDL_SetWindowFullscreen(win_, (flags & SDL_WINDOW_FULLSCREEN_DESKTOP) ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
@@ -185,6 +189,27 @@ int App::run(int argc, char** argv) {
       if (!paused_) visualTime += dt;
 
       auto snap = audio_.snapshot();
+      // Scene-skip (N/P): jump the playback to the (next|previous) chapter.
+      // With a real module we seek by the chapter's START ORDER (seekOrder
+      // routes it through the audio thread and computes the exact second); in
+      // visual-only mode we just step the synthesized order so the scroller +
+      // scene advance. A brief flash confirms the skip.
+      if (skipScene_ != 0) {
+        const int dir = skipScene_;
+        const int cur = snap.order > 0
+            ? ss::Timeline::sceneIndexForOrder(snap.order)
+            : std::clamp(int(snap.seconds / 17.0), 0, ss::Timeline::kSceneCount - 1);
+        const int count = ss::Timeline::kSceneCount;
+        const int nxt = std::clamp(cur + dir, 0, count - 1);
+        if (audio_.valid()) {
+          audio_.seekOrder(ss::Timeline::startOrderFor(nxt));
+        } else {
+          visualTime = ss::Timeline::startOrderFor(nxt) * 18.0;   // 1 order ~18s in visual mode
+        }
+        flashScene_ = 0.5;                                        // 0.5s confirm flash
+        skipScene_ = 0;
+      }
+      if (flashScene_ > 0.0) flashScene_ -= dt;
       AudioImpulse imp;
       if (!audio_.valid()) {
         snap.seconds = visualTime;
@@ -214,11 +239,14 @@ int App::run(int argc, char** argv) {
          audio_.spectrum(c.spectrum);
          c.pan = audio_.pan();   // stereo image (-1..1) for pan-reactive scenes
        }
-       const auto s = timeline_.evaluate(c);
-      int w = 1, h = 1;
-      SDL_GL_GetDrawableSize(win_, &w, &h);
-      renderer_.resize(w, h);
-      renderer_.draw(c, s);
+        auto s = timeline_.evaluate(c);
+       int w = 1, h = 1;
+       SDL_GL_GetDrawableSize(win_, &w, &h);
+       renderer_.resize(w, h);
+       // Scene-skip confirm: briefly boost the section pulse so the frame (and
+       // the scroller highlight) flashes bright on the skip.
+       if (flashScene_ > 0.0) s.sectionPulse = std::max(s.sectionPulse, float(flashScene_));
+       renderer_.draw(c, s);
       SDL_GL_SwapWindow(win_);
       title(c, s, 1.0 / std::max(avg, 1e-6));
     }

@@ -11,6 +11,12 @@ public:
   void close();
   void play(bool yes);
   void seek(double sec);
+  // Seek to the start of a tracker ORDER (the scene-skip hotkey uses this to
+  // jump straight to a chapter). Routes through the audio thread (libopenmpt is
+  // single-threaded): we compute the second for the order there and call
+  // openmpt_module_set_position_seconds in one atomic step. `order` is clamped
+  // to [0, orders-1].
+  void seekOrder(int order);
   TrackerSnapshot snapshot()const;
   AudioImpulse impulse()const;
   // The current 64-band log-spaced FFT spectrum (0..1 per bin), copied from the

@@ -296,11 +296,133 @@ float fontChar(vec2 p,int ch){
   // Also draw the char on the right edge for seamless tiling as the cell scrolls.
   vec2 gn=vec2((frac-1.5)*adv, p.y);
   float b=fontChar(gn,msg((cell+1)%72));
-  float m=max(a,b);
-  float mask=step(abs(p.y),.5);    // glyph is 7 units tall -> +/-0.5
-  return m*mask+(a+b)*.35;         // + soft glow
+   float m=max(a,b);
+   float mask=step(abs(p.y),.5);    // glyph is 7 units tall -> +/-0.5
+   return m*mask+(a+b)*.35;         // + soft glow
+  }
+ // ---- SCROLLER: a marquee of ALL the chapter names, with the CURRENT chapter
+ // highlighted. This is the show's "what's playing" ticker: it scrolls
+ // right-to-left (like textBand) and the active chapter glows brighter + gets
+ // a little underline, so you always know where you are in the 30 chapters.
+ // The 30 names live in sceneNameChar(); the layout is the concatenation of the
+ // names separated by "  *  " (asterisk separator, 6-char pitch incl. gaps).
+ // Returns 0..1 coverage for the given screen position p (a horizontal band at
+ // p.y) at time t.
+ // 30 scene names (A-Z only, the font has no digits): the same order as SceneId.
+ int sceneNameChar(int si,int k){si=clamp(si,0,29);
+  // Each row is one scene name as a char-code sequence; the row length is
+  // implicit (a 0 terminator). k is the char index within the scene's name.
+   if(si==0){int r[6]=int[6](16,12,1,19,13,1);if(k<0||k>5)return 0;return r[k];}   // PLASMA
+   if(si==1){int r[6]=int[6](20,21,14,14,5,12);if(k<0||k>5)return 0;return r[k];}   // TUNNEL
+   if(si==2){int r[9]=int[9](13,5,20,1,2,1,12,12,19);if(k<0||k>8)return 0;return r[k];}   // METABALLS
+   if(si==3){int r[5]=int[5](22,15,24,5,12);if(k<0||k>4)return 0;return r[k];}   // VOXEL
+   if(si==4){int r[9]=int[9](16,1,18,20,9,3,12,5,19);if(k<0||k>8)return 0;return r[k];}   // PARTICLES
+   if(si==5){int r[7]=int[7](6,18,1,3,20,1,12);if(k<0||k>6)return 0;return r[k];}   // FRACTAL
+   if(si==6){int r[4]=int[4](7,18,9,4);if(k<0||k>3)return 0;return r[k];}   // GRID
+   if(si==7){int r[8]=int[8](18,1,25,13,1,18,3,8);if(k<0||k>7)return 0;return r[k];}   // RAYMARCH
+   if(si==8){int r[7]=int[7](11,1,12,5,9,4,15);if(k<0||k>6)return 0;return r[k];}   // KALEIDO
+   if(si==9){int r[8]=int[8](18,15,20,15,26,15,15,13);if(k<0||k>7)return 0;return r[k];}   // ROTOZOOM
+   if(si==10){int r[4]=int[4](6,9,18,5);if(k<0||k>3)return 0;return r[k];}   // FIRE
+   if(si==11){int r[12]=int[12](9,14,20,5,18,6,5,18,5,14,3,5);if(k<0||k>11)return 0;return r[k];}   // INTERFERENCE
+   if(si==12){int r[11]=int[11](22,5,3,20,15,18,19,20,15,18,13);if(k<0||k>10)return 0;return r[k];}   // VECTORSTORM
+   if(si==13){int r[7]=int[7](3,18,5,4,9,20,19);if(k<0||k>6)return 0;return r[k];}   // CREDITS
+   if(si==14){int r[6]=int[6](6,9,14,1,12,5);if(k<0||k>5)return 0;return r[k];}   // FINALE
+   if(si==15){int r[9]=int[9](19,20,1,18,6,9,5,12,4);if(k<0||k>8)return 0;return r[k];}   // STARFIELD
+   if(si==16){int r[5]=int[5](6,12,21,9,4);if(k<0||k>4)return 0;return r[k];}   // FLUID
+   if(si==17){int r[11]=int[11](9,3,15,19,1,8,5,4,18,15,14);if(k<0||k>10)return 0;return r[k];}   // ICOSAHEDRON
+   if(si==18){int r[4]=int[4](23,1,18,16);if(k<0||k>3)return 0;return r[k];}   // WARP
+   if(si==19){int r[5]=int[5](16,18,9,19,13);if(k<0||k>4)return 0;return r[k];}   // PRISM
+   if(si==20){int r[9]=int[9](12,9,19,19,1,10,15,21,19);if(k<0||k>8)return 0;return r[k];}   // LISSAJOUS
+   if(si==21){int r[6]=int[6](15,18,2,9,20,19);if(k<0||k>5)return 0;return r[k];}   // ORBITS
+   if(si==22){int r[10]=int[10](4,1,20,1,19,20,18,5,1,13);if(k<0||k>9)return 0;return r[k];}   // DATASTREAM
+   if(si==23){int r[7]=int[7](17,21,1,14,20,21,13);if(k<0||k>6)return 0;return r[k];}   // QUANTUM
+   if(si==24){int r[6]=int[6](13,9,18,18,15,18);if(k<0||k>5)return 0;return r[k];}   // MIRROR
+   if(si==25){int r[6]=int[6](7,1,12,1,24,25);if(k<0||k>5)return 0;return r[k];}   // GALAXY
+   if(si==26){int r[5]=int[5](2,12,15,15,13);if(k<0||k>4)return 0;return r[k];}   // BLOOM
+   if(si==27){int r[8]=int[8](23,1,22,5,6,15,18,13);if(k<0||k>7)return 0;return r[k];}   // WAVEFORM
+   if(si==28){int r[8]=int[8](19,16,5,3,20,18,21,13);if(k<0||k>7)return 0;return r[k];}   // SPECTRUM
+   if(si==29){int r[6]=int[6](14,5,2,21,12,1);if(k<0||k>5)return 0;return r[k];}   // NEBULA
+   return 0;}
+  // Length of scene si's name (for the concatenation layout).
+  int sceneNameLen(int si){
+   if(si==0)return 6;if(si==1)return 6;if(si==2)return 9;if(si==3)return 5;
+   if(si==4)return 9;if(si==5)return 7;if(si==6)return 4;if(si==7)return 8;
+   if(si==8)return 7;if(si==9)return 8;if(si==10)return 4;if(si==11)return 12;
+   if(si==12)return 11;if(si==13)return 7;if(si==14)return 6;if(si==15)return 9;
+   if(si==16)return 5;if(si==17)return 11;if(si==18)return 4;if(si==19)return 5;
+   if(si==20)return 9;if(si==21)return 6;if(si==22)return 10;if(si==23)return 7;
+   if(si==24)return 6;if(si==25)return 6;if(si==26)return 5;if(si==27)return 8;
+   if(si==28)return 8;if(si==29)return 6;
+   return 0;}
+ // Start index of scene si in the concatenated "name  *  name  *  ..." layout
+ // (each name is followed by a 4-char separator: space, asterisk, space, space).
+ float sceneStart(int si){
+  float acc=0.0;
+  for(int i=0;i<si;i++)acc+=float(sceneNameLen(i))+4.0;
+  return acc;
  }
-// Vertical credits block: two scrolling columns with real names.
+ // Total scroller length in chars (all 30 names + separators).
+ float sceneScrollerLen(){
+  float acc=0.0;
+  for(int i=0;i<30;i++)acc+=float(sceneNameLen(i))+4.0;
+  return acc;
+ }
+ // Character code at concatenated position n (0..sceneScrollerLen). A name char
+ // or a separator char (' '=28, '*'=31).
+ int sceneScrollerChar(int n,int L){
+  // Wrap n into [0,L).
+  int m=n%L; if(m<0)m+=L;
+  float acc=0.0;
+  for(int i=0;i<30;i++){
+   float len=float(sceneNameLen(i));
+   if(float(m)<acc+len){   // inside name i
+    return sceneNameChar(i,int(float(m)-acc));
+   }
+   // else in the 4-char separator: positions len, len+1, len+2, len+3
+   float off=float(m)-(acc+len);
+   if(off<4.0){
+    if(int(off)==1)return 31;   // the asterisk
+    return 28;                   // space
+   }
+   acc+=len+4.0;
+  }
+  return 28;
+ }
+ // The scroller band: returns coverage + a flag for whether the pixel is over
+ // the CURRENT (highlighted) chapter. Pack: x=coverage, y=highlight-coverage.
+ // A non-negative cell index keeps the integer modulo well-defined (the offset
+ // can be negative early in the show).
+ vec2 sceneScroller(vec2 p,float t){
+  float adv=1.4;                              // per-char advance (screen units)
+  float speed=0.45+0.25*uEnergy;              // music-driven scroll speed
+  float L=float(sceneScrollerLen());          // integer char count for the loop
+  float x=p.x + t*speed;                      // scroll offset (right-to-left)
+  float fx=x/adv;                             // in "chars"
+  int cell=int(floor(fx));
+  float frac=fx-float(cell);
+  int ci=cell+int(L);                          // shift positive (>= -20 always > -L)
+  ci=int(mod(float(ci),L));                    // wrap into [0,L)
+  // Which chapter each visible char belongs to (for the highlight).
+  int ch=sceneScrollerChar(ci,int(L));
+  int chn=sceneScrollerChar(ci+1,int(L));
+  // Current chapter = uScene. A char is "current" if its index sits inside the
+  // current scene's name span in the concatenated layout.
+  float cs=sceneStart(int(uScene));
+  float cl=float(sceneNameLen(int(uScene)));
+  float curHi=0.0, curHiN=0.0;
+  if(float(ci)>=cs && float(ci)<cs+cl)curHi=1.0;
+  if(float(ci+1)>=cs && float(ci+1)<cs+cl)curHiN=1.0;
+  vec2 g=vec2((frac-0.5)*adv, p.y);
+  vec2 gn=vec2((frac-1.5)*adv, p.y);
+  float a=fontChar(g,ch);
+  float b=fontChar(gn,chn);
+  float m=max(a,b);
+  float mask=step(abs(p.y),0.5);
+  float cov=m*mask+(a+b)*0.35;                // coverage + soft glow
+  float hi=curHi*a+curHiN*b;                  // highlight coverage (current chapter)
+  return vec2(cov,hi);
+ }
+ // Vertical credits block: two scrolling columns with real names.
 // Demoscene title card: a centered "title" line + subtitle, each char placed
 // at its correct advance (an object, not a smear), anti-aliased + glow, with a
 // music-driven glow pulse.
@@ -2238,7 +2360,23 @@ void main(){
     // Flashy scenes get a bit more sparkle; calm ones (credits/plasma) less.
     if(uScene==4||uScene==15||uScene==16||uScene==21||uScene==22)glimAmt*=1.4;
     if(uScene==13)glimAmt*=0.5;
-    if(bright>0.25 && glimAmt>0.001) c+=glimmer(p,uTime,bright,glimAmt);
-    // Output HDR light (no clamp / no tone-map here - the post pass does ACES + bloom).
-    fragColor=vec4(max(c,vec3(0)),1);
- }
+     if(bright>0.25 && glimAmt>0.001) c+=glimmer(p,uTime,bright,glimAmt);
+     // ---- SCROLLER: a persistent bottom ticker of all 30 chapter names, the
+     // CURRENT one highlighted (brighter + an underline). Music-driven speed.
+     // It's additive so it glows over any scene; kept dim enough to not fight
+     // the show. Hidden during the --text isolation is N/A (text mode only runs
+     // the text layer, so the scroller shows on its own there).
+     {
+      vec2 sp=p-vec2(0.0,-0.9);                // pin the band near the bottom
+      vec2 sc=sceneScroller(sp,uTime);
+      vec3 baseC=mix(vec3(0.55,0.75,1.0),vec3(0.9,0.5,1.0),0.3+0.2*sin(uTime*.3));
+      vec3 hiC=vec3(1.0,0.9,0.4);              // warm highlight for the current chapter
+      c+=baseC*sc.x*0.9;                        // all names (soft)
+      c+=hiC*sc.y*(1.6+0.8*beatPulse());        // the current chapter glows on the beat
+      // A thin underline beneath the current chapter.
+      float ul=step(abs(p.y-(-0.9-0.52)),0.02)*sc.y;
+      c+=hiC*ul*1.2;
+     }
+     // Output HDR light (no clamp / no tone-map here - the post pass does ACES + bloom).
+     fragColor=vec4(max(c,vec3(0)),1);
+  }

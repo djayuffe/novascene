@@ -148,6 +148,20 @@ void AudioPlayer::seek(double s) {
   if (!mod_) return;
   seekReq_.store(std::clamp(s, 0.0, duration_));
 }
+void AudioPlayer::seekOrder(int order) {
+  // Same audio-thread routing as seek(), but we want the START of an order.
+  // libopenmpt doesn't expose "seek to order" directly, so we approximate the
+  // order's start second from the module's total duration + order count
+  // (orders are near-uniform in length for a typical module; close enough that
+  // the timeline's per-scene order boundaries land on the right chapter). The
+  // actual set_position_seconds runs on the audio thread (mod_ is not
+  // thread-safe).
+  if (!mod_) return;
+  const int orders = int(openmpt_module_get_num_orders(mod_));
+  const int o = std::clamp(order, 0, std::max(0, orders - 1));
+  const double sec = (orders > 1) ? duration_ * double(o) / double(orders) : 0.0;
+  seekReq_.store(std::clamp(sec, 0.0, duration_));
+}
 TrackerSnapshot AudioPlayer::snapshot() const {
   return {seconds_.load(),order_.load(),pattern_.load(),row_.load(),speed_.load(),tempo_.load(),serial_.load()};
 }

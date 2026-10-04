@@ -193,6 +193,21 @@ int main() {
   // Nebula (29) starts order 1+3*28 = 85, the real-FFT volumetric finale.
   controls.order = 85; controls.row = 0;
   state = timeline.evaluate(controls);
+  // startOrderFor / sceneIndexForOrder are the inverse pair the scene-skip
+  // hotkey uses: scene i begins at startOrderFor(i), and walking that order back
+  // gives scene i.
+  CHECK(ss::Timeline::startOrderFor(0) == 0);
+  CHECK(ss::Timeline::startOrderFor(1) == 1);     // Plasma is 1 order
+  CHECK(ss::Timeline::startOrderFor(29) == 85);   // Nebula
+  for (int i = 0; i < ss::Timeline::kSceneCount; i++) {
+    const int o = ss::Timeline::startOrderFor(i);
+    CHECK(ss::Timeline::sceneIndexForOrder(o) == i);   // round-trip
+  }
+  // A mid-scene order resolves to its scene (start order + 1 is still the same
+  // 3-order chapter).
+  CHECK(ss::Timeline::sceneIndexForOrder(86) == 29);   // Nebula spans 85..87
+  CHECK(ss::Timeline::sceneIndexForOrder(5) == 2);     // Metaballs spans 4..6
+  CHECK(ss::Timeline::sceneIndexForOrder(2) == 1);     // order 2 is still Tunnel (1..3)
   CHECK(state.current == ss::SceneId::Nebula);
   CHECK(state.index == 29);
   CHECK(state.transitionSpeed < 0.9f);   // slow volumetric drift
