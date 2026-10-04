@@ -354,74 +354,133 @@ float fontChar(vec2 p,int ch){
    if(si==24)return 6;if(si==25)return 6;if(si==26)return 5;if(si==27)return 8;
    if(si==28)return 8;if(si==29)return 6;
    return 0;}
- // Start index of scene si in the concatenated "name  *  name  *  ..." layout
- // (each name is followed by a 4-char separator: space, asterisk, space, space).
- float sceneStart(int si){
-  float acc=0.0;
-  for(int i=0;i<si;i++)acc+=float(sceneNameLen(i))+4.0;
-  return acc;
- }
- // Total scroller length in chars (all 30 names + separators).
- float sceneScrollerLen(){
-  float acc=0.0;
-  for(int i=0;i<30;i++)acc+=float(sceneNameLen(i))+4.0;
-  return acc;
- }
- // Character code at concatenated position n (0..sceneScrollerLen). A name char
- // or a separator char (' '=28, '*'=31).
- int sceneScrollerChar(int n,int L){
-  // Wrap n into [0,L).
-  int m=n%L; if(m<0)m+=L;
-  float acc=0.0;
-  for(int i=0;i<30;i++){
-   float len=float(sceneNameLen(i));
-   if(float(m)<acc+len){   // inside name i
-    return sceneNameChar(i,int(float(m)-acc));
-   }
-   // else in the 4-char separator: positions len, len+1, len+2, len+3
-   float off=float(m)-(acc+len);
-   if(off<4.0){
-    if(int(off)==1)return 31;   // the asterisk
-    return 28;                   // space
-   }
-   acc+=len+4.0;
+  // ---- Scroller layout (integer, exact) ----
+  // Each name is followed by a 4-char separator: space, asterisk, space, space.
+  // Total chars = sum(len_i) + 4*30. We keep the separator pitch constant so the
+  // highlight span (a contiguous run of name chars) is trivial to test.
+  int sceneScrollerLen(){
+   int acc=0;
+   for(int i=0;i<30;i++)acc+=sceneNameLen(i)+4;
+   return acc;
   }
-  return 28;
- }
- // The scroller band: returns coverage + a flag for whether the pixel is over
- // the CURRENT (highlighted) chapter. Pack: x=coverage, y=highlight-coverage.
- // A non-negative cell index keeps the integer modulo well-defined (the offset
- // can be negative early in the show).
- vec2 sceneScroller(vec2 p,float t){
-  float adv=1.4;                              // per-char advance (screen units)
-  float speed=0.45+0.25*uEnergy;              // music-driven scroll speed
-  float L=float(sceneScrollerLen());          // integer char count for the loop
-  float x=p.x + t*speed;                      // scroll offset (right-to-left)
-  float fx=x/adv;                             // in "chars"
-  int cell=int(floor(fx));
-  float frac=fx-float(cell);
-  int ci=cell+int(L);                          // shift positive (>= -20 always > -L)
-  ci=int(mod(float(ci),L));                    // wrap into [0,L)
-  // Which chapter each visible char belongs to (for the highlight).
-  int ch=sceneScrollerChar(ci,int(L));
-  int chn=sceneScrollerChar(ci+1,int(L));
-  // Current chapter = uScene. A char is "current" if its index sits inside the
-  // current scene's name span in the concatenated layout.
-  float cs=sceneStart(int(uScene));
-  float cl=float(sceneNameLen(int(uScene)));
-  float curHi=0.0, curHiN=0.0;
-  if(float(ci)>=cs && float(ci)<cs+cl)curHi=1.0;
-  if(float(ci+1)>=cs && float(ci+1)<cs+cl)curHiN=1.0;
-  vec2 g=vec2((frac-0.5)*adv, p.y);
-  vec2 gn=vec2((frac-1.5)*adv, p.y);
-  float a=fontChar(g,ch);
-  float b=fontChar(gn,chn);
-  float m=max(a,b);
-  float mask=step(abs(p.y),0.5);
-  float cov=m*mask+(a+b)*0.35;                // coverage + soft glow
-  float hi=curHi*a+curHiN*b;                  // highlight coverage (current chapter)
-  return vec2(cov,hi);
- }
+  // Start char index of scene si in the concatenated layout (integer).
+  int sceneStart(int si){
+   int acc=0;
+   for(int i=0;i<si;i++)acc+=sceneNameLen(i)+4;
+   return acc;
+  }
+  // Resolve a (wrapped) concatenated index m in [0,L) to (scene, in-name index)
+  // and return the char code (a name char, the '*' separator, or a space).
+  int sceneScrollerChar(int m,int L){
+   m=m%L; if(m<0)m+=L;
+   for(int i=0;i<30;i++){
+    int start=sceneStart(i);
+    int len=sceneNameLen(i);
+    if(m<start+len)return sceneNameChar(i,m-start);   // inside name i
+    if(m<start+len+4)return (m==start+len+1)?31:28;  // separator: * at +1, else space
+   }
+   return 28;
+  }
+  // Is concatenated index m inside the CURRENT scene's name span? (highlight)
+  float sceneIsCurrent(int m){
+   int cs=sceneStart(int(uScene));
+   int cl=sceneNameLen(int(uScene));
+   return (m>=cs && m<cs+cl)?1.0:0.0;
+  }
+  // A compact 7-segment digit (0..9) for the stable readout. `d` is the value,
+  // `p` is a centered cell (x in [-0.5,0.5], y in [-0.5,0.5]); returns 0..1.
+  // Built from horizontal/vertical bars - much lighter than the 5x7 font and it
+  // renders crisp at small sizes. Segments: a(top) b(top-right) c(bot-right)
+  // d(bottom) e(bot-left) f(top-left) g(middle).
+  float digit7(float p2x,float p2y,int d){
+   // Segment on/off per digit (a,b,c,d,e,f,g) -> 7 bits.
+   int seg;
+   if(d==0)seg=0b0111111;      // a b c d e f  (no g)
+   else if(d==1)seg=0b0000110; // b c
+   else if(d==2)seg=0b1011011; // a b g e d
+   else if(d==3)seg=0b1001111; // a b g c d
+   else if(d==4)seg=0b1100110; // f g b c
+   else if(d==5)seg=0b1101101; // a f g c d
+   else if(d==6)seg=0b1101111; // a f g e c d
+   else if(d==7)seg=0b0000111; // a b c
+   else if(d==8)seg=0b1111111; // all
+   else if(d==9)seg=0b1100111; // a b c f g d
+   // Each segment is a thin bar; test the point against the on bars.
+   float cx=p2x, cy=p2y;
+   float on=0.0;
+   // a: top horizontal.  b: top-right vertical.  c: bot-right vertical.
+   if((seg&1)!=0)on+=smoothstep(0.42,0.38,abs(cy-0.34))*smoothstep(0.44,0.30,abs(cx));        // a
+   if((seg&2)!=0)on+=smoothstep(0.30,0.26,abs(cx-0.30))*smoothstep(0.40,0.30,abs(cy-0.17));  // b
+   if((seg&4)!=0)on+=smoothstep(0.30,0.26,abs(cx-0.30))*smoothstep(0.40,0.30,abs(cy+0.17));  // c
+   if((seg&8)!=0)on+=smoothstep(0.42,0.38,abs(cy+0.34))*smoothstep(0.44,0.30,abs(cx));       // d
+   if((seg&16)!=0)on+=smoothstep(0.30,0.26,abs(cx+0.30))*smoothstep(0.40,0.30,abs(cy+0.17)); // e
+   if((seg&32)!=0)on+=smoothstep(0.30,0.26,abs(cx+0.30))*smoothstep(0.40,0.30,abs(cy-0.17)); // f
+   if((seg&64)!=0)on+=smoothstep(0.42,0.38,abs(cy))*smoothstep(0.40,0.26,abs(cx));           // g
+   return clamp(on,0.0,1.0);
+  }
+  // Two-digit number (0..99) as a stable centered readout (no scrolling).
+  float digits7(vec2 p,float tens,float ones){
+   float a=digit7((p.x+0.6)*1.1,p.y,int(tens));      // left digit
+   float b=digit7((p.x-0.6)*1.1,p.y,int(ones));      // right digit
+   return max(a,b);
+  }
+   // The full scroller band: a bottom ticker of ALL 30 chapter names (scrolling,
+   // current one highlighted) PLUS a stable readout on the left (the current
+   // chapter's 1-based index as 7-segment digits). Edge fade: the ticker text
+   // fades in/out at the left/right borders so letters never appear hard-clipped
+   // (and the left fade clears the readout). The progress bar itself is drawn in
+   // main() at the correct screen y (band-relative coords can't reach it).
+   // Returns a vec4: x = ticker coverage (all names, soft),
+   //                  y = ticker highlight coverage (current chapter),
+   //                  z = stable readout coverage (the two digits),
+   //                  w = 0 (reserved).
+   vec4 sceneScrollerFull(vec2 p,float t){
+   // ---- Ticker (scrolling) ----
+   float adv=1.4;                                 // per-char advance (screen units)
+   float speed=0.45+0.25*uEnergy;                 // music-driven scroll speed
+   int L=sceneScrollerLen();                      // integer char count for the loop
+   float x=p.x + t*speed;                         // scroll offset (right-to-left)
+   float fx=x/adv;                                // in "chars"
+   int cell=int(floor(fx));
+   float frac=fx-float(cell);
+   // Wrap the (possibly negative) cell into [0,L) with integer-safe math:
+   // add a multiple of L that is guaranteed positive (L is ~250, cell in [-20,~40]).
+   int ci=cell+L*4;                               // big positive (cell > -20, L*4 ~ 1000)
+   ci=ci%L;                                       // now in [0,L)
+   int ch=sceneScrollerChar(ci,L);
+   int chn=sceneScrollerChar(ci+1,L);
+   float curHi=sceneIsCurrent(ci);
+   float curHiN=sceneIsCurrent(ci+1);
+   vec2 g=vec2((frac-0.5)*adv, p.y);
+   vec2 gn=vec2((frac-1.5)*adv, p.y);
+   float a=fontChar(g,ch);
+   float b=fontChar(gn,chn);
+   float m=max(a,b);
+   float mask=step(abs(p.y),0.5);
+   float cov=m*mask+(a+b)*0.35;                   // coverage + soft glow
+   float hi=curHi*a+curHiN*b;                     // highlight coverage (current chapter)
+   // ---- Edge fade so letters never look hard-clipped at the borders ----
+   // The left fade is pushed in to -0.58 so it clears the stable chapter-index
+   // readout (which sits around band-x -0.75). The right edge fades at +0.9.
+   float edgeR=smoothstep(0.9,0.65,p.x);          // right border: 1 by x=0.65
+   float edgeL=smoothstep(-0.58,-0.85,p.x);       // left: 0 at x=-0.58 (clears readout)
+   float edge=max(edgeR,edgeL);
+   cov*=edge; hi*=edge;
+   // ---- Stable readout: current chapter index (1-based) as 7-seg digits ----
+   // Placed at band-relative x = -0.75 (screen x = -0.75, well inside the 16:9
+   // visible band which spans ~-0.9..0.9), on the ticker's baseline. "17" =
+   // chapter 17. It does NOT scroll, so it's always readable. p.x here is already
+   // band-relative (the caller subtracts the band offset). The ticker's edge
+   // fade clears this region so the digits don't fight the scrolling letters.
+   int idx=int(uScene)+1;                         // 1..30
+   float tens=float(idx/10), ones=float(idx%10);
+   float rd=digits7(vec2(p.x-(-0.75),p.y),tens,ones);
+   rd*=step(abs(p.y),0.5);                        // clamp to the band
+   rd*=smoothstep(-0.9,-0.65,p.x);                // keep it inside the left area
+   // A small "of 30" caption to the right of the digits is omitted (the 5x7
+   // font has no digits); the digits + the highlighted name tell the story.
+   return vec4(cov,hi,rd,0.0);
+  }
  // Vertical credits block: two scrolling columns with real names.
 // Demoscene title card: a centered "title" line + subtitle, each char placed
 // at its correct advance (an object, not a smear), anti-aliased + glow, with a
@@ -2361,22 +2420,39 @@ void main(){
     if(uScene==4||uScene==15||uScene==16||uScene==21||uScene==22)glimAmt*=1.4;
     if(uScene==13)glimAmt*=0.5;
      if(bright>0.25 && glimAmt>0.001) c+=glimmer(p,uTime,bright,glimAmt);
-     // ---- SCROLLER: a persistent bottom ticker of all 30 chapter names, the
-     // CURRENT one highlighted (brighter + an underline). Music-driven speed.
-     // It's additive so it glows over any scene; kept dim enough to not fight
-     // the show. Hidden during the --text isolation is N/A (text mode only runs
-     // the text layer, so the scroller shows on its own there).
-     {
-      vec2 sp=p-vec2(0.0,-0.9);                // pin the band near the bottom
-      vec2 sc=sceneScroller(sp,uTime);
-      vec3 baseC=mix(vec3(0.55,0.75,1.0),vec3(0.9,0.5,1.0),0.3+0.2*sin(uTime*.3));
-      vec3 hiC=vec3(1.0,0.9,0.4);              // warm highlight for the current chapter
-      c+=baseC*sc.x*0.9;                        // all names (soft)
-      c+=hiC*sc.y*(1.6+0.8*beatPulse());        // the current chapter glows on the beat
-      // A thin underline beneath the current chapter.
-      float ul=step(abs(p.y-(-0.9-0.52)),0.02)*sc.y;
-      c+=hiC*ul*1.2;
-     }
-     // Output HDR light (no clamp / no tone-map here - the post pass does ACES + bloom).
-     fragColor=vec4(max(c,vec3(0)),1);
-  }
+      // ---- SCROLLER: a fully-integrated bottom control strip ----
+      //  (a) a scrolling ticker of ALL 30 chapter names, the CURRENT one
+      //      highlighted (warm + underline) and edge-faded so nothing is
+      //      hard-clipped;
+      //  (b) a stable 7-segment readout of the current chapter index (1..30) on
+      //      the left, so you can read exactly where you are at a glance;
+      //  (c) a thin progress bar along the very bottom showing position through
+      //      the whole show (current scene + local progress / 30).
+      // All additive (glows over any scene), dim enough not to fight the show.
+      // Works in --text isolation mode too (the scroller shows on its own there).
+      {
+       vec2 sp=p-vec2(0.0,-0.9);                // band-relative coords (baseline y=0)
+       vec4 sc=sceneScrollerFull(sp,uTime);
+       vec3 baseC=mix(vec3(0.55,0.75,1.0),vec3(0.9,0.5,1.0),0.3+0.2*sin(uTime*.3));
+       vec3 hiC=vec3(1.0,0.9,0.4);              // warm highlight for the current chapter
+       vec3 rdC=vec3(0.6,1.0,0.9);              // cyan readout digits
+       c+=baseC*sc.x*0.9;                        // all names (soft, edge-faded)
+       c+=hiC*sc.y*(1.6+0.8*beatPulse());        // the current chapter glows on the beat
+       c+=rdC*sc.z*(1.3+0.5*beatPulse());        // the chapter-index readout
+       // A thin underline beneath the current chapter.
+       float ul=step(abs(p.y-(-0.9-0.52)),0.02)*sc.y;
+       c+=hiC*ul*1.2;
+       // The progress bar (band-relative y = -0.78 -> screen y = -0.9-0.78 = -1.68,
+       // which is just below the bottom edge at 16:9; clamp into view at -1.05).
+       float barYscreen=-1.02;
+       float bar=step(abs(p.y-barYscreen),0.02);
+       float prog=clamp((float(uScene)+clamp(uLocal,0.0,1.0))/30.0,0.0,1.0);
+       float barFill=step(p.x,-1.4)*step(1.4*prog,p.x);
+       c+=vec3(0.3,0.7,1.0)*bar*(0.55*barFill+0.10*(1.0-barFill));
+       // A bright playhead at the progress point.
+       float head=step(abs(p.x-(-1.4+2.8*prog)),0.02)*bar*(1.5+0.8*beatPulse());
+       c+=hiC*head*1.4;
+      }
+      // Output HDR light (no clamp / no tone-map here - the post pass does ACES + bloom).
+      fragColor=vec4(max(c,vec3(0)),1);
+   }
