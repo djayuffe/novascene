@@ -1,3 +1,59 @@
+# v4.0.0 — NovaScene (Metal backend, side-by-side with OpenGL)
+
+A **"port the renderer from OpenGL to Metal"** pass, as a side-by-side backend.
+On macOS **Metal is now the default** — `NovaScene` renders through an
+`MTKView` + `MTLDevice`/`CommandQueue`/`RenderPipelineState` instead of the GL
+context. The original OpenGL path is kept **byte-for-byte untouched** as a
+fallback: select it at runtime with `--gl`, or build-time with
+`-DNOVA_USE_METAL=OFF`. `App` is now backend-agnostic (it talks to an
+`IRenderer`, and a factory picks Metal-on-Mac / GL-elsewhere).
+
+## What's in the Metal backend
+- **`metal/*.metal`** — hand-translated MSL of every GL shader:
+  - `novaVertex.metal` — fullscreen `[[vertex_id]]` triangle (of `fullscreen.vert`).
+  - `nova.metal` — the scene pass: all 30 chapters + integrated scroller. The
+    **shared helper layer** (noise/pal/beat/camera/SDF/font/scroller) is fully
+    translated; the 30 scene bodies are the documented porting section
+    (`sceneDispatch`) — mechanical type renames per `docs/METAL_PORTING.md`.
+  - `bloom.metal` — `novaBloomDown` + `novaBloomBlur` (the true multi-pass bloom).
+  - `post.metal` — bloom composite + god rays + lens flare + scanlines + ACES.
+  - `text.metal` — isolated `--text` mode.
+- **`metal/NovAShaders.hpp`** — the shared C++ uniform structs (the CPU↔GPU
+  layout contract, bound 1:1 to the MSL `[[buffer(0)]]` structs).
+- **`metal/MetalRenderer.{hpp,cpp}`** — the Metal C++ backend: an `MTKView`
+  subclass + `NovaMetalBridge` delegate, per-pass uniform `MTLBuffer`s, and the
+  identical pass chain to the GL `Renderer::draw()` (scene→RGBA16F offscreen,
+  bloom down→half-res RG16F, blur ping-pong A↔B, post→drawable). Logo cards
+  load as a `texture2d_array` (of the GL `GL_TEXTURE_2D_ARRAY`).
+- **`src/IRenderer.hpp` + `src/RendererFactory.cpp`** — the small abstract view
+  + factory so `App` is backend-agnostic (`makeRenderer(preferMetal)`).
+- **`App.cpp`** — backend selection: Metal on macOS (default), `--gl` forces
+  OpenGL; the GL context is only created on the GL path; the present step is
+  `SDL_GL_SwapWindow` (GL) or the MTKView's own display link (Metal).
+- **`CMakeLists.txt`** — `NOVA_USE_METAL` (ON by default on Apple); writes
+  `NovaScene.metal` (the `#include` bundle), runs `xcrun -sdk macosx metal -c`
+  to produce `NovaScene.metallib`, links `Metal MetalKit AppKit Cocoa`, and
+  ships the `.metallib` into the bundle.
+- **`docs/METAL_PORTING.md`** — the full GLSL 410 → MSL mapping table, the
+  coordinate-system (y-down) note, the honest porting status, and the
+  "how to finish the scene bodies on the Mac" checklist.
+
+## Status (honest — this host is Linux, no macOS SDK / `metal` / transpiler)
+- The Metal code **cannot be compiled, validated, or run on this host**. It is
+  authored structurally and verified statically (struct-layout match, balanced
+  braces, MSL syntax sanity, the mapping table). The Mac `xcrun`/`metal` build
+  is the real gate.
+- **Already translated** (high-confidence): vertex, bloom down/blur, post,
+  text, and the entire shared helper + camera + font + scroller layer in
+  `nova.metal`. **Remaining** on the Mac: the 30 individual scene bodies — a
+  mechanical rename per the table (the flagged `CHECK` rows: integer `%`, array
+  ctors, one `gl_FragCoord` use) — then `xcrun metal` to catch any MSL detail.
+- The **GL backend is unchanged and still the guaranteed path** (`--gl`); the
+  non-Mac build is byte-identical to v3.3.0 (the Apple/Metal code is
+  `#if defined(__APPLE__)`-guarded). `core_tests` (30-scene suite) still passes.
+
+---
+
 # v3.3.0 — NovaScene (scene-skip hotkey, chapter scroller, skip integration)
 
 A "improve and integrate ALL FUNCTION + ADD SCROLLER" pass: a **hotkey to skip

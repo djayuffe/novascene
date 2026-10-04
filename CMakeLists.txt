@@ -1,9 +1,13 @@
 cmake_minimum_required(VERSION 3.20)
-project(NovaScene VERSION 3.3.0 LANGUAGES CXX)
+project(NovaScene VERSION 4.0.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 option(NOVA_BUILD_TESTS "Build tests" ON)
+# Metal is the default backend on macOS (4.0.0). Set NOVA_USE_METAL=OFF to
+# force the original OpenGL-only build. On non-Apple platforms there is no
+# Metal, so this option is ignored and the GL backend is always used.
+option(NOVA_USE_METAL "Build the Metal backend (macOS default)" ON)
 
 find_package(PkgConfig QUIET)
 find_package(SDL2 CONFIG QUIET)
@@ -39,10 +43,59 @@ else()
   find_package(OpenGL REQUIRED)
 endif()
 
+# ---- Metal backend (macOS 4.0.0 default) ---------------------------------
+# Compile the MSL sources (metal/*.metal) into a single .metallib with the
+# system `xcrun -sdk macosx metal` tool, and link the Metal + MetalKit + Cocoa
+# frameworks. The MSL is bundled into one NovaScene.metal (#include of the
+# individual files) so a single -c compile produces one library.
+if(NOVA_METAL)
+  find_program(XCRUN xcrun REQUIRED)
+  set(NOVA_MSL_SRC "${CMAKE_BINARY_DIR}/NovaScene.metal")
+  set(NOVA_METALLIB "${CMAKE_BINARY_DIR}/NovaScene.metallib")
+  file(WRITE "${NOVA_MSL_SRC}"
+"#include \"${CMAKE_SOURCE_DIR}/metal/novaVertex.metal\"\n"
+"#include \"${CMAKE_SOURCE_DIR}/metal/nova.metal\"\n"
+"#include \"${CMAKE_SOURCE_DIR}/metal/bloom.metal\"\n"
+"#include \"${CMAKE_SOURCE_DIR}/metal/post.metal\"\n"
+"#include \"${CMAKE_SOURCE_DIR}/metal/text.metal\"\n")
+  add_custom_command(
+    OUTPUT "${NOVA_METALLIB}"
+    COMMAND ${CMAKE_COMMAND} -E env PATH="${CMAKE_COMMAND_PATH}"
+      ${XCRUN} -sdk macosx metal "${NOVA_MSL_SRC}" -c -o "${NOVA_METALLIB}"
+    DEPENDS "${NOVA_MSL_SRC}"
+      "${CMAKE_SOURCE_DIR}/metal/novaVertex.metal"
+      "${CMAKE_SOURCE_DIR}/metal/nova.metal"
+      "${CMAKE_SOURCE_DIR}/metal/bloom.metal"
+      "${CMAKE_SOURCE_DIR}/metal/post.metal"
+      "${CMAKE_SOURCE_DIR}/metal/text.metal"
+    COMMENT "Compiling MSL (NovaScene.metal) -> NovaScene.metallib"
+    VERBATIM)
+  add_custom_target(nova_metal ALL DEPENDS "${NOVA_METALLIB}")
+  # The MetalRenderer expects NovaScene.metallib next to the running binary.
+  if(NOT NOVA_APP_TYPE STREQUAL "MACOSX_BUNDLE")
+    add_custom_command(TARGET nova POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different "${NOVA_METALLIB}" "$<TARGET_FILE_DIR:nova>/NovaScene.metallib")
+  endif()
+endif()
+
+# Whether we build the Metal backend. On Apple it defaults ON (the 4.0.0
+# default); elsewhere it's always OFF (no Metal). Force it off anywhere with
+# NOVA_USE_METAL=OFF (the app then falls back to OpenGL via --gl).
+set(NOVA_METAL ON)
+if(NOT APPLE)
+  set(NOVA_METAL OFF)
+elseif(NOT NOVA_USE_METAL)
+  set(NOVA_METAL OFF)
+endif()
+set(NOVA_APP_SOURCES src/main.cpp src/App.cpp src/Audio.cpp src/Renderer.cpp src/Timeline.cpp src/Sync.cpp src/Analyzer.cpp src/RendererFactory.cpp)
+if(NOVA_METAL)
+  list(APPEND NOVA_APP_SOURCES metal/MetalRenderer.cpp)
+endif()
+
 add_executable(nova ${NOVA_APP_TYPE}
-  src/main.cpp src/App.cpp src/Audio.cpp src/Renderer.cpp src/Timeline.cpp src/Sync.cpp src/Analyzer.cpp
+  ${NOVA_APP_SOURCES}
 )
-target_include_directories(nova PRIVATE src)
+target_include_directories(nova PRIVATE src metal)
 target_compile_definitions(nova PRIVATE SDL_MAIN_HANDLED)
 if(APPLE)
   target_compile_definitions(nova PRIVATE GL_SILENCE_DEPRECATION)
@@ -54,7 +107,10 @@ else()
 endif()
 target_link_libraries(nova PRIVATE ${NOVA_SDL_TARGET} ${NOVA_OPENMPT_TARGET})
 if(APPLE)
-  target_link_libraries(nova PRIVATE ${OPENGL_FRAMEWORK})
+  target_link_libraries(nova PRIVATE ${OPENGL_FRAMEWORK} Metal MetalKit AppKit Cocoa)
+  if(NOVA_METAL)
+    add_dependencies(nova nova_metal)
+  endif()
   set_target_properties(nova PROPERTIES
     OUTPUT_NAME "NovaScene"
     MACOSX_BUNDLE_BUNDLE_NAME "NovaScene"
@@ -71,6 +127,13 @@ if(APPLE)
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/shaders" "$<TARGET_BUNDLE_CONTENT_DIR:nova>/Resources/shaders"
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:nova>/Resources/assets"
     VERBATIM)
+  if(NOVA_METAL)
+    # Ship the compiled MSL library next to the executable (Contents/MacOS) so
+    # MetalRenderer can find NovaScene.metallib at runtime.
+    add_custom_command(TARGET nova POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different "${NOVA_METALLIB}" "$<TARGET_BUNDLE_EXECUTABLE_DIR:nova>/NovaScene.metallib"
+      COMMENT "Copying NovaScene.metallib into the bundle")
+  endif()
   if(EXISTS "${CMAKE_SOURCE_DIR}/macos/NovaScene.icns")
     add_custom_command(TARGET nova POST_BUILD
       COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/macos/NovaScene.icns" "$<TARGET_BUNDLE_CONTENT_DIR:nova>/Resources/NovaScene.icns" VERBATIM)

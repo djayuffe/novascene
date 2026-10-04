@@ -24,6 +24,12 @@ const char* Renderer::glErrorName(GLenum e){
   }
 }
 Renderer::~Renderer(){ shutdown(); }
+// IRenderer::init - the GL backend ignores the SDL window (App already created
+// the GL context via SDL_GL_*); it just delegates to the 3.3.0 single-arg init.
+bool Renderer::init(SDL_Window* win, const std::filesystem::path& shaderDir){
+  (void)win;
+  return init(shaderDir);
+}
 void Renderer::shutdown(){
   if(sceneProg_){glDeleteProgram(sceneProg_);sceneProg_=0;}
   if(postProg_){glDeleteProgram(postProg_);postProg_=0;}

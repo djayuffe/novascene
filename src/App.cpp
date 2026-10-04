@@ -1,4 +1,5 @@
 #include "App.hpp"
+#include "Renderer.hpp"   // GL symbols (glGetString/GL_VERSION) used on the --gl path
 
 namespace ss {
 namespace {
@@ -11,10 +12,11 @@ void setGlAttribute(SDL_GLattr attr, int value, const char* name) {
 
 void App::shutdown() {
   audio_.close();
-  // Delete GL resources while the context is still current - they are owned by
-  // the context and must not outlive it (deleting after SDL_GL_DeleteContext is
-  // undefined behavior). renderer_.shutdown() is idempotent.
-  renderer_.shutdown();
+  // Delete GPU resources while the context is still current - they are owned
+  // by the context and must not outlive it (deleting after
+  // SDL_GL_DeleteContext is undefined behavior). renderer_->shutdown() is
+  // idempotent and is a no-op for the Metal backend (ARC + MTKView teardown).
+  if (renderer_) renderer_->shutdown();
   if (gl_) { SDL_GL_DeleteContext(gl_); gl_ = nullptr; }
   if (win_) { SDL_DestroyWindow(win_); win_ = nullptr; }
   SDL_Quit();
@@ -37,6 +39,10 @@ int App::run(int argc, char** argv) {
   bool noLogo = false;
   bool noHidpi = false;   // render at logical (not Retina 2x) resolution: big perf win
   bool noSync = false;    // disable vsync for maximum FPS (can tear)
+  // Backend selection: Metal is the new default on macOS; --gl forces the
+  // original OpenGL path (a safety net). On non-Mac platforms there is no Metal
+  // so this is always OpenGL.
+  bool forceGL = false;
   {
     std::vector<std::string> args(argv + 1, argv + argc);
     std::vector<std::string> positional;
@@ -48,6 +54,7 @@ int App::run(int argc, char** argv) {
       else if (a == "--no-logo") noLogo = true;
       else if (a == "--no-hidpi") noHidpi = true;
       else if (a == "--nosync") noSync = true;
+      else if (a == "--gl") forceGL = true;   // force the original OpenGL backend
       else if (a == "--logo") {
         if (i + 1 >= args.size()) {
           std::cerr << "Error: --logo requires a file path argument\n";
@@ -69,8 +76,10 @@ int App::run(int argc, char** argv) {
                    << "  --no-logo  force the shader-drawn UBER wordmark (no image)\n"
                     << "  --no-hidpi render at logical (not Retina 2x) resolution: big\n"
                     << "             performance win on Mac Retina displays\n"
-                    << "  --nosync   disable vsync for maximum FPS (image may tear)\n"
-                    << "Hotkeys: SPACE play/pause  N/P next/previous scene (skip chapter)\n"
+                     << "  --nosync   disable vsync for maximum FPS (image may tear)\n"
+                     << "  --gl       force the original OpenGL backend (Metal is the\n"
+                     << "             default on macOS; use --gl as a fallback)\n"
+                     << "Hotkeys: SPACE play/pause  N/P next/previous scene (skip chapter)\n"
                     << "          LEFT/RIGHT seek 10s  HOME restart  F fullscreen  F1 info\n";
         return 0;
       } else positional.push_back(std::move(a));
@@ -92,58 +101,81 @@ int App::run(int argc, char** argv) {
   }
 
   try {
+    // Backend choice: Metal on macOS (the new default), OpenGL everywhere else
+    // or when --gl is passed. The GL backend needs a GL context + an
+    // SDL_WINDOW_OPENGL window; Metal needs neither (its MTKView manages its
+    // own CAMetalLayer), so we only set the GL attributes / create the GL
+    // context on the OpenGL path.
+    useMetal_ = false;
+#if defined(__APPLE__)
+    if (!forceGL) useMetal_ = true;
+#else
+    (void)forceGL;   // no Metal on non-Mac platforms; the flag is a no-op
+#endif
+    if (useMetal_) {
+      // Metal: plain (non-GL) resizable window; the MTKView renders into it.
+      Uint32 winFlags = SDL_WINDOW_RESIZABLE;
+      if (!noHidpi) winFlags |= SDL_WINDOW_ALLOW_HIGHDPI;
+      win_ = SDL_CreateWindow("NovaScene", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                              1280, 720, winFlags);
+      if (!win_) throw std::runtime_error(std::string("SDL_CreateWindow: ") + SDL_GetError());
+      std::cout << "Resources: " << resources << "\nBackend: Metal (MTKView)\n";
+    } else {
 // Request an OpenGL 4.1 core context so the shaders can declare #version 410
 // (GLSL 4.10) - the modern, strictly-defined language version. The Metal/GL
 // driver on macOS reports 4.1; requesting 4.1 gives the full 4.10 GLSL feature
 // set (robust int/array semantics) instead of the 1.50-era profile the 3.2
 // context was returning.
 #if defined(__APPLE__)
-    setGlAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4, "major");
-    setGlAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1, "minor");
-    setGlAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG, "flags");
+      setGlAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4, "major");
+      setGlAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1, "minor");
+      setGlAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG, "flags");
 #else
-    setGlAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4, "major");
-    setGlAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1, "minor");
+      setGlAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4, "major");
+      setGlAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1, "minor");
 #endif
-    setGlAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE, "profile");
-    setGlAttribute(SDL_GL_DOUBLEBUFFER, 1, "doublebuffer");
-    setGlAttribute(SDL_GL_DEPTH_SIZE, 0, "depth");
-    setGlAttribute(SDL_GL_STENCIL_SIZE, 0, "stencil");
+      setGlAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE, "profile");
+      setGlAttribute(SDL_GL_DOUBLEBUFFER, 1, "doublebuffer");
+      setGlAttribute(SDL_GL_DEPTH_SIZE, 0, "depth");
+      setGlAttribute(SDL_GL_STENCIL_SIZE, 0, "stencil");
 
-    // ALLOW_HIGHDPI makes SDL render at the Retina backing scale (2x on Mac),
-    // i.e. 4x the pixels. --no-hidpi drops it so we render at logical resolution
-    // for a big performance win (the shaders are resolution-independent).
-    Uint32 winFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE;
-    if (!noHidpi) winFlags |= SDL_WINDOW_ALLOW_HIGHDPI;
-    win_ = SDL_CreateWindow("NovaScene", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                            1280, 720, winFlags);
-    if (!win_) throw std::runtime_error(std::string("SDL_CreateWindow: ") + SDL_GetError());
+      // ALLOW_HIGHDPI makes SDL render at the Retina backing scale (2x on Mac),
+      // i.e. 4x the pixels. --no-hidpi drops it so we render at logical resolution
+      // for a big performance win (the shaders are resolution-independent).
+      Uint32 winFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE;
+      if (!noHidpi) winFlags |= SDL_WINDOW_ALLOW_HIGHDPI;
+      win_ = SDL_CreateWindow("NovaScene", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                              1280, 720, winFlags);
+      if (!win_) throw std::runtime_error(std::string("SDL_CreateWindow: ") + SDL_GetError());
 
-    gl_ = SDL_GL_CreateContext(win_);
-    if (!gl_) throw std::runtime_error(std::string("SDL_GL_CreateContext: ") + SDL_GetError());
-    if (SDL_GL_MakeCurrent(win_, gl_) != 0)
-      throw std::runtime_error(std::string("SDL_GL_MakeCurrent: ") + SDL_GetError());
-    // vsync on by default (smooth, no tearing); --nosync disables it for max FPS.
-    const int swapInterval = noSync ? 0 : 1;
-    if (SDL_GL_SetSwapInterval(swapInterval) != 0)
-      std::cerr << "Warning: swap interval unavailable: " << SDL_GetError() << '\n';
+      gl_ = SDL_GL_CreateContext(win_);
+      if (!gl_) throw std::runtime_error(std::string("SDL_GL_CreateContext: ") + SDL_GetError());
+      if (SDL_GL_MakeCurrent(win_, gl_) != 0)
+        throw std::runtime_error(std::string("SDL_GL_MakeCurrent: ") + SDL_GetError());
+      // vsync on by default (smooth, no tearing); --nosync disables it for max FPS.
+      const int swapInterval = noSync ? 0 : 1;
+      if (SDL_GL_SetSwapInterval(swapInterval) != 0)
+        std::cerr << "Warning: swap interval unavailable: " << SDL_GetError() << '\n';
 
-    std::cout << "Resources: " << resources << '\n'
-              << "OpenGL: " << reinterpret_cast<const char*>(glGetString(GL_VERSION)) << '\n'
-              << "GLSL: " << reinterpret_cast<const char*>(glGetString(GL_SHADING_LANGUAGE_VERSION)) << '\n';
+      std::cout << "Resources: " << resources << '\n'
+                << "OpenGL: " << reinterpret_cast<const char*>(glGetString(GL_VERSION)) << '\n'
+                << "GLSL: " << reinterpret_cast<const char*>(glGetString(GL_SHADING_LANGUAGE_VERSION)) << '\n';
+    }
 
-    renderer_.setDirect(direct);
-    renderer_.setSolid(solid);
-    renderer_.setText(text);
-    if (!solid && !renderer_.init(resources / "shaders"))
+    // Construct the chosen backend (Metal on macOS by default, GL otherwise).
+    renderer_ = makeRenderer(useMetal_);
+    renderer_->setDirect(direct);
+    renderer_->setSolid(solid);
+    renderer_->setText(text);
+    if (!solid && !renderer_->init(win_, resources / "shaders"))
       throw std::runtime_error("renderer initialization failed");
 
     // Optional pre-rendered UBER logo cards for the opener (best-effort). A
-    // directory loads the whole sequence (cycled by the opener); a file loads
-    // a single card.
+    // directory loads the whole sequence (cycled by the opener); a file loads a
+    // single card.
     if (!solid && !text && !logo.empty()) {
-      if (std::filesystem::is_directory(logo)) renderer_.loadLogoSequence(logo);
-      else renderer_.loadLogo(logo);
+      if (std::filesystem::is_directory(logo)) renderer_->loadLogoSequence(logo);
+      else renderer_->loadLogo(logo);
     }
 
     if (auto a = Analyzer::inspect(music)) {
@@ -240,15 +272,26 @@ int App::run(int argc, char** argv) {
          c.pan = audio_.pan();   // stereo image (-1..1) for pan-reactive scenes
        }
         auto s = timeline_.evaluate(c);
-       int w = 1, h = 1;
-       SDL_GL_GetDrawableSize(win_, &w, &h);
-       renderer_.resize(w, h);
-       // Scene-skip confirm: briefly boost the section pulse so the frame (and
-       // the scroller highlight) flashes bright on the skip.
-       if (flashScene_ > 0.0) s.sectionPulse = std::max(s.sectionPulse, float(flashScene_));
-       renderer_.draw(c, s);
-      SDL_GL_SwapWindow(win_);
-      title(c, s, 1.0 / std::max(avg, 1e-6));
+        int w = 1, h = 1;
+        // GL: the drawable is the SDL GL window. Metal: the MTKView sizes itself
+        // from the window; we pass the window size so resize() can match it.
+        if (useMetal_) {
+          SDL_GetWindowSize(win_, &w, &h);
+        } else {
+          SDL_GL_GetDrawableSize(win_, &w, &h);
+        }
+        renderer_->resize(w, h);
+        // Scene-skip confirm: briefly boost the section pulse so the frame (and
+        // the scroller highlight) flashes bright on the skip.
+        if (flashScene_ > 0.0) s.sectionPulse = std::max(s.sectionPulse, float(flashScene_));
+        renderer_->draw(c, s);
+       if (useMetal_) {
+        // Metal: the MTKView presents its own drawable from the display link;
+        // there is no SDL_GL_SwapWindow. (presentDrawable is in renderFrame.)
+      } else {
+        SDL_GL_SwapWindow(win_);
+      }
+       title(c, s, 1.0 / std::max(avg, 1e-6));
     }
   } catch (const std::exception& e) {
     std::cerr << "NovaScene: " << e.what() << '\n';
