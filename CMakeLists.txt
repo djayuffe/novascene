@@ -44,10 +44,23 @@ else()
 endif()
 
 # ---- Metal backend (macOS 4.0.0 default) ---------------------------------
+# Whether we build the Metal backend. On Apple it defaults ON (the 4.0.0
+# default); elsewhere it's always OFF (no Metal). Force it off anywhere with
+# NOVA_USE_METAL=OFF (the app then falls back to OpenGL via --gl). This MUST be
+# decided before the metallib compile step + the source list below both read it.
+set(NOVA_METAL ON)
+if(NOT APPLE)
+  set(NOVA_METAL OFF)
+elseif(NOT NOVA_USE_METAL)
+  set(NOVA_METAL OFF)
+endif()
+
 # Compile the MSL sources (metal/*.metal) into a single .metallib with the
 # system `xcrun -sdk macosx metal` tool, and link the Metal + MetalKit + Cocoa
 # frameworks. The MSL is bundled into one NovaScene.metal (#include of the
-# individual files) so a single -c compile produces one library.
+# individual files) so a single -c compile produces one library. The metallib
+# itself is copied into the app bundle / next to the binary in the Apple
+# POST_BUILD step further down (that's where the `nova` target exists).
 if(NOVA_METAL)
   find_program(XCRUN xcrun REQUIRED)
   set(NOVA_MSL_SRC "${CMAKE_BINARY_DIR}/NovaScene.metal")
@@ -71,22 +84,8 @@ if(NOVA_METAL)
     COMMENT "Compiling MSL (NovaScene.metal) -> NovaScene.metallib"
     VERBATIM)
   add_custom_target(nova_metal ALL DEPENDS "${NOVA_METALLIB}")
-  # The MetalRenderer expects NovaScene.metallib next to the running binary.
-  if(NOT NOVA_APP_TYPE STREQUAL "MACOSX_BUNDLE")
-    add_custom_command(TARGET nova POST_BUILD
-      COMMAND ${CMAKE_COMMAND} -E copy_if_different "${NOVA_METALLIB}" "$<TARGET_FILE_DIR:nova>/NovaScene.metallib")
-  endif()
 endif()
 
-# Whether we build the Metal backend. On Apple it defaults ON (the 4.0.0
-# default); elsewhere it's always OFF (no Metal). Force it off anywhere with
-# NOVA_USE_METAL=OFF (the app then falls back to OpenGL via --gl).
-set(NOVA_METAL ON)
-if(NOT APPLE)
-  set(NOVA_METAL OFF)
-elseif(NOT NOVA_USE_METAL)
-  set(NOVA_METAL OFF)
-endif()
 set(NOVA_APP_SOURCES src/main.cpp src/App.cpp src/Audio.cpp src/Renderer.cpp src/Timeline.cpp src/Sync.cpp src/Analyzer.cpp src/RendererFactory.cpp)
 if(NOVA_METAL)
   list(APPEND NOVA_APP_SOURCES metal/MetalRenderer.cpp)

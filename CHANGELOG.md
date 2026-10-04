@@ -68,6 +68,14 @@ fallback: select it at runtime with `--gl`, or build-time with
      uniform with `setVertexBuffer`, but every pass declares it as a *fragment*
      `[[buffer(0)]]`. Fixed to `setFragmentBuffer` (the vertex function is
      `[[vertex_id]]`-only). Unfixed, all five passes would read garbage uniforms.
+  3. **CMake Metal ordering** — the `if(NOVA_METAL)` block that compiles the
+     metallib + adds `MetalRenderer.cpp` to the sources ran *before* the block
+     that actually `set(NOVA_METAL …)`, so on a fresh configure `NOVA_METAL` was
+     empty and the entire Metal path (metallib compile, `MetalRenderer.cpp`,
+     the Metal frameworks, the bundle copy) was silently skipped. The decision
+     now precedes its first use. CMake parses the whole file before any
+     `FATAL_ERROR`, so the file still configured; this only bit at build time
+     (the `nova_metal` target would have been absent).
 - The **GL backend is unchanged and still the guaranteed path** (`--gl`); the
   non-Mac build is byte-identical to v3.3.0 (the Apple/Metal code is
   `#if defined(__APPLE__)`-guarded). `core_tests` (30-scene suite) still passes.
