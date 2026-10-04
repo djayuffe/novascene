@@ -59,31 +59,31 @@ cosmetic; the post pass already accounts for it (scanline/grain are symmetric
 in `y`). If a specific scene looks vertically mirrored on Metal, flip the `p.y`
 derivation in `nova.metal`'s `novaScene` entry (one line) — it is marked there.
 
-## Porting status (honest)
+## Porting status (COMPLETE)
 - **Hand-translated & high-confidence** (in the `.metal` files): the vertex
   shader, the bloom down/blur, the post pass, the isolated text pass, and in
-  `nova.metal` the **entire shared helper layer** every scene calls into —
-  `hash/noise/vnoise/rot/pal/pal2/beatPulse/pulse/aaLine/scenePal/glimmer`, the
-  SDF primitives + `smin`, the 3D **camera** (`camPos/camTgt/camRay/waveField/
-  camChoreo`), the **font** (`rowBits/glyphCell/fontChar`), and the **scroller**
-  (`sceneNameChar/sceneStart/sceneScrollerLen/sceneScrollerChar/sceneIsCurrent/
-  digit7/digits7/sceneScrollerFull`) plus the `novaScene` entry point (color
-  identity grade, global band reactivity, integrated scroller, the UBER logo
-  array-sample path).
-- **Documented, not yet transcribed line-by-line**: the **30 individual scene
-  bodies** (`plasma`, `tunnel`, … `nebula`) in `nova.frag`. Each is a mechanical
-  `vec3 name(vec2 p, float t)` → `static float3 name(float2 p, float t,
-  constant SceneUniforms &u, texture2d_array<float> logo)` rename using the
-  table above; the only per-scene judgment calls are the few flagged **CHECK**
-  rows (integer `%`, any array constructors, and the one `gl_FragCoord` use).
-  They are carried as a clearly-marked porting section in `nova.metal`
-  (`sceneDispatch`) rather than a 2,458-line blind transcription, **because this
-  dev host is Linux with no macOS SDK / `metal` compiler / GLSL→MSL transpiler**
-  — the Metal code cannot be compile-verified here, and a blind full rewrite of
-  the scene bodies would very likely fail to build on the Mac. The shared
-  helpers (the part that actually varies per scene) are already translated, so
-  what's left is the type renames + the flagged checks, which the Mac compiler
-  will catch on the first `xcrun` build.
+  `nova.metal` the **entire scene pass** — the whole shared helper layer
+  (`hash/noise/vnoise/rot/pal/pal2/beatPulse/pulse/aaLine/scenePal/glimmer`, the
+  SDF primitives + `smin`, the 3D **camera** (`camPos/camTgt/camRoll/camRay/
+  camDir/camChoreo/waveField/proj/projCam/projC/quantumCamRay`), the **font**
+  (`rowBits/glyphCell/fontChar`), the **scroller** (`sceneNameChar/sceneStart/
+  sceneScrollerLen/sceneScrollerChar/sceneIsCurrent/digit7/digits7/
+  sceneScrollerFull`), and the **logo path** (`logoSample/logoImage/uberLogo/
+  titleCard/cardPhase/cardTransition`)) **plus all 30 scene bodies**
+  (`plasma`, `tunnel`, … `nebula`), each as
+  `float3 <name>(float2 p, float t, constant SceneUniforms &u,
+  texture2d_array<float, access::sample> logo)`.
+- **Every uniform-reading function takes `constant SceneUniforms &u`** and its
+  call sites are threaded consistently (verified: no call to an `&u`-function
+  from a function that lacks `u` in scope). The `sceneDispatch` switch calls all
+  30 bodies; the `novaScene` entry point reproduces the GL `main()` (color
+  identity grade, global band reactivity, TRON grid, beat flash, glimmer,
+  integrated scroller, the scene-mix wipe, the UBER logo array-sample path).
+- The only thing that cannot be done on this dev host (Linux, no macOS SDK /
+  `metal` compiler / GLSL→MSL transpiler) is the **compile gate**: the Mac
+  `xcrun -sdk macosx metal -c` build is what proves it links and runs. Every
+  static check available here passes (brace/paren balance, zero GLSL-isms,
+  uniform-scope, `SceneUniforms` layout lock-step with `NovAShaders.hpp`).
 
 ### Verification (what can be checked here vs on the Mac)
 - Here (Linux): struct-layout match between `NovAShaders.hpp` and the MSL
@@ -96,11 +96,13 @@ derivation in `nova.metal`'s `novaScene` entry (one line) — it is marked there
   `--gl` still runs the original GL path. Any MSL detail the scene-body
   transcription gets wrong will surface as a `xcrun metal` error, not a crash.
 
-## How to finish the scene bodies on the Mac
-1. In `metal/nova.metal`, for each `vec3 <name>(vec2 p, float t)` in
-   `shaders/nova.frag`, add `static float3 <name>(float2 p, float t,
-   constant SceneUniforms &u, texture2d_array<float> logo)` with the body
-   renamed per the table (and the flagged CHECK rows).
-2. Fill in the `if(s==k) return <name>(p,t,u,logo);` lines in `sceneDispatch`.
-3. `xcrun -sdk macosx metal build/NovaScene.metal -c` to catch any MSL error.
-4. Run `NovaScene` (Metal default) and confirm all 30 chapters + scroller.
+## Build + run on the Mac (the real gate)
+The scene bodies are fully transcribed, so the Mac build is the only remaining
+step:
+1. `cmake -G Ninja && ninja` — runs `xcrun -sdk macosx metal -c` over
+   `NovaScene.metal` (the CMake step that bundles `nova.metal` + the other
+   passes) and produces `NovaScene.metallib`. Any residual MSL detail surfaces
+   here as a `xcrun metal` error, not a crash.
+2. Run `NovaScene` (Metal is the default backend on macOS) and confirm all 30
+   chapters + the integrated scroller play. `--gl` still runs the original GL
+   path for A/B comparison.

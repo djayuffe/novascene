@@ -11,10 +11,17 @@ fallback: select it at runtime with `--gl`, or build-time with
 ## What's in the Metal backend
 - **`metal/*.metal`** — hand-translated MSL of every GL shader:
   - `novaVertex.metal` — fullscreen `[[vertex_id]]` triangle (of `fullscreen.vert`).
-  - `nova.metal` — the scene pass: all 30 chapters + integrated scroller. The
-    **shared helper layer** (noise/pal/beat/camera/SDF/font/scroller) is fully
-    translated; the 30 scene bodies are the documented porting section
-    (`sceneDispatch`) — mechanical type renames per `docs/METAL_PORTING.md`.
+  - `nova.metal` — the scene pass: the **entire** shared helper layer
+    (noise/pal/beat/camera/SDF/font/scroller/logo path) **and all 30 scene
+    bodies** (`plasma`…`nebula`), 1:1 from `shaders/nova.frag`, each
+    `float3 <name>(float2 p, float t, constant SceneUniforms &u,
+    texture2d_array<float, access::sample> logo)`. Every uniform-reading
+    function takes `&u` and its call sites are threaded consistently; the
+    `sceneDispatch` switch + `novaScene` entry point reproduce the GL
+    `scene()`/`main()`. The 3 GLSL special cases (cardPhase `out`→`float2`,
+    the 3 `uLogo` array-samples, the 2 `gl_FragCoord` uses) + `int[N](..)`/
+    `0b`/`mod`→MSL are handled. Static/structural checks pass on this Linux
+    dev host; the Mac `xcrun metal` build is the compile gate.
   - `bloom.metal` — `novaBloomDown` + `novaBloomBlur` (the true multi-pass bloom).
   - `post.metal` — bloom composite + god rays + lens flare + scanlines + ACES.
   - `text.metal` — isolated `--text` mode.
@@ -35,8 +42,8 @@ fallback: select it at runtime with `--gl`, or build-time with
   to produce `NovaScene.metallib`, links `Metal MetalKit AppKit Cocoa`, and
   ships the `.metallib` into the bundle.
 - **`docs/METAL_PORTING.md`** — the full GLSL 410 → MSL mapping table, the
-  coordinate-system (y-down) note, the honest porting status, and the
-  "how to finish the scene bodies on the Mac" checklist.
+  coordinate-system (y-down) note, the complete porting status, and the
+  Mac build/run instructions (the `xcrun metal` compile gate).
 
 ## Status (honest — this host is Linux, no macOS SDK / `metal` / transpiler)
 - The Metal code **cannot be compiled, validated, or run on this host**. It is
