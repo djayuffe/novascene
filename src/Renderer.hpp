@@ -45,10 +45,19 @@ private:
           quality{-1}, scene{-1}, prevScene{-1}, transition{-1}, stereo{-1},
           low{-1}, mid{-1}, high{-1}, seed{-1};
   } u_;
-  struct PostUniforms { GLint resolution{-1}, sceneTex{-1}, time{-1}, kick{-1}, snare{-1}, energy{-1}, beat{-1}, quality{-1}; } p_;
+  struct PostUniforms { GLint resolution{-1}, sceneTex{-1}, bloomTex{-1}, time{-1}, kick{-1}, snare{-1}, energy{-1}, beat{-1}, quality{-1}, bass{-1}; } p_;
+  struct DownUniforms { GLint sceneTex{-1}, threshold{-1}; } d_;
+  struct BlurUniforms { GLint bloomTex{-1}, texel{-1}, dir{-1}, intensity{-1}; } bl_;
   struct TextUniforms { GLint resolution{-1}, time{-1}; } t_;
-  GLuint sceneProg_{}; GLuint postProg_{}; GLuint textProg_{}; GLuint vao_{}; GLuint vbo_{};
+  GLuint sceneProg_{}; GLuint postProg_{}; GLuint textProg_{};
+  GLuint downProg_{}; GLuint blurProg_{};
+  GLuint vao_{}; GLuint vbo_{};
   GLuint sceneFbo_{}; GLuint sceneTex_{}; GLuint sceneRbo_{};
+  // True multi-pass bloom: two ping-pong half-res FLOAT FBOs. bloomFboA_ holds
+  // the thresholded downsample; the blur passes swap A<->B to widen the glow.
+  GLuint bloomFboA_{}; GLuint bloomFboB_{};
+  GLuint bloomTexA_{}; GLuint bloomTexB_{};
+  int bw_{1}, bh_{1};   // bloom (half-res) dimensions
   // Pre-rendered UBER logo cards as a 2D texture array (uLogo). One layer per
   // card; logoCount_ = how many cards are loaded; logoAspect_ = w/h of the
   // cards (all 1920x1080 = 16:9).
@@ -70,5 +79,7 @@ private:
   GLint loc(GLuint prog, const char* n) const;
   void makeFbo();
   void destroyFbo();
+  void makeBloomFbos();
+  void destroyBloomFbos();
 };
 }

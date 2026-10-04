@@ -14,7 +14,7 @@ dependencies and optional music stay under their own licenses.
 
 ## Effects and production logic
 
- The show opens on **Plasma** (the UBER logo opener) and runs **27
+ The show opens on **Plasma** (the UBER logo opener) and runs **28
  synchronized chapters**. Plasma is a short 1-order opener; every other chapter
  is 3 tracker orders.
 
@@ -59,6 +59,10 @@ dependencies and optional music stay under their own licenses.
      each a ring of particles flung outward (with gravity droop) + trailing
      embers + a core flash + an expanding shock ring, detonated on the kick,
      over a subtle starfield.
+ 28. **Waveform** — the integrated audio-reactive finale: a 3D spectrum-bar
+     wall whose bins are driven by the **real analyzer bands** (low/mid/high),
+     a live oscilloscope waveform line, a mirrored "water" reflection, and a
+     horizon sun. This is where the music becomes the picture.
 
 **Every chapter is more 3D**: a single **shared 3D camera** (orbiting +
 bobbing) projects all layers through the same view basis and field of view
@@ -100,26 +104,34 @@ and tempo changes stay visually coherent.
 
 Two-pass OpenGL 4.1 Core / GLSL 4.10, **true HDR**:
 
-- **Pass 1** — the 24-scene procedural shader renders **unbounded HDR light**
+- **Pass 1** — the 28-scene procedural shader renders **unbounded HDR light**
   into an RGBA8 FBO. The three raymarched scenes (Fractal, Raymarch,
   Icosahedron) are genuine 3D: an orbiting + dollying camera, signed-distance
   raymarching, **soft shadows**, **ambient occlusion**, and a 3-light rig (warm
   key + cool fill + rim) with fresnel. **Fractal is a pure 3D raymarched
-  Mandelbulb** (power-8, orbit-trap coloring) — not a 2D Julia slice. Adaptive
-  `uQuality` scales iteration counts (voxel, particles, fractal, raymarch,
-  icosahedron, starfield, lissajous, orbits) by drawable pixel count.
-- **Pass 2** — a post shader samples the scene texture and does the **HDR
-  pipeline**: kick-pulsed radial chromatic aberration, a soft-threshold 8-tap
-  diagonal bloom (kick-scaled), **god rays**, an **anamorphic lens flare** with
-  ghost dots, scanlines, a subtle CRT scan modulation, a vignette, animated
-  film grain, a **music-reactive exposure + soft highlight roll-off** (preserves
-  color in the bright cores), an **ACES filmic tone map** of the unbounded
-  light, gentle saturation, a beat flash and a final gamma.
+  Mandelbulb** (power-8, orbit-trap coloring) — not a 2D Julia slice. The shared
+  3D camera is computed **once per frame** and reused by every scene (cached
+  `projC`/`camDir`). Adaptive `uQuality` scales iteration counts by drawable
+  pixel count.
+- **Pass 1b/1c** — **true multi-pass bloom**: the scene is thresholded +
+  downsampled into a half-res **float** FBO (so the >1.0 HDR peaks survive),
+  then a separable 9-tap Gaussian blur is ping-ponged between two half-res FBOs
+  a few times (quality-scaled, band-driven width) to widen the glow — a real
+  isotropic progressive bloom, far higher quality and cheaper than the old
+  in-pass approximation.
+- **Pass 2** — a post shader composites the pre-bloomed texture + does the
+  **HDR pipeline**: kick-pulsed radial chromatic aberration, the **multi-pass
+  bloom** (tight core + wide halo + a warm **anamorphic** streak, bass/energy/
+  kick-driven), **god rays**, an **anamorphic lens flare** with ghost dots,
+  scanlines, a subtle CRT scan modulation, a vignette, animated film grain, a
+  **music-reactive exposure + soft highlight roll-off** (preserves color in the
+  bright cores), an **ACES filmic tone map** of the unbounded light, gentle
+  saturation, a beat flash and a final gamma.
 
 Global effect layers run on top of every chapter: a **glimmer** (twinkling
 sparkle glints that fire only on already-bright areas, beat-pulsed, per-scene
-tuned), a **per-scene color identity** (`scenePal` — each of the 24 scenes has
-its own distinct hue, graded onto the scene), **destructive physics**
+ tuned), a **per-scene color identity** (`scenePal` — each of the 28 scenes has
+ its own distinct hue, graded onto the scene), **destructive physics**
 (`shock()` beat rings + `debris()` particle shards), a **TRON 3D HDR grid**
 scroller, a **vortex** + **lightLanes** overlay, and a **demoscene title card**.
 A **per-run seed** (`uSeed`, fresh each launch) offsets the palettes, noise

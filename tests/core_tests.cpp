@@ -13,9 +13,9 @@ bool check(bool condition, const char* expression, int line) {
 #define CHECK(expr) do { if (!check(static_cast<bool>(expr), #expr, __LINE__)) return 1; } while (false)
 
 int main() {
-  // 27 scenes (Boot dropped). Plasma is the short 1-order opener.
-  // 24 core + Mirror + Galaxy + Bloom (the expansion scenes).
-  CHECK(ss::Timeline::kSceneCount == 27);
+  // 28 scenes (Boot dropped). Plasma is the short 1-order opener.
+  // 24 core + Mirror + Galaxy + Bloom + Waveform (the expansion scenes).
+  CHECK(ss::Timeline::kSceneCount == 28);
   CHECK(ss::Timeline::kOrdersPerScene == 3);
   CHECK(ss::Timeline::ordersFor(0) == 1);   // Plasma short
   CHECK(ss::Timeline::ordersFor(1) == 3);   // Tunnel normal
@@ -77,10 +77,10 @@ int main() {
   CHECK(state.current == ss::SceneId::Quantum);
   CHECK(state.index == 23);
 
-  // Order far beyond clamps to the last scene (now Bloom, the finale).
+  // Order far beyond clamps to the last scene (now Waveform, the finale).
   controls.order = 200; controls.row = 0;
   state = timeline.evaluate(controls);
-  CHECK(state.current == ss::SceneId::Bloom);
+  CHECK(state.current == ss::SceneId::Waveform);
 
   // Local progress within a 3-order scene: order 4 = Metaballs sceneOrder 0, row 32 -> (0+.5)/3.
   controls.order = 4; controls.row = 32;
@@ -149,8 +149,8 @@ int main() {
   // Sync: energy in [0,1].
   CHECK(banded.energy >= 0.0f && banded.energy <= 1.0f);
 
-  // Scene name table covers all 27.
-  for (int i = 0; i < 27; i++) {
+  // Scene name table covers all 28.
+  for (int i = 0; i < 28; i++) {
     const char* n = ss::Timeline::name(ss::SceneId(i));
     CHECK(n != nullptr && std::string(n).size() > 0);
   }
@@ -174,6 +174,13 @@ int main() {
   CHECK(state.current == ss::SceneId::Bloom);
   CHECK(state.index == 26);
   CHECK(state.transitionSpeed > 1.2f);   // Bloom: punchy finale
+
+  // Waveform (27) starts order 1+3*26 = 79, the audio-reactive finale.
+  controls.order = 79; controls.row = 0;
+  state = timeline.evaluate(controls);
+  CHECK(state.current == ss::SceneId::Waveform);
+  CHECK(state.index == 27);
+  CHECK(state.transitionSpeed > 1.1f);   // snappy
 
   return 0;
 }

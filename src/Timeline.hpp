@@ -6,7 +6,7 @@ enum class SceneId:int{
   Plasma,Tunnel,Metaballs,Voxel,Particles,Fractal,Grid,Raymarch,Kaleido,
   Rotozoom,Fire,Interference,VectorStorm,Credits,Finale,
   Starfield,Fluid,Icosahedron,Warp,Prism,Lissajous,Orbits,Datastream,Quantum,
-  Mirror,Galaxy,Bloom,Count
+  Mirror,Galaxy,Bloom,Waveform,Count
 };
 struct SceneState{
   SceneId current{SceneId::Plasma},previous{SceneId::Plasma};

@@ -1,7 +1,8 @@
 #version 410
 in vec2 uv; out vec4 fragColor;
-uniform vec2 uResolution; uniform float uTime,uKick,uSnare,uEnergy,uBeat,uQuality;
+uniform vec2 uResolution; uniform float uTime,uKick,uSnare,uEnergy,uBeat,uQuality,uBass;
 uniform sampler2D uScene;
+uniform sampler2D uBloom;     // pre-bloomed half-res texture (true multi-pass)
 #define PI 3.14159265359
 float hash21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
 vec3 pal2(float t){return .5+.5*cos(6.28318*(vec3(.33,.50,.10)+t*vec3(1.,.9,.7)));}
@@ -18,49 +19,25 @@ void main(){
  c.r=texture(uScene,uv0+vec2(ca,ca*.5)).r;
  c.g=texture(uScene,uv0).g;
  c.b=texture(uScene,uv0-vec2(ca,ca*.5)).b;
-  // HDR bloom: soft-threshold the bright parts, 8-tap diagonal blur. The
-  // threshold adapts to the frame's energy (brighter frames bloom a touch less
-  // so the frame doesn't wash out on a drop, dimmer frames bloom more so cores
-  // still glow) - a gentle dynamic knee.
-  vec3 b=vec3(0);
-  float thr=.55-.10*uEnergy;                 // adaptive: .55 dim -> .45 bright
-  float r=max(uResolution.x,uResolution.y)*.0016;
-  for(int i=0;i<8;i++){
-   float a=6.28318*float(i)/8.;
-   vec2 o=vec2(cos(a),sin(a))*r;
-   vec3 s=texture(uScene,uv0+o).rgb;
-   s=max(s-vec3(thr),vec3(0.))*1.7;
-   b+=s;
-  }
-  b*=.125;
-  // Anamorphic bloom: a wider horizontal streak (a second, elongated pass) so
-  // bright cores flare anamorphically left/right (a lens-flare look). Cheaper
-  // than a full 2-pass: reuse the same taps along a stretched x offset.
-  vec3 an=vec3(0);
-  for(int i=0;i<8;i++){
-   float a=6.28318*float(i)/8.;
-   vec2 o=vec2(cos(a)*r*4.0, sin(a)*r*.6);    // stretched horizontally
-   vec3 s=texture(uScene,uv0+o).rgb;
-   s=max(s-vec3(thr),vec3(0.))*1.7;
-   an+=s;
-  }
-   an*=.125;
-   // Second, WIDER bloom scale: a larger tap radius gives a soft, wide halo
-   // (the classic "progressive" bloom's second scale) so cores glow broadly,
-   // not just as a tight sparkle. Same adaptive threshold, kick-scaled.
-   vec3 bw=vec3(0);
-   float rw=r*2.6;                              // wider radius for the halo
-   for(int i=0;i<8;i++){
-    float a=6.28318*float(i)/8.0+0.39;          // offset so taps don't alias the first scale
-    vec2 o=vec2(cos(a),sin(a))*rw;
-    vec3 s=texture(uScene,uv0+o).rgb;
-    s=max(s-vec3(thr),vec3(0.))*1.7;
-    bw+=s;
-   }
-   bw*=.125;
-   c+=b*(.6+.6*uKick);                          // tight sparkle
-   c+=bw*(.35+.5*uKick);                        // wide soft halo
-   c+=an*(.35+.5*uKick)*vec3(1.0,.85,.7);      // warm anamorphic streak
+  // True multi-pass bloom: the C++ renders the scene to a half-res FLOAT bloom
+  // FBO (threshold+downsample), then ping-pongs a separable Gaussian blur a few
+  // times to widen the glow. uBloom is that finished, pre-bloomed texture.
+  // This is far higher quality (a real isotropic Gaussian, HDR preserved) and
+  // cheaper (constant 9 taps/pixel vs 3x8 in-pass taps) than the old in-pass
+  // approximation. The bloom is band-driven: the bass broadens it, the kick
+  // flares it, and the energy lifts the composite.
+  vec3 bl=texture(uBloom,uv0).rgb;
+  // Two bloom strengths: a tight core (sampled a touch tighter) + the wide halo
+  // (the full blurred texture). This recovers the "progressive" two-scale look
+  // the old in-pass bloom had, now from a real blur.
+  vec3 blTight=texture(uBloom,uv0+ (uv0-vec2(.5))*0.06).rgb;   // pull-in = tighter
+  vec3 bloom=bl*(.5+.6*uKick)+blTight*(.3+.4*uKick);
+  bloom*= (0.8+0.4*uEnergy+0.5*uBass);     // bass broadens, energy lifts
+  // Anamorphic streak: sample the bloom texture stretched horizontally so bright
+  // cores flare left/right (a lens-flare look), warm-tinted, kick-scaled.
+  vec3 an=texture(uBloom,uv0+vec2((uv0.x-.5)*.14,(uv0.y-.5)*.02)).rgb;
+  c+=bloom;
+  c+=an*(.35+.5*uKick)*vec3(1.0,.85,.7);   // warm anamorphic streak
  // God rays: radial anamorphic streaks from the center, beat-driven.
  vec2 toC=uv0-vec2(.5);
  float rays=0.0;

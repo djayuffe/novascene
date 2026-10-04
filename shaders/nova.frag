@@ -1823,11 +1823,103 @@ vec3 datastream(vec2 p,float t){
    // A subtle starfield backdrop so the black isn't empty between bursts.
    float du=step(.99,hash(floor(p*vec2(60.,60.))));
    c+=vec3(.5,.6,.9)*du*.3;
-   // Global kick flash + debris.
-   c+=vec3(1.)*uKick*.12;
-   c+=debris(p,t,24,1.3)*.5;
+    // Global kick flash + debris.
+    c+=vec3(1.)*uKick*.12;
+    c+=debris(p,t,24,1.3)*.5;
+    return c;}
+  // ---- WAVEFORM: an integrated, audio-reactive 3D waveform + spectrum wall ----
+  // The dedicated "the music IS the picture" scene: a 3D row of vertical
+  // spectrum bars (one per frequency bin) whose heights are driven by the REAL
+  // audio band analysis (uLow/uMid/uHigh + per-bin noise shaped by the bands),
+  // plus a live oscilloscope-style waveform line across the top and a mirrored
+  // "water" reflection. This is the integration point where the analyzer's
+  // band data becomes the hero, not just a per-scene modulator.
+  vec3 waveform(vec2 p,float t){
+   vec3 c=vec3(0);
+   // The band levels (0..1), smoothed by the C++ already. These drive the
+   // bar heights so the shape tracks the actual music, not just time.
+   float low=uLow, mid=uMid, high=uHigh;
+   float energy=uEnergy, kick=uKick;
+   // A 3D perspective floor for the bars: project a row of bar positions
+   // through the shared camera (cached once) so the wall has real depth + a
+   // horizon. The bars recede toward the vanishing point.
+   vec3 ro=camPos(t),ta=camTgt(t);
+   float roll=camRoll(t);
+   // Number of spectrum bars across the screen.
+   int NB=40;
+   float nb=float(NB);
+   // Oscilloscope-style waveform: a sum of sines whose amplitude is the music
+   // (kick = big transient, bass = body, melody = fine detail), scrolling.
+   float waveAmp=0.10+0.5*kick+0.3*low+0.2*mid;
+   float wave=0.0;
+   for(int h=0;h<5;h++){
+    float f=float(h)+1.0;
+    wave+=sin(p.x*f*2.0 - t*(2.0+2.0*energy) + f*0.7)* (0.5/f);
+   }
+   wave*=waveAmp;
+   // The oscilloscope line, near the top of the frame (a horizontal band).
+   float oscY=0.55+wave;
+   float oscD=abs(p.y-oscY);
+   c+=pal(t*0.03+0.1)*exp(-oscD*70.0)*(0.6+0.8*kick);
+   c+=vec3(1.0,0.95,0.8)*exp(-oscD*300.0)*(0.3+0.9*kick);   // bright core
+   // The spectrum bars: a 3D row receding to the vanishing point.
+   for(int i=0;i<NB;i++){
+    if(float(i)>float(NB)*uQuality)break;
+    float fi=float(i);
+    // Frequency bin -> band weight: low bins follow uLow, mid follow uMid,
+    // high follow uHigh, so the bar shape mirrors the analyzer's spectrum.
+    float fx=fi/nb;                       // 0 (left/low) .. 1 (right/high)
+    float bandLow =exp(-fx*3.0);          // leftmost bins are "low"
+    float bandMid =exp(-abs(fx-0.5)*4.0); // center bins are "mid"
+    float bandHigh=exp(-(1.0-fx)*3.0);    // rightmost bins are "high"
+    // Per-bin value = band level * a bin-specific noise (so the bar has texture
+    // and moves independently), shaped by time for a living look.
+    float h0=hash(vec2(fi,fi*1.7));
+    float bin=0.55+0.45*sin(t*(3.0+5.0*h0)+fi*0.6);
+    float level=low*bandLow+mid*bandMid+high*bandHigh;
+    level*= (0.35+0.65*bin);
+    level+=kick*0.3*(1.0-0.5*fx);          // kick pushes the whole wall up
+    level=clamp(level,0.0,1.5);
+    // Bar position in 3D: a row at y=0 (the floor), receding in -z.
+    float bx=(fx-0.5)*3.2;                 // left..right across the floor
+    float bz=-1.5-2.5*fract(fx*1.0);       // recede (a shallow 3D row)
+    vec3 world=vec3(bx,0.0,bz);
+    vec3 s=projC(world,ro,ta,roll);
+    float zden=max(s.z,0.3);
+    vec2 sp=s.xy/zden;                     // perspective screen pos
+    // The bar's screen-space x width + the projected height (world height / z).
+    float barW=0.05/zden;
+    float hgt=level*1.6/zden;              // world height -> screen height
+    // The bar occupies x in [sp.x-barW, sp.x+barW], y in [sp.y, sp.y+hgt].
+    float dx=abs(p.x-sp.x);
+    float bar=step(dx,barW);
+    // Vertical extent with a smooth top (the "cap" glows).
+    float inBar=step(p.y,sp.y+hgt)*step(sp.y,p.y);
+    float cap=exp(-abs(p.y-(sp.y+hgt))*90.0);
+    // Color: the bin's hue follows its band (low=warm, mid=green, high=blue) +
+    // a per-bin drift. HDR so the caps bloom.
+    vec3 col=mix(vec3(1.0,0.5,0.15),vec3(0.2,0.9,0.5),bandMid)
+            *mix(vec3(1.0),vec3(0.3,0.5,1.0),bandHigh*0.7);
+    col=pal(fx*0.4+t*0.02+0.1);            // a coherent scene palette
+    col=mix(col,vec3(1.0,0.6,0.2),bandLow*0.4);
+    // The bar body (dim) + the glowing cap (bright, blooms).
+    c+=col*bar*inBar*(0.25+0.4*energy);
+    c+=col*bar*cap*(1.2+1.6*kick+0.8*level);
+    // A mirrored "water" reflection below the floor (faint, fading down).
+    // NOTE: uses its own mask (p.y < sp.y) - NOT inBar (which requires p.y >
+    // sp.y) - so the reflection and the bar body don't cancel each other.
+    float refl=step(p.y,sp.y)*exp((p.y-sp.y)*8.0)*step(hgt,1.0);
+    c+=col*bar*refl*0.25;
+   }
+   // A perspective floor line + a soft horizon glow (the wall's base).
+   vec3 sunS=projC(vec3(0.0,0.6,-4.0),ro,ta,roll);
+   vec2 sunP=sunS.xy/max(sunS.z,0.4);
+   c+=vec3(0.2,0.4,0.8)*exp(-abs(p.y-0.0)*14.0)*(0.3+0.5*energy);
+   c+=pal(t*0.03)*exp(-length(p-sunP)*4.0)*(0.4+0.6*kick);   // horizon sun
+   c+=debris(p,t,16,1.0)*0.4;
+   c+=vec3(1.)*kick*0.08;
    return c;}
-  vec3 scene(int s,vec2 p,float t){
+   vec3 scene(int s,vec2 p,float t){
    if(s==0)return plasma(p,t);
  if(s==1)return tunnel(p,t);
  if(s==2)return balls(p,t);
@@ -1854,9 +1946,10 @@ vec3 datastream(vec2 p,float t){
    if(s==23)return quantum(p,t);
    if(s==24)return mirrorScene(p,t);
    if(s==25)return galaxy(p,t);
-   if(s==26)return bloomScene(p,t);
-   return quantum(p,t);   // fallback
-  }
+    if(s==26)return bloomScene(p,t);
+    if(s==27)return waveform(p,t);
+    return quantum(p,t);   // fallback
+   }
 void main(){
  vec2 p=(gl_FragCoord.xy*2.-uResolution)/uResolution.y;
  vec3 c;

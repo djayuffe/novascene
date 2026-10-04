@@ -28,10 +28,13 @@ void Renderer::shutdown(){
   if(sceneProg_){glDeleteProgram(sceneProg_);sceneProg_=0;}
   if(postProg_){glDeleteProgram(postProg_);postProg_=0;}
   if(textProg_){glDeleteProgram(textProg_);textProg_=0;}
+  if(downProg_){glDeleteProgram(downProg_);downProg_=0;}
+  if(blurProg_){glDeleteProgram(blurProg_);blurProg_=0;}
   if(logoTex_){glDeleteTextures(1,&logoTex_);logoTex_=0;}
   if(vao_){glDeleteVertexArrays(1,&vao_);vao_=0;}
   if(vbo_){glDeleteBuffers(1,&vbo_);vbo_=0;}
   destroyFbo();
+  destroyBloomFbos();
 }
 GLuint Renderer::compile(GLenum t,const std::string&s){
   GLuint x=glCreateShader(t);const char*p=s.c_str();
@@ -53,6 +56,39 @@ void Renderer::destroyFbo(){
   if(sceneTex_)glDeleteTextures(1,&sceneTex_);
   if(sceneRbo_)glDeleteRenderbuffers(1,&sceneRbo_);
   sceneFbo_=sceneTex_=sceneRbo_=0;
+}
+void Renderer::destroyBloomFbos(){
+  if(bloomFboA_)glDeleteFramebuffers(1,&bloomFboA_);
+  if(bloomFboB_)glDeleteFramebuffers(1,&bloomFboB_);
+  if(bloomTexA_)glDeleteTextures(1,&bloomTexA_);
+  if(bloomTexB_)glDeleteTextures(1,&bloomTexB_);
+  bloomFboA_=bloomFboB_=bloomTexA_=bloomTexB_=0;
+}
+void Renderer::makeBloomFbos(){
+  destroyBloomFbos();
+  // Half-res FLOAT textures so the HDR (>1.0) bloom peaks survive the blur
+  // (an RGBA8 target would clamp them to white and kill the glow). The C++
+  // threshold+downsamples into A, then ping-pongs A<->B with a separable blur.
+  bw_=(w_>1?w_/2:1);
+  bh_=(h_>1?h_/2:1);
+  const GLenum f=GL_RGBA16F;   // 16-bit float: enough headroom, widely supported
+  GLuint tex[2]={0,0};
+  GLuint fbo[2]={0,0};
+  glGenFramebuffers(2,&bloomFboA_); fbo[0]=bloomFboA_; fbo[1]=bloomFboB_;
+  glGenTextures(2,&bloomTexA_);     tex[0]=bloomTexA_; tex[1]=bloomTexB_;
+  for(int i=0;i<2;i++){
+    glBindTexture(GL_TEXTURE_2D,tex[i]);
+    glTexImage2D(GL_TEXTURE_2D,0,f,bw_,bh_,0,GL_RGBA,GL_FLOAT,nullptr);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+    glBindFramebuffer(GL_FRAMEBUFFER,fbo[i]);
+    glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,tex[i],0);
+    if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)
+      throw std::runtime_error("bloom FBO incomplete (no float color texture support?)");
+  }
+  glBindFramebuffer(GL_FRAMEBUFFER,0);
 }
 void Renderer::makeFbo(){
   destroyFbo();
@@ -197,9 +233,16 @@ void Renderer::makeFbo(){
     auto vs=compile(GL_VERTEX_SHADER,readText(d/"fullscreen.vert"));
     auto fs=compile(GL_FRAGMENT_SHADER,readText(d/"nova.frag"));
     sceneProg_=link(vs,fs,"scene");
-    auto vs2=compile(GL_VERTEX_SHADER,readText(d/"fullscreen.vert"));
-    auto ps=compile(GL_FRAGMENT_SHADER,readText(d/"post.frag"));
-    postProg_=link(vs2,ps,"post");
+     auto vs2=compile(GL_VERTEX_SHADER,readText(d/"fullscreen.vert"));
+     auto ps=compile(GL_FRAGMENT_SHADER,readText(d/"post.frag"));
+     postProg_=link(vs2,ps,"post");
+     // True multi-pass bloom: a threshold+downsample pass and a separable blur
+     // pass (ping-ponged between two half-res float FBOs). Both reuse the same
+     // fullscreen-vertex program.
+     auto psd=compile(GL_FRAGMENT_SHADER,readText(d/"bloom_down.frag"));
+     downProg_=link(vs2,psd,"bloom-down");
+     auto psb=compile(GL_FRAGMENT_SHADER,readText(d/"bloom_blur.frag"));
+     blurProg_=link(vs2,psb,"bloom-blur");
     // Isolated text debug program (--text): renders only the text layer.
     auto vs3=compile(GL_VERTEX_SHADER,readText(d/"fullscreen.vert"));
     auto ts=compile(GL_FRAGMENT_SHADER,readText(d/"text.frag"));
@@ -241,10 +284,17 @@ void Renderer::makeFbo(){
     u_logoAspect=loc(sceneProg_,"uLogoAspect");
     u_logoCount=loc(sceneProg_,"uLogoCount");
     #define P(field,name) p_.field=loc(postProg_,name)
-    P(resolution,"uResolution");P(sceneTex,"uScene");P(time,"uTime");
-    P(kick,"uKick");P(snare,"uSnare");P(energy,"uEnergy");P(beat,"uBeat");P(quality,"uQuality");
+    P(resolution,"uResolution");P(sceneTex,"uScene");P(bloomTex,"uBloom");P(time,"uTime");
+    P(kick,"uKick");P(snare,"uSnare");P(energy,"uEnergy");P(beat,"uBeat");P(quality,"uQuality");P(bass,"uBass");
     #undef P
+    #define D(field,name) d_.field=loc(downProg_,name)
+    D(sceneTex,"uScene");D(threshold,"uThreshold");
+    #undef D
+    #define B(field,name) bl_.field=loc(blurProg_,name)
+    B(bloomTex,"uBloom");B(texel,"uTexel");B(dir,"uDir");B(intensity,"uIntensity");
+    #undef B
     makeFbo();
+    makeBloomFbos();
     return true;
   }catch(const std::exception&e){std::cerr<<"Renderer: "<<e.what()<<"\n";return false;}
 }
@@ -253,6 +303,7 @@ void Renderer::resize(int w,int h){
   if(nw==w_&&nh==h_)return; // no change: FBO already correct
   w_=nw;h_=nh;
   makeFbo();
+  makeBloomFbos();
 }
 void Renderer::draw(const MusicalControls&c,const SceneState&s){
   const float pixels=float(w_)*float(h_);
@@ -357,23 +408,63 @@ void Renderer::draw(const MusicalControls&c,const SceneState&s){
              <<") size="<<w_<<"x"<<h_<<"\n";
   }
   if(direct_) return;   // skip the post pass in direct mode
-  // Pass 2: post -> screen
-  glBindFramebuffer(GL_FRAMEBUFFER,0);
-  glViewport(0,0,w_,h_);
-   glUseProgram(postProg_);
+   // ---- True multi-pass bloom (scene -> threshold+downsample -> blur A<->B) ----
+   // Pass 1b: threshold + 2x downsample the scene into bloomFboA_ (half-res,
+   // float, so HDR peaks survive). The threshold adapts to the frame's energy
+   // (brighter frames bloom a touch less so a drop doesn't wash out).
+   const float thr=0.55f-0.10f*c.energy;
+   glBindFramebuffer(GL_FRAMEBUFFER,bloomFboA_);
+   glViewport(0,0,bw_,bh_);
+   glUseProgram(downProg_);
    glActiveTexture(GL_TEXTURE0);
    glBindTexture(GL_TEXTURE_2D,sceneTex_);
-   // If the uScene sampler location is -1 (uniform optimized out / name
-   // mismatch), glUniform1i is a no-op and uScene samples the default 1x1
-   // BLACK texture -> black screen. Warn loudly if that happens.
-   if(p_.sceneTex<0)
-    std::cerr<<"[fault] post uScene uniform not found (loc=-1): the post pass "
-             "would sample the default black texture.\n";
-   glUniform1i(p_.sceneTex,0);
-  glUniform2f(p_.resolution,float(w_),float(h_));
-  glUniform1f(p_.time,float(c.seconds));
-  glUniform1f(p_.kick,c.kick);glUniform1f(p_.snare,c.snare);
-  glUniform1f(p_.energy,c.energy);glUniform1f(p_.beat,c.beat);glUniform1f(p_.quality,q);
+   glUniform1i(d_.sceneTex,0);
+   glUniform1f(d_.threshold,thr);
+   glBindVertexArray(vao_);
+   glDrawArrays(GL_TRIANGLES,0,3);
+   // Pass 1c: ping-pong the separable Gaussian blur between bloomFboA_/B_ to
+   // widen the glow. A few H+V passes at a fixed texel intensity give a smooth
+   // isotropic falloff (the classic progressive-bloom look) for a constant 9
+   // taps/pixel. The width is band-driven: the bass broadens it, the kick
+   // flares it, and the quality scales the pass count down on small windows.
+   const float baseInt=1.6f;
+   int passes=static_cast<int>(2+2*q);   // 3..4 H+V passes (quality-scaled)
+   for(int i=0;i<passes;i++){
+    const bool toB=(i%2==0);             // A->B (horizontal), B->A (vertical)
+    const GLuint srcTex=toB?bloomTexA_:bloomTexB_;
+    const GLuint dstFbo=toB?bloomFboB_:bloomFboA_;
+    glBindFramebuffer(GL_FRAMEBUFFER,dstFbo);
+    glViewport(0,0,bw_,bh_);
+    glUseProgram(blurProg_);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D,srcTex);
+    glUniform1i(bl_.bloomTex,0);
+    glUniform2f(bl_.texel,1.0f/float(bw_),1.0f/float(bh_));
+    glUniform1f(bl_.dir,toB?0.0f:1.0f);
+    glUniform1f(bl_.intensity,baseInt*(0.7f+0.6f*c.bass+0.5f*c.kick));
+    glDrawArrays(GL_TRIANGLES,0,3);
+   }
+   // Pass 2: post -> screen (composites the finished bloom texture uBloom)
+   glBindFramebuffer(GL_FRAMEBUFFER,0);
+   glViewport(0,0,w_,h_);
+    glUseProgram(postProg_);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D,sceneTex_);
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D,bloomTexA_);   // finished bloom lives in A (even pass count)
+    // If the uScene sampler location is -1 (uniform optimized out / name
+    // mismatch), glUniform1i is a no-op and uScene samples the default 1x1
+    // BLACK texture -> black screen. Warn loudly if that happens.
+    if(p_.sceneTex<0)
+     std::cerr<<"[fault] post uScene uniform not found (loc=-1): the post pass "
+              "would sample the default black texture.\n";
+    glUniform1i(p_.sceneTex,0);
+    glUniform1i(p_.bloomTex,1);
+   glUniform2f(p_.resolution,float(w_),float(h_));
+   glUniform1f(p_.time,float(c.seconds));
+   glUniform1f(p_.kick,c.kick);glUniform1f(p_.snare,c.snare);
+   glUniform1f(p_.energy,c.energy);glUniform1f(p_.beat,c.beat);glUniform1f(p_.quality,q);
+   glUniform1f(p_.bass,c.bass);
     glDrawArrays(GL_TRIANGLES,0,3);
     if(!diagDone_){
      diagDone_=true;

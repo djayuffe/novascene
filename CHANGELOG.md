@@ -1,3 +1,52 @@
+# v3.0.0 — NovaScene (true multi-pass bloom, integrated Waveform finale)
+
+A "more / improve / extend / integrate" pass: replaced the in-pass bloom
+approximation with a **true multi-pass bloom** (separate half-res float FBOs +
+separable Gaussian blur) and added **Scene 28: Waveform** — the scene where the
+music *is* the picture, driven by the real analyzer bands.
+
+## True multi-pass bloom (quality + perf)
+The bloom was previously computed in the post pass (3 sets of 8 full-res taps
+per pixel). Now it is a proper multi-pass pipeline in `Renderer`:
+- **Pass 1b** (`bloom_down.frag`): threshold + 2× downsample the scene into a
+  half-res **float** (`GL_RGBA16F`) FBO — the float target is what makes a
+  real bloom possible (the scene FBO is RGBA8, so >1.0 HDR peaks would clamp to
+  white and kill the glow).
+- **Pass 1c** (`bloom_blur.frag`): a separable 9-tap Gaussian blur, ping-ponged
+  between **two** half-res FBOs (A↔B) a few times (quality-scaled, band-driven
+  width: bass broadens, kick flares). Constant 9 taps/pixel for a smooth
+  isotropic (after H+V) falloff — the classic progressive-bloom look.
+- **Pass 2** (`post.frag`): composites the pre-bloomed `uBloom` texture (tight
+  core + wide halo + a warm anamorphic streak) instead of computing bloom
+  in-pass. Band-driven (bass/energy/kick).
+
+New files: `shaders/bloom_down.frag`, `shaders/bloom_blur.frag`. New GL state:
+two ping-pong float FBOs + two more programs, all created/destroyed with the
+other GL resources (init/resize/shutdown).
+
+## Scene 28: Waveform (integrated audio-reactive finale)
+The dedicated "the music IS the picture" scene (order 79+):
+- A **3D spectrum-bar wall**: a row of 40 vertical bars projected through the
+  shared camera (real depth + a horizon), receding to the vanishing point.
+  Each bar's height is driven by the **real analyzer bands** — leftmost bins
+  follow `uLow`, center `uMid`, rightmost `uHigh` — times a per-bin moving
+  noise, so the shape mirrors the actual spectrum (not just time).
+- A live **oscilloscope waveform** line across the top (a sum of sines whose
+  amplitude is kick+bass+mid, scrolling).
+- A mirrored **"water" reflection** below the floor + a horizon sun.
+- Bar caps are HDR so they **bloom** (they exercise the new multi-pass bloom
+  directly). Snappy 1.2× transition.
+
+This is the integration point: the analyzer's band data (previously a
+per-scene modulator) becomes the hero of its own scene.
+
+## Wiring + tests
+- New `SceneId::Waveform` (enum + name table + per-scene transition speed +
+  shader `scene()` dispatch at `s==27`).
+- `core_tests`: scene count 27→28, "order far beyond clamps to the last scene"
+  now expects Waveform, plus a Waveform boundary + transition-speed check.
+- All pass; all 7 .cpp compile clean; all shaders braces balanced.
+
 # v2.9.0 — NovaScene (camera cache: big perf, progressive bloom)
 
 A "perfect + chain" pass: removed the single largest per-frame cost in the
