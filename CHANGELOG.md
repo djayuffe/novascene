@@ -76,6 +76,14 @@ fallback: select it at runtime with `--gl`, or build-time with
      now precedes its first use. CMake parses the whole file before any
      `FATAL_ERROR`, so the file still configured; this only bit at build time
      (the `nova_metal` target would have been absent).
+  4. **MTKView not hosted in the window** — `MetalRenderer::init` created the
+     `MTKView` and added it to a *throwaway* `NSView` that was never attached to
+     the SDL window, so the view would never display and never receive display-
+     link frames (the app would show an empty window and render nothing). Fixed:
+     `SDL_GetWindowWMInfo` now hands us the host `NSWindow`, the `MTKView` is
+     parented into its real `contentView` (sized to the window), and is
+     autoresizing-tracked; `resize()` keeps the view frame in sync with the
+     offscreen targets. (`SDL_syswm.h` is now included.)
 - The **GL backend is unchanged and still the guaranteed path** (`--gl`); the
   non-Mac build is byte-identical to v3.3.0 (the Apple/Metal code is
   `#if defined(__APPLE__)`-guarded). `core_tests` (30-scene suite) still passes.

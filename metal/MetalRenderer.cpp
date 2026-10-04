@@ -30,6 +30,7 @@
 #include <chrono>
 #include <fstream>
 #include <SDL.h>
+#include <SDL_syswm.h>   // SDL_GetWindowWMInfo -> the host NSWindow (Metal path)
 // stb_image - the one and only place the impl is compiled in (decode logo JPGs).
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
@@ -157,20 +158,33 @@ bool MetalRenderer::init(SDL_Window* win, const std::filesystem::path& shaderDir
     device_ = MTLCreateSystemDefaultDevice();
     if (!device_) { std::cerr << "Metal: no MTLDevice (no GPU?)\n"; return false; }
     queue_ = [device_ newCommandQueue];
-    // Create the MTKView sized to the window and parent it into the SDL
-    // window's content view. (SDL_Metal_GetLayer gives a CAMetalLayer for a
-    // native NSView; here we use a plain MTKView which manages its own layer.)
-    view_ = [[NovaMTKView alloc] initWithFrame:[NSMakeRect(0,0,1,1)]];
+    // Parent the MTKView into the SDL window's REAL content view so it is
+    // actually hosted (an unparented view never displays and gets no display
+    // link). SDL_GetWindowWMInfo hands us the underlying NSWindow; its
+    // contentView (the SDL content view) is where the MTKView lives. The view
+    // is autoresizing-tracked so it follows window resizes (App also calls
+    // resize() on SDL_WINDOWEVENT_SIZE_CHANGED to match the offscreen targets).
+    SDL_SysWMinfo wm;
+    SDL_zero(wm);
+    if (SDL_GetWindowWMInfo(win, &wm) != SDL_TRUE ||
+        wm.info.cocoa.window == nil) {
+      std::cerr << "Metal: could not get the host NSWindow from the SDL window\n";
+      return false;
+    }
+    NSWindow* host = (NSWindow*)wm.info.cocoa.window;
+    NSView* content = [host contentView];
+    NSRect r = [content bounds];
+    if (r.size.width < 1 || r.size.height < 1) r = NSMakeRect(0, 0, 1280, 720);
+    view_ = [[NovaMTKView alloc] initWithFrame:r];
     if (!view_) { std::cerr << "Metal: MTKView alloc failed.\n"; return false; }
     view_.device = device_;
     view_.colorPixelFormat = MTLPixelFormatBGRA8Unorm;
     view_.owner = this;
+    view_.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    [content addSubview:view_];
     auto* bridge = [[NovaMetalBridge alloc] initWithOwner:this];
     view_.delegate = bridge;
     bridge.delegate = view_;
-    // Host the view in the SDL window's content view.
-    NSView* content = [NSView viewWithRect:NSMakeRect(0,0,1,1)];
-    [content addSubview:view_];
     // Per-pass uniform buffers (sized to the C++ structs, one each).
     sceneU_ = [device_ newBufferWithLength:sizeof(SceneUniforms) options:0];
     postU_  = [device_ newBufferWithLength:sizeof(PostUniforms) options:0];
@@ -212,6 +226,14 @@ void MetalRenderer::resize(int w, int h){
   const int nw = std::max(1, w), nh = std::max(1, h);
   if (nw == w_ && nh == h_) return;
   w_ = nw; h_ = nh;
+  // The MTKView is autoresizing-tracked (see init), but keep its frame in sync
+  // with the window here too so the offscreen targets (sized w_ x h_) match the
+  // drawable the display link actually renders into.
+  if (view_) {
+    NSRect b = [view_ bounds];
+    if (b.size.width < 1 || b.size.height < 1) b = NSMakeRect(0, 0, w_, h_);
+    [view_ setFrame:NSMakeRect(0, 0, w_, h_)];
+  }
   makeTargets();
 }
 // The per-frame GPU work (called by the MTKView each display frame). Encodes
