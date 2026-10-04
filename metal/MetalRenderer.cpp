@@ -245,7 +245,10 @@ void MetalRenderer::renderFrame(id<MTKView> mv){
     [enc setViewportOriginX:0 originY:0 zIndexRangeMin:0 zIndexRangeMax:1
               width:float(vw) height:float(vh)];
     [enc setRenderPipelineState:ps];
-    [enc setVertexBuffer:uniform vertexOffset:0 atIndex:0];
+    // The per-pass uniform block is a FRAGMENT buffer ([[buffer(0)]] on the
+    // fragment function); the vertex function is [[vertex_id]]-only, so the
+    // uniform must be bound with setFragmentBuffer, not setVertexBuffer.
+    [enc setFragmentBuffer:uniform offset:0 atIndex:0];
     if (tex0) [enc setFragmentTexture:tex0 atIndex:0];
     if (tex1) [enc setFragmentTexture:tex1 atIndex:1];
     [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];

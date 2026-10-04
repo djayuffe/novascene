@@ -18,10 +18,6 @@
 #include <metal_stdlib>
 using namespace metal;
 
-struct VSOut {
-  float4 position [[position]];
-  float2 uv;
-};
 
 struct PostUniforms {
   float resolution[2];
@@ -30,10 +26,6 @@ struct PostUniforms {
 };
 
 namespace {
-  constexpr float PI = 3.14159265359f;
-  constexpr metal::sampler smp { metal::sampler::coord::normalized,
-                                 metal::sampler::filter::linear,
-                                 metal::sampler::address::clamp_to_edge };
   float hash21(float2 p){ return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453123); }
   float3 pal2(float t){ return 0.5 + 0.5 * cos(6.28318 * (float3(0.33, 0.50, 0.10) + t * float3(1.0, 0.9, 0.7))); }
   // Beat pulse: 1 on the beat, decaying (matches nova's shape).

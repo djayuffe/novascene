@@ -16,19 +16,11 @@
 #include <metal_stdlib>
 using namespace metal;
 
-struct VSOut {
-  float4 position [[position]];
-  float2 uv;
-};
 
 struct DownUniforms { float threshold; float _pad[3]; };
 struct BlurUniforms { float texel[2]; float dir; float intensity; };
-
-namespace {
-  constexpr metal::sampler smp { metal::sampler::coord::normalized,
-                                 metal::sampler::filter::linear,
-                                 metal::sampler::address::clamp_to_edge };
-}
+// The `smp` sampler + `PI` are shared file-scope constants in novaVertex.metal
+// (single-TU bundle) - the fragment functions below use them directly.
 
 // novaBloomDown: threshold + 2x downsample (4 taps). Mirrors bloom_down.frag.
 // buffer(0) = DownUniforms, texture(0) = uScene (the full-res scene texture).

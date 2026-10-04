@@ -46,11 +46,6 @@
 #include <metal_stdlib>
 using namespace metal;
 
-// ---- Vertex output (shared with novaVertex.metal; keep in lock-step) ----
-struct VSOut {
-  float4 position [[position]];
-  float2 uv;
-};
 
 // ---- The per-frame scene uniform block (lock-step with NovAShaders.hpp).
 //      The C++ backend fills a CPU struct of this exact layout and binds it as
@@ -86,13 +81,10 @@ struct SceneUniforms {
   float _pad0;
   float spectrum[64];       // uSpectrum (64 FFT bands, bass -> treble)
 };
-constexpr float PI = 3.14159265359f;
-// The logo is a 2D texture array (one layer per card). MSL: texture2d_array.
-// The backend binds it as [[texture(0)]]; uLogoValid==0 -> shader-drawn word.
-// File-scope (not an anonymous namespace) so every scene body can reference it.
-constexpr metal::sampler smp { metal::sampler::coord::normalized,
-                               metal::sampler::filter::linear,
-                               metal::sampler::address::clamp_to_edge };
+// NOTE: PI and the file-scope `smp` sampler are defined ONCE in
+// novaVertex.metal (the first file in the single-TU NovaScene.metal bundle) so
+// no pass redefines them. The logo is a 2D texture array (one layer per card);
+// the backend binds it as [[texture(0)]], uLogoValid==0 -> shader-drawn word.
 
 // ===========================================================================
 

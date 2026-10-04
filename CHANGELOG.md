@@ -48,13 +48,26 @@ fallback: select it at runtime with `--gl`, or build-time with
 ## Status (honest — this host is Linux, no macOS SDK / `metal` / transpiler)
 - The Metal code **cannot be compiled, validated, or run on this host**. It is
   authored structurally and verified statically (struct-layout match, balanced
-  braces, MSL syntax sanity, the mapping table). The Mac `xcrun`/`metal` build
-  is the real gate.
-- **Already translated** (high-confidence): vertex, bloom down/blur, post,
-  text, and the entire shared helper + camera + font + scroller layer in
-  `nova.metal`. **Remaining** on the Mac: the 30 individual scene bodies — a
-  mechanical rename per the table (the flagged `CHECK` rows: integer `%`, array
-  ctors, one `gl_FragCoord` use) — then `xcrun metal` to catch any MSL detail.
+  braces, uniform-scope, single-TU symbol dedup, the mapping table). The Mac
+  `xcrun`/`metal` build is the real gate.
+- **Fully translated** (high-confidence): vertex, bloom down/blur, post, text,
+  and in `nova.metal` the **entire shared helper + camera + font + scroller
+  layer AND all 30 scene bodies** (`plasma`…`nebula`), 1:1 from
+  `shaders/nova.frag`. The GLSL special cases (cardPhase `out`→`float2`, the 3
+  `uLogo` array-samples, the 2 `gl_FragCoord` uses, `int[N](..)`/`0b`/`mod`→MSL)
+  are handled.
+- **Two integration bugs found + fixed on this host** (both would have broken
+  the Mac build or produced a black/garbage frame):
+  1. **Single-TU symbol collisions** — CMake `#include`s all five `.metal`
+     files into one `NovaScene.metal`, and `VSOut`/`smp`/`PI` were each defined
+     in multiple files (redefinition errors). Now each is defined **once** in
+     `novaVertex.metal` (first in the bundle); the other passes' private helpers
+     stay in anonymous namespaces (legal). A whole-bundle scan reports zero
+     file-scope duplicates.
+  2. **Wrong buffer binding** — `MetalRenderer::pass()` bound the per-pass
+     uniform with `setVertexBuffer`, but every pass declares it as a *fragment*
+     `[[buffer(0)]]`. Fixed to `setFragmentBuffer` (the vertex function is
+     `[[vertex_id]]`-only). Unfixed, all five passes would read garbage uniforms.
 - The **GL backend is unchanged and still the guaranteed path** (`--gl`); the
   non-Mac build is byte-identical to v3.3.0 (the Apple/Metal code is
   `#if defined(__APPLE__)`-guarded). `core_tests` (30-scene suite) still passes.

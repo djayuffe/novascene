@@ -30,6 +30,14 @@ struct VSOut {
   float2 uv;
 };
 
+// Shared file-scope sampler + constants (single-TU bundle: defined ONCE here,
+// first file #included, so the other passes' fragment functions can use them
+// without redefining them).
+constexpr metal::sampler smp { metal::sampler::coord::normalized,
+                               metal::sampler::filter::linear,
+                               metal::sampler::address::clamp_to_edge };
+constexpr float PI = 3.14159265359f;
+
 // Fullscreen triangle from the vertex_id, identical bit-math to the GL shader:
 // vid 0 -> (0,0), vid 1 -> (2,0), vid 2 -> (0,2).
 VSOut novaVertex(uint vid [[vertex_id]]) {

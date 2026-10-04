@@ -87,10 +87,23 @@ derivation in `nova.metal`'s `novaScene` entry (one line) — it is marked there
 
 ### Verification (what can be checked here vs on the Mac)
 - Here (Linux): struct-layout match between `NovAShaders.hpp` and the MSL
-  structs (field order/size), balanced braces / MSL syntax sanity, and the
+  structs (field order/size), balanced braces / MSL syntax sanity, uniform-scope
+  (no call to an `&u`-function from a function without `u` in scope), and the
   GLSL→MSL table above. The C++ backend + `IRenderer` factory compile-guard the
   Apple path (`#if defined(__APPLE__)`) so the non-Mac build is byte-identical
   to 3.3.0.
+- **Single-TU bundle symbol check**: CMake `#include`s all five `.metal` files
+  into ONE `NovaScene.metal`, so any top-level symbol defined in two files is a
+  redefinition error. Verified: `VSOut`, the `smp` sampler, and `PI` are each
+  defined **once** (in `novaVertex.metal`, first in the bundle); the other
+  passes' private helpers (`hash`/`pal`/`rowBits`/`beatPulse`/…) live in
+  **anonymous namespaces**, so they don't collide with `nova.metal`'s
+  file-scope ones. A whole-bundle scan reports zero file-scope duplicates.
+- **Fragment-buffer binding**: every pass's uniform block is a fragment
+  `[[buffer(0)]]`, so `MetalRenderer::pass()` binds it with
+  `setFragmentBuffer` (the vertex function is `[[vertex_id]]`-only and needs no
+  vertex buffer). An earlier draft used `setVertexBuffer`, which would have left
+  all five passes reading garbage uniforms.
 - On the Mac (the real gate): `cmake -G Ninja && ninja` runs `xcrun metal`,
   compiles `NovaScene.metallib`, links, and `NovaScene.app` runs on Metal.
   `--gl` still runs the original GL path. Any MSL detail the scene-body

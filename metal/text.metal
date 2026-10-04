@@ -10,15 +10,10 @@
 #include <metal_stdlib>
 using namespace metal;
 
-struct VSOut {
-  float4 position [[position]];
-  float2 uv;
-};
 
 struct TextUniforms { float resolution[2]; float time; float _pad[2]; };
 
 namespace {
-  constexpr float PI = 3.14159265359f;
   float hash(float2 p){ return fract(sin(dot(p, float2(127.1, 311.7))) * 43758.5453123); }
   float3 pal(float t){ return 0.48 + 0.52 * cos(6.28318 * (float3(0.02, 0.30, 0.58) + t)); }
   int rowBits(int ch, int y){
