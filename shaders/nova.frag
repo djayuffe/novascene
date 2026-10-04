@@ -4,6 +4,11 @@ uniform vec2 uResolution;
 uniform float uTime,uBeat,uBeatPhase,uKick,uSnare,uHat,uBass,uMelody,uEnergy,uDrop,uMix,uSection,uLocal,uQuality,uTransition,uStereo,uLow,uMid,uHigh;
 uniform int uScene,uPrevScene;
 uniform float uSeed;   // per-run variation seed (0..1): every play varies
+// Real FFT spectrum: 64 log-spaced bands (bass -> treble), 0..1 each. Drives
+// the Waveform scene's bars and the Spectrum scene's heatmap. When audio is
+// playing this is the actual per-frequency content; without audio it is zero
+// and the scenes fall back to their music-only (uLow/uMid/uHigh) modulation.
+uniform float uSpectrum[64];
 // Optional pre-rendered UBER logo cards (all 20 in UBER_Fullscreen_Logo_Pack,
 // uploaded as a 2D texture array - one layer per card). uLogoValid=0 -> no
 // image loaded, fall back to the shader-drawn logo. The opener cycles through
@@ -1872,13 +1877,28 @@ vec3 datastream(vec2 p,float t){
     float bandLow =exp(-fx*3.0);          // leftmost bins are "low"
     float bandMid =exp(-abs(fx-0.5)*4.0); // center bins are "mid"
     float bandHigh=exp(-(1.0-fx)*3.0);    // rightmost bins are "high"
-    // Per-bin value = band level * a bin-specific noise (so the bar has texture
-    // and moves independently), shaped by time for a living look.
+    // Per-bin value: PREFER the real FFT spectrum (uSpectrum[bin]) when audio
+    // is playing - each bar then shows the ACTUAL amplitude at that frequency.
+    // When uSpectrum is all zero (no audio), fall back to the 3 one-pole bands
+    // (uLow/uMid/uHigh) mapped across the bins so the scene still looks right.
+    // A small per-bin moving noise adds texture + independent motion.
     float h0=hash(vec2(fi,fi*1.7));
     float bin=0.55+0.45*sin(t*(3.0+5.0*h0)+fi*0.6);
-    float level=low*bandLow+mid*bandMid+high*bandHigh;
-    level*= (0.35+0.65*bin);
-    level+=kick*0.3*(1.0-0.5*fx);          // kick pushes the whole wall up
+    float fftBin=0.0;
+    // Map this bar's position to a spectrum band index (0..63, bass -> treble).
+    int sb=int(clamp(fx,0.0,0.999)*63.0);
+    fftBin=uSpectrum[sb];
+    float level;
+    if(fftBin>0.003){
+      // Real FFT: the bar is the spectrum bin (scaled up for headroom) + a touch
+      // of the moving noise for life + the kick push.
+      level=fftBin*1.4*bin+kick*0.3*(1.0-0.5*fx);
+    }else{
+      // No audio: fall back to the 3 one-pole bands mapped across the bins.
+      level=low*bandLow+mid*bandMid+high*bandHigh;
+      level*= (0.35+0.65*bin);
+      level+=kick*0.3*(1.0-0.5*fx);          // kick pushes the whole wall up
+    }
     level=clamp(level,0.0,1.5);
     // Bar position in 3D: a row at y=0 (the floor), receding in -z.
     float bx=(fx-0.5)*3.2;                 // left..right across the floor
@@ -1916,8 +1936,85 @@ vec3 datastream(vec2 p,float t){
    vec2 sunP=sunS.xy/max(sunS.z,0.4);
    c+=vec3(0.2,0.4,0.8)*exp(-abs(p.y-0.0)*14.0)*(0.3+0.5*energy);
    c+=pal(t*0.03)*exp(-length(p-sunP)*4.0)*(0.4+0.6*kick);   // horizon sun
-   c+=debris(p,t,16,1.0)*0.4;
-   c+=vec3(1.)*kick*0.08;
+    c+=debris(p,t,16,1.0)*0.4;
+    c+=vec3(1.)*kick*0.08;
+    return c;}
+  // ---- SPECTRUM: a full-screen, audio-reactive 3D spectrum waterfall/heatmap ----
+  // The real FFT spectrum (64 bands, bass -> treble) rendered as a perspective
+  // 3D "waterfall" of columns: each column is one frequency band, its height is
+  // the band's live amplitude, and a rolling time axis makes the spectrum scroll
+  // away like an oscilloscope-on-steroids / audio waterfall. The columns are
+  // projected through the shared camera (real depth), color-coded by frequency
+  // (bass = warm/red, treble = cool/blue) and by intensity (hot = bright), and
+  // the tops bloom. When uSpectrum is zero (no audio) it falls back to a
+  // music-only rolling pseudo-spectrum so the scene still sings.
+  vec3 spectrum3d(vec2 p,float t){
+   vec3 c=vec3(0);
+   vec3 ro=camPos(t),ta=camTgt(t);
+   float roll=camRoll(t);
+   // 64 frequency columns across the width + a rolling time axis in depth.
+   const int NB=64;
+   // The rolling "waterfall": the most recent spectrum is at the front, older
+   // frames recede. We render a band of ~12 depth-slices, each holding the
+   // spectrum from a slightly earlier time (a cheap time-delay via phase).
+   const int ND=12;
+   float levelSum=0.0;
+   for(int d=0;d<ND;d++){
+    float fd=float(d);
+    float age=fd/float(ND);                  // 0 (front) .. 1 (back)
+    float timeShift=t-age*0.4;               // the spectrum from `age` back
+    // Each column is one frequency band.
+    for(int b=0;b<NB;b++){
+     if(float(b)>float(NB)*uQuality)break;
+     float fb=float(b);
+     float fx=fb/float(NB);                  // 0 (left/bass) .. 1 (right/treble)
+     // Real FFT band (with a per-column micro-jitter for life), else a
+     // music-only fallback: the bands modulated by a rolling noise field.
+     int sb=int(clamp(fx,0.0,0.999)*63.0);
+     float h0=hash(vec2(fb,fb*1.3));
+     float real=uSpectrum[sb];
+     float fbk=0.55+0.45*sin(timeShift*(4.0+4.0*h0)+fb*0.5);
+     float level;
+     if(real>0.003)level=real*1.5*fbk;
+     else level=(uLow*exp(-fx*3.0)+uMid*exp(-abs(fx-0.5)*4.0)+uHigh*exp(-(1.0-fx)*3.0))*fbk;
+     level=clamp(level,0.0,1.4);
+     levelSum+=level;
+     // 3D column position: a grid on the floor (x = frequency, z = depth).
+     float bx=(fx-0.5)*3.4;
+     float bz=-1.2-3.2*age;                  // recede with age (the waterfall)
+     vec3 world=vec3(bx,0.0,bz);
+     vec3 s=projC(world,ro,ta,roll);
+     float zden=max(s.z,0.3);
+     vec2 sp=s.xy/zden;
+     float colW=0.035/zden;                  // screen width of one column
+     float hgt=level*1.5/zden;               // screen height
+     float dx=abs(p.x-sp.x);
+     float col=step(dx,colW);
+     // The column body + a glowing, blooming top cap (brighter when hot).
+     float inCol=step(p.y,sp.y+hgt)*step(sp.y,p.y);
+     float cap=exp(-abs(p.y-(sp.y+hgt))*80.0);
+     // Color: frequency -> hue (bass warm, treble cool) + intensity -> brightness.
+     vec3 colr=mix(vec3(1.0,0.4,0.15),vec3(0.2,0.5,1.0),fx);   // red -> blue
+     colr=mix(colr,vec3(0.2,1.0,0.8),exp(-abs(fx-0.5)*4.0)*0.4); // teal at mid
+     // Age fade: the back of the waterfall is dimmer (older = faded).
+     float ageFade=1.0-age*0.8;
+     float hot=clamp(level,0.0,1.0);
+     c+=col*inCol*colr*(0.18+0.35*hot)*ageFade;
+     c+=col*cap*colr*(1.0+1.4*hot)*ageFade*(0.6+0.8*uKick);   // blooming tops
+     // A faint reflected column below the floor (the "water" under the waterfall).
+     float refl=step(p.y,sp.y)*exp((p.y-sp.y)*7.0);
+     c+=col*refl*colr*0.18*ageFade;
+    }
+   }
+   // A perspective floor grid + a soft horizon so the waterfall has a base.
+   vec3 sunS=projC(vec3(0.0,0.5,-5.0),ro,ta,roll);
+   vec2 sunP=sunS.xy/max(sunS.z,0.4);
+   c+=vec3(0.2,0.35,0.7)*exp(-abs(p.y)*12.0)*(0.3+0.4*uEnergy);
+   c+=pal(t*0.03+0.2)*exp(-length(p-sunP)*4.0)*(0.4+0.5*uKick);
+   // The overall spectral energy (avg band level) drives a global glow.
+   float e=levelSum/(float(NB)*float(ND));
+   c+=vec3(1.0)*e*0.15;
+   c+=debris(p,t,14,1.0)*0.4;
    return c;}
    vec3 scene(int s,vec2 p,float t){
    if(s==0)return plasma(p,t);
@@ -1948,6 +2045,7 @@ vec3 datastream(vec2 p,float t){
    if(s==25)return galaxy(p,t);
     if(s==26)return bloomScene(p,t);
     if(s==27)return waveform(p,t);
+    if(s==28)return spectrum3d(p,t);
     return quantum(p,t);   // fallback
    }
 void main(){

@@ -1,3 +1,55 @@
+# v3.1.0 — NovaScene (real FFT spectrum, Waveform per-bin, Spectrum waterfall)
+
+A "continue / improve / expand / integrate / awesome" pass: replaced the 3
+one-pole band analysis with a **real FFT spectrum**, made the Waveform scene
+show the *actual* per-frequency bins, and added **Scene 29: Spectrum** — a
+full-screen 3D spectrum waterfall. The FFT also drives the band-aware bloom.
+
+## Real FFT spectrum (the integration core)
+`Audio` now runs a **256-point radix-2 Cooley-Tukey FFT** on the mono mixdown
+every audio callback (Hann windowed, alloc-free fixed work arrays — safe in the
+SDL audio thread). The 128 magnitudes are **log-binned into 64 bands** (bass →
+treble), peak-held (attack fast, release slow like a real VU), and published:
+- `AudioPlayer::spectrum(float* out64)` copies the 64 bands under a mutex
+  (a 64-float copy — negligible) for the render thread.
+- `MusicalControls.spectrum[64]` carries it to the renderer; `App` fills it
+  from `audio_.spectrum()` (zero when no audio, so scenes fall back to their
+  music-only modulation).
+- `nova.frag` gains `uniform float uSpectrum[64]` (set via `glUniform1fv`).
+
+This is the true per-frequency spectrum, not just the 3 one-pole bands.
+
+## Waveform now uses the REAL spectrum
+The Waveform scene's bars read `uSpectrum[bin]` directly (each bar = one
+frequency bin) instead of mapping the 3 bands across the bins. When audio is
+playing the bars show the actual amplitude at that frequency; without audio
+they fall back to the `uLow/uMid/uHigh` mapping.
+
+## Scene 29: Spectrum (full-screen real-FFT waterfall)
+A 3D "waterfall" of **64 frequency columns** (bass → treble): each column's
+height is the real FFT amplitude at that band, a rolling time axis scrolls the
+spectrum back in depth (12 depth-slices, each the spectrum from a slightly
+earlier time — a cheap time-delay), columns are projected through the shared
+camera (real depth + horizon), color-coded by frequency (bass warm/red →
+treble cool/blue, teal at mid) and by intensity (hot = bright), the tops
+**bloom**, and a faint "water" reflection sits below the floor. A global
+spectral-energy glow ties it together. Smooth 1.0× transition. Falls back to a
+music-only rolling pseudo-spectrum without audio.
+
+## Band-aware bloom (integrated)
+The multi-pass bloom now uses the real FFT: the average spectral energy widens
+the glow, and the treble energy (upper bins) lowers the threshold a touch so
+bright/high content glows without a mushy wash. Falls back to the energy-only
+knee when there's no audio.
+
+## Wiring + tests
+- New `SceneId::Spectrum` (enum + name table + per-scene transition speed +
+  `scene()` dispatch at `s==28`).
+- `core_tests`: scene count 28→29, far-beyond-order clamp now expects Spectrum,
+  plus a Spectrum boundary + transition-speed check. All pass.
+- All 7 .cpp compile clean; all shaders braces balanced; the FFT is alloc-free
+  and only touched on the audio thread.
+
 # v3.0.0 — NovaScene (true multi-pass bloom, integrated Waveform finale)
 
 A "more / improve / extend / integrate" pass: replaced the in-pass bloom

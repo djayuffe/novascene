@@ -14,7 +14,7 @@ dependencies and optional music stay under their own licenses.
 
 ## Effects and production logic
 
- The show opens on **Plasma** (the UBER logo opener) and runs **28
+ The show opens on **Plasma** (the UBER logo opener) and runs **29
  synchronized chapters**. Plasma is a short 1-order opener; every other chapter
  is 3 tracker orders.
 
@@ -60,9 +60,14 @@ dependencies and optional music stay under their own licenses.
      embers + a core flash + an expanding shock ring, detonated on the kick,
      over a subtle starfield.
  28. **Waveform** — the integrated audio-reactive finale: a 3D spectrum-bar
-     wall whose bins are driven by the **real analyzer bands** (low/mid/high),
-     a live oscilloscope waveform line, a mirrored "water" reflection, and a
-     horizon sun. This is where the music becomes the picture.
+     wall whose bars are driven by the **real FFT spectrum** (one bar per
+     frequency bin), a live oscilloscope waveform line, a mirrored "water"
+     reflection, and a horizon sun. This is where the music becomes the picture.
+ 29. **Spectrum** — a full-screen, audio-reactive **3D spectrum waterfall**:
+     64 frequency columns (bass → treble) whose heights are the **real FFT
+     amplitudes**, rolling back in depth like an oscilloscope-on-steroids,
+     color-coded by frequency (bass warm, treble cool) and intensity, with
+     blooming tops and a "water" reflection.
 
 **Every chapter is more 3D**: a single **shared 3D camera** (orbiting +
 bobbing) projects all layers through the same view basis and field of view
@@ -93,12 +98,16 @@ Finale), and a demoscene **title card** (`titleCard`) — a centered
 a crisp anti-aliased `fontChar` at a fixed character advance (readable, not a
 smeared band).
 
-Short order-locked dissolve/wipe transitions join the chapters (per-scene wipe
-speed). The audio thread exposes atomic tracker snapshots **and** a packed
-band-impulse word (low/mid/high/level); `SyncEngine` converts those into
-decaying kick, snare, hat, bass, melody, low/mid/high band and section
-controls. `Timeline` uses tracker orders, not wall-clock guesses, so seeking
-and tempo changes stay visually coherent.
+ Short order-locked dissolve/wipe transitions join the chapters (per-scene wipe
+ speed). The audio thread exposes atomic tracker snapshots **and** a packed
+ band-impulse word (low/mid/high/level); `SyncEngine` converts those into
+ decaying kick, snare, hat, bass, melody, low/mid/high band and section
+ controls. It also runs a **real 256-point FFT** on the mono mixdown (Hann
+ windowed, radix-2, alloc-free in the audio callback) and log-bins the 128
+ magnitudes into **64 spectrum bands** — the true per-frequency spectrum that
+ drives the Waveform + Spectrum scenes and the band-aware bloom. `Timeline`
+ uses tracker orders, not wall-clock guesses, so seeking and tempo changes stay
+ visually coherent.
 
 ## Rendering pipeline
 
@@ -130,7 +139,7 @@ Two-pass OpenGL 4.1 Core / GLSL 4.10, **true HDR**:
 
 Global effect layers run on top of every chapter: a **glimmer** (twinkling
 sparkle glints that fire only on already-bright areas, beat-pulsed, per-scene
- tuned), a **per-scene color identity** (`scenePal` — each of the 28 scenes has
+ tuned), a **per-scene color identity** (`scenePal` — each of the 29 scenes has
  its own distinct hue, graded onto the scene), **destructive physics**
 (`shock()` beat rings + `debris()` particle shards), a **TRON 3D HDR grid**
 scroller, a **vortex** + **lightLanes** overlay, and a **demoscene title card**.

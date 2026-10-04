@@ -4,9 +4,9 @@ The director advances in tracker orders so the visual language evolves
 frequently while remaining tracker-native. **Plasma (the UBER logo-card opener)
 is a short 1-order chapter; every other chapter is 3 orders.** The exact pattern
 numbers are read at runtime; order position is the synchronization authority.
- 28 chapters (Boot was dropped — the show now opens straight on the UBER logo
- plasma opener). The four newest chapters (Mirror, Galaxy, Bloom, Waveform)
- sit at the tail; Waveform is the audio-reactive finale.
+ 29 chapters (Boot was dropped — the show now opens straight on the UBER logo
+ plasma opener). The five newest chapters (Mirror, Galaxy, Bloom, Waveform,
+ Spectrum) sit at the tail; Spectrum is the real-FFT waterfall finale.
 
 Cumulative order offsets (Plasma = 1 order, all others = 3):
 
@@ -39,11 +39,13 @@ Cumulative order offsets (Plasma = 1 order, all others = 3):
  | 70–72 | Mirror | 8-way mirror kaleido chamber with 3D wireframe cube + octahedron inside; bass rotates the mandala, kick flares the seams |
  | 73–75 | Galaxy | rotating spiral galaxy: two logarithmic arms of hashed, twinkling stars at real depths + a bright galactic core; arms wind with the bass |
  | 76–78 | Bloom | fireworks/starburst finale: 4 staggered seeded bursts (ring of particles + embers + core flash + shock ring), detonated on the kick, over a starfield |
- | 79+ | Waveform | integrated audio-reactive finale: a 3D spectrum-bar wall whose bins are driven by the REAL analyzer bands (uLow/uMid/uHigh), a live oscilloscope waveform line, a mirrored "water" reflection, and a horizon sun — the music IS the picture |
+ | 79–81 | Waveform | integrated audio-reactive finale: a 3D spectrum-bar wall whose bars are driven by the REAL FFT spectrum (uSpectrum per bin), a live oscilloscope waveform line, a mirrored "water" reflection, and a horizon sun — the music IS the picture |
+ | 82+ | Spectrum | full-screen audio-reactive 3D spectrum waterfall: 64 frequency columns (bass -> treble) whose heights are the REAL FFT amplitudes, rolling back in depth like an audio oscilloscope-on-steroids, color-coded by frequency + intensity, tops bloom, "water" reflection |
 
 Every boundary uses a brief noisy diagonal wipe (per-scene speed: fast for
 Plasma/Particles/Fractal/Starfield/Warp/Datastream, slow for Credits/Finale)
  rather than a long fade. The finale intentionally reuses earlier motifs so the
  production has visual memory. The eight advanced chapters (Starfield → Datastream)
- plus Quantum, Mirror, Galaxy, the Bloom finale and the integrated Waveform
- finale extend the show's runtime so a long module has more than one "act".
+ plus Quantum, Mirror, Galaxy, the Bloom finale, the integrated Waveform finale
+ and the real-FFT Spectrum waterfall extend the show's runtime so a long module
+ has more than one "act".

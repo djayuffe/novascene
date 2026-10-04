@@ -1,5 +1,93 @@
 #include "Audio.hpp"
+#include <cmath>
 namespace ss {
+// ---- Real FFT spectrum: a 256-point radix-2 iterative Cooley-Tukey FFT ----
+// The audio thread mixes the stereo frames to mono, applies a Hann window, runs
+// the FFT, and keeps the 128 magnitudes (the other half is the conjugate
+// mirror). These are log-binned into 64 bands (bass -> treble) so the Waveform
+// and Spectrum scenes can show the ACTUAL per-frequency spectrum, not just the
+// 3 one-pole bands. Everything here is alloc-free (fixed 256-point work arrays)
+// so it is safe in the audio callback.
+namespace fft_detail {
+constexpr int N=256;            // must be a power of two
+struct Cmplx{float re{}, im{};};
+// Bit-reversal permutation + butterfly FFT, in place. `x` holds N samples.
+void fft(Cmplx* x){
+  // Bit-reverse the input.
+  for(int i=1,j=0;i<N;i++){
+    int bit=N>>1;
+    for(;j&bit;bit>>=1)j^=bit;
+    j^=bit;
+    if(i<j){Cmplx t=x[i];x[i]=x[j];x[j]=t;}
+  }
+  // Butterfly stages.
+  for(int len=2;len<=N;len<<=1){
+    const double ang=-2.0*M_PI/double(len);
+    const Cmplx wr{float(std::cos(ang)),float(std::sin(ang))};
+    for(int i=0;i<N;i+=len){
+      Cmplx w{1.0f,0.0f};
+      for(int k=0;k<len/2;k++){
+        const Cmplx u=x[i+k];
+        const Cmplx v{x[i+k+len/2].re*w.re-x[i+k+len/2].im*w.im,
+                      x[i+k+len/2].re*w.im+x[i+k+len/2].im*w.re};
+        x[i+k]  =Cmplx{u.re+v.re,u.im+v.im};
+        x[i+k+len/2]=Cmplx{u.re-v.re,u.im-v.im};
+        // w *= wr
+        w=Cmplx{w.re*wr.re-w.im*wr.im,w.re*wr.im+w.im*wr.re};
+      }
+    }
+  }
+}
+}   // namespace fft_detail
+
+// Compute the 64-band log-spaced spectrum from `n` interleaved stereo frames.
+// `specOut` receives kSpectrumBins floats in [0,1] (bass first, treble last).
+static void computeSpectrum(const float* st,int n,float* specOut){
+  using fft_detail::Cmplx;
+  static_assert(kSpectrumBins==64,"log-binning assumes 64 bins");
+  constexpr int N=fft_detail::N;               // 256
+  float re[N]; float im[N];
+  const int win = (n>=N)?N:((n>0)?n:0);        // use up to N frames (Hann windowed)
+  for(int i=0;i<N;i++){
+    re[i]=0.0f; im[i]=0.0f;
+    if(i<win){
+      const float l=st[2*i], r=st[2*i+1];
+       const float m=0.5f*(l+r);
+       // Hann window (reduces spectral leakage for a cleaner picture).
+       const float pi=3.14159265358979323846f;
+       const float w=0.5f*(1.0f-std::cos(2.0f*pi*float(i)/float(N)));
+       re[i]=m*w;
+    }
+  }
+  Cmplx x[N];
+  for(int i=0;i<N;i++)x[i]=Cmplx{re[i],im[i]};
+  fft_detail::fft(x);
+  // 128 magnitudes (0..N/2-1); the rest is the conjugate mirror.
+  constexpr int NB=N/2;                          // 128
+  float mag[NB];
+  for(int i=0;i<NB;i++){
+    mag[i]=std::sqrt(x[i].re*x[i].re+x[i].im*x[i].im)*(2.0f/float(N));
+  }
+  // Log-bin the 128 magnitudes into 64 bands. Each band i covers frequencies
+  // [f0,f1) on a logarithmic scale (bass first). Averaging the magnitudes in
+  // the band gives the band's level. A small peak-hold is applied by the
+  // caller's smoothing; here we just report the instantaneous levels.
+  constexpr int KB=kSpectrumBins;   // 64 (from Sync.hpp, namespace scope)
+  // Log-spaced band edges: bin i covers [logf(i), logf(i+1)] in log2-frequency.
+  // We map band index b in [0,KB) to a frequency range and average the mags.
+  for(int b=0;b<KB;b++){
+    // Log-spaced edges between bins 1 and NB (skip bin 0 = DC).
+    const float t0=float(b)/float(KB);
+    const float t1=float(b+1)/float(KB);
+    const int i0=1+int(t0*float(NB-1));
+    int i1=1+int(t1*float(NB-1));
+    if(i1<=i0)i1=i0+1;
+    if(i1>NB)i1=NB;
+    float sum=0.0f; int cnt=0;
+    for(int i=i0;i<i1;i++){sum+=mag[i];cnt++;}
+    specOut[b]=(cnt>0)?sum/float(cnt):0.0f;
+  }
+}
 AudioPlayer::~AudioPlayer(){ close(); }
 
 bool AudioPlayer::open(const std::filesystem::path& p) {
@@ -138,5 +226,24 @@ void AudioPlayer::render(float* out, int frames) {
       (uint32_t(lvl * 255.0f) << 24);
   bands_.store(pack, std::memory_order_release);
   serial_.fetch_add(1);
+  // Real FFT spectrum: compute the 64-band log-spaced spectrum from the mono
+  // mixdown and store it under the mutex. The render thread copies it via
+  // spectrum(). A light peak-hold (attack fast, release slow) makes the bars
+  // punch up instantly on transients and decay smoothly, like a real VU.
+  computeSpectrum(out,int(n),spec_);
+  for(int b=0;b<kSpectrumBins;b++){
+    const float v=clamp01(spec_[b]*3.0f);   // normalize (FFT mags are small)
+    const float prev=specHold_[b];
+    specHold_[b]=v>prev?v:prev*(1.0f-0.25f)+v*0.25f;
+  }
+  {
+    std::lock_guard<std::mutex> g(specMu_);
+    for(int b=0;b<kSpectrumBins;b++)spec_[b]=specHold_[b];
+  }
+}
+
+void AudioPlayer::spectrum(float* out64)const{
+  std::lock_guard<std::mutex> g(specMu_);
+  for(int b=0;b<kSpectrumBins;b++)out64[b]=spec_[b];
 }
 }

@@ -8,10 +8,14 @@ struct TrackerSnapshot{double seconds{}; int order{},pattern{},row{},speed{6},te
 struct AudioImpulse{float kick{},snare{},hat{},bass{},melody{},low{},mid{},high{},level{}; bool rowChanged{};};
 // One beat of tracker history: row and the impulse that fired on it.
 struct BeatMark{int row{}; float kick{},snare{},hat{},bass{},melody{};};
+// Number of spectrum bands passed to the renderer (must match
+// AudioPlayer::kSpectrumBins). The Waveform + Spectrum scenes read this.
+constexpr int kSpectrumBins=64;
 struct MusicalControls{
   float beat{},beatPhase{},kick{},snare{},hat{},bass{},melody{},energy{},stereo{},low{},mid{},high{},transition{},drop{};
   int order{},pattern{},row{};
   double seconds{};
+  float spectrum[kSpectrumBins]{};   // real FFT bands (0..1, bass->treble)
 };
 class SyncEngine{
 public:

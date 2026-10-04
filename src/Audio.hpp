@@ -2,6 +2,7 @@
 #include "Sync.hpp"
 #include <SDL.h>
 #include <libopenmpt/libopenmpt.h>
+#include <mutex>
 namespace ss {
 class AudioPlayer{
 public:
@@ -12,6 +13,11 @@ public:
   void seek(double sec);
   TrackerSnapshot snapshot()const;
   AudioImpulse impulse()const;
+  // The current 64-band log-spaced FFT spectrum (0..1 per bin), copied from the
+  // audio thread under a mutex (a 64-float copy - negligible). This is the real
+  // per-frequency spectrum (a 256-point FFT on the mono mixdown), used by the
+  // Waveform + Spectrum scenes. The low bins are bass, the high bins treble.
+  void spectrum(float* out64)const;
   double duration()const{return duration_;}
   bool valid()const{return mod_!=nullptr;}
 private:
@@ -30,8 +36,15 @@ private:
   // render thread (impulse). Plain floats here were a data race (UB); make
   // them atomic (relaxed access - they are per-frame advisory values).
   std::atomic<float>lowPrev_{},midPrev_{},highPrev_{};
-  // Seek requests are routed to the audio thread (openmpt is single-threaded);
-  // -1 = no pending request.
-  std::atomic<double>seekReq_{-1.0};
-};
+   // Seek requests are routed to the audio thread (openmpt is single-threaded);
+   // -1 = no pending request.
+   std::atomic<double>seekReq_{-1.0};
+   // Real FFT spectrum: the audio thread computes a 256-point FFT on the mono
+   // mixdown each callback, log-bins the 128 magnitudes into 64 bands, and
+   // stores them. The render thread copies them via spectrum() under specMu_
+   // (a 64-float copy - a mutex is the simplest correct cross-thread handoff).
+   mutable std::mutex specMu_;
+   float spec_[kSpectrumBins]{};        // published spectrum (audio thread writes)
+   float specHold_[kSpectrumBins]{};    // per-bin peak-hold state (audio thread only)
+  };
 }

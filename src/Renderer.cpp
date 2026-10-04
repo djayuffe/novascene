@@ -267,6 +267,7 @@ void Renderer::makeFbo(){
     U(quality,"uQuality");U(scene,"uScene");U(prevScene,"uPrevScene");
     U(transition,"uTransition");U(stereo,"uStereo");U(low,"uLow");U(mid,"uMid");U(high,"uHigh");
     U(seed,"uSeed");
+    U(spectrum,"uSpectrum");
     #undef U
     // Per-run variation seed: a fresh random value every time the app starts,
     // so each play of the show varies (palettes, noise, glimmer all differ).
@@ -377,6 +378,10 @@ void Renderer::draw(const MusicalControls&c,const SceneState&s){
   glUniform1f(u_.transition,s.transitionSpeed);
   glUniform1f(u_.stereo,c.stereo);glUniform1f(u_.low,c.low);glUniform1f(u_.mid,c.mid);glUniform1f(u_.high,c.high);
   glUniform1f(u_.seed,seed_);
+  // Real FFT spectrum (64 bands, bass -> treble) for the Waveform + Spectrum
+  // scenes. c.spectrum is copied from the audio thread in App (zero when no
+  // audio, so the scenes fall back to their music-only modulation).
+  if(u_.spectrum>=0)glUniform1fv(u_.spectrum,kSpectrumBins,c.spectrum);
   // UBER logo cards: bind the 2D texture array (unit 0) and tell the shader
   // how many cards are loaded + their aspect, so the opener cycles the images
   // (else the shader-drawn wordmark).
@@ -408,11 +413,23 @@ void Renderer::draw(const MusicalControls&c,const SceneState&s){
              <<") size="<<w_<<"x"<<h_<<"\n";
   }
   if(direct_) return;   // skip the post pass in direct mode
-   // ---- True multi-pass bloom (scene -> threshold+downsample -> blur A<->B) ----
-   // Pass 1b: threshold + 2x downsample the scene into bloomFboA_ (half-res,
-   // float, so HDR peaks survive). The threshold adapts to the frame's energy
-   // (brighter frames bloom a touch less so a drop doesn't wash out).
-   const float thr=0.55f-0.10f*c.energy;
+    // ---- True multi-pass bloom (scene -> threshold+downsample -> blur A<->B) ----
+    // The bloom is band-aware via the REAL FFT spectrum (c.spectrum): the
+    // average spectral energy sets the bloom strength, and the treble energy
+    // (upper bins) sharpens it (brighter/higher content -> a touch less
+    // threshold so cores glow, but treble keeps it crisp instead of a mushy
+    // wash). When there's no audio (spectrum all zero) this falls back to the
+    // plain energy-based knee.
+    float specSum=0.0f,trebleSum=0.0f;
+    for(int b=0;b<kSpectrumBins;b++){specSum+=c.spectrum[b]; if(b>=kSpectrumBins/2)trebleSum+=c.spectrum[b];}
+    const float specAvg=specSum/float(kSpectrumBins);            // 0..~1
+    const float treble=trebleSum/float(kSpectrumBins/2);
+    const float specOn=(specSum>1e-4f)?1.0f:0.0f;                // audio present?
+    // Pass 1b: threshold + 2x downsample the scene into bloomFboA_ (half-res,
+    // float, so HDR peaks survive). The threshold adapts to energy + the real
+    // treble content (brighter frames / more treble bloom a touch less so a
+    // drop doesn't wash out).
+    const float thr=0.55f-0.10f*c.energy-0.06f*specOn*treble;
    glBindFramebuffer(GL_FRAMEBUFFER,bloomFboA_);
    glViewport(0,0,bw_,bh_);
    glUseProgram(downProg_);
@@ -441,7 +458,10 @@ void Renderer::draw(const MusicalControls&c,const SceneState&s){
     glUniform1i(bl_.bloomTex,0);
     glUniform2f(bl_.texel,1.0f/float(bw_),1.0f/float(bh_));
     glUniform1f(bl_.dir,toB?0.0f:1.0f);
-    glUniform1f(bl_.intensity,baseInt*(0.7f+0.6f*c.bass+0.5f*c.kick));
+    // Band-driven width: the bass broadens it, the kick flares it, and the real
+    // FFT spectral energy adds a touch (so a dense, bright spectrum blooms
+    // wider). Quality scales the pass count down on small windows.
+    glUniform1f(bl_.intensity,baseInt*(0.7f+0.6f*c.bass+0.5f*c.kick+0.4f*specOn*specAvg));
     glDrawArrays(GL_TRIANGLES,0,3);
    }
    // Pass 2: post -> screen (composites the finished bloom texture uBloom)

@@ -205,7 +205,12 @@ int App::run(int argc, char** argv) {
       } else {
         imp = audio_.impulse();
       }
-      const auto c = sync_.update(snap, imp, dt);
+      auto c = sync_.update(snap, imp, dt);
+      // Publish the real FFT spectrum into the controls (the Waveform +
+      // Spectrum scenes read it). If audio is valid, copy the 64 bands from the
+      // audio thread (under its mutex); otherwise leave the spectrum at zero
+      // (the scenes fall back to their music-only modulation).
+      if (audio_.valid()) audio_.spectrum(c.spectrum);
       const auto s = timeline_.evaluate(c);
       int w = 1, h = 1;
       SDL_GL_GetDrawableSize(win_, &w, &h);

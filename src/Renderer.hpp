@@ -43,7 +43,7 @@ private:
     GLint resolution{-1}, time{-1}, beat{-1}, beatPhase{-1}, kick{-1}, snare{-1}, hat{-1},
           bass{-1}, melody{-1}, energy{-1}, drop{-1}, mix{-1}, section{-1}, local{-1},
           quality{-1}, scene{-1}, prevScene{-1}, transition{-1}, stereo{-1},
-          low{-1}, mid{-1}, high{-1}, seed{-1};
+           low{-1}, mid{-1}, high{-1}, seed{-1}, spectrum{-1};
   } u_;
   struct PostUniforms { GLint resolution{-1}, sceneTex{-1}, bloomTex{-1}, time{-1}, kick{-1}, snare{-1}, energy{-1}, beat{-1}, quality{-1}, bass{-1}; } p_;
   struct DownUniforms { GLint sceneTex{-1}, threshold{-1}; } d_;
