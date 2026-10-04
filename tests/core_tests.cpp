@@ -13,10 +13,10 @@ bool check(bool condition, const char* expression, int line) {
 #define CHECK(expr) do { if (!check(static_cast<bool>(expr), #expr, __LINE__)) return 1; } while (false)
 
 int main() {
-  // 29 scenes (Boot dropped). Plasma is the short 1-order opener.
-  // 24 core + Mirror + Galaxy + Bloom + Waveform + Spectrum (the expansion
-  // scenes).
-  CHECK(ss::Timeline::kSceneCount == 29);
+  // 30 scenes (Boot dropped). Plasma is the short 1-order opener.
+  // 24 core + Mirror + Galaxy + Bloom + Waveform + Spectrum + Nebula (the
+  // expansion scenes).
+  CHECK(ss::Timeline::kSceneCount == 30);
   CHECK(ss::Timeline::kOrdersPerScene == 3);
   CHECK(ss::Timeline::ordersFor(0) == 1);   // Plasma short
   CHECK(ss::Timeline::ordersFor(1) == 3);   // Tunnel normal
@@ -78,10 +78,10 @@ int main() {
   CHECK(state.current == ss::SceneId::Quantum);
   CHECK(state.index == 23);
 
-  // Order far beyond clamps to the last scene (now Spectrum, the finale).
+  // Order far beyond clamps to the last scene (now Nebula, the finale).
   controls.order = 200; controls.row = 0;
   state = timeline.evaluate(controls);
-  CHECK(state.current == ss::SceneId::Spectrum);
+  CHECK(state.current == ss::SceneId::Nebula);
 
   // Local progress within a 3-order scene: order 4 = Metaballs sceneOrder 0, row 32 -> (0+.5)/3.
   controls.order = 4; controls.row = 32;
@@ -150,8 +150,8 @@ int main() {
   // Sync: energy in [0,1].
   CHECK(banded.energy >= 0.0f && banded.energy <= 1.0f);
 
-  // Scene name table covers all 29.
-  for (int i = 0; i < 29; i++) {
+  // Scene name table covers all 30.
+  for (int i = 0; i < 30; i++) {
     const char* n = ss::Timeline::name(ss::SceneId(i));
     CHECK(n != nullptr && std::string(n).size() > 0);
   }
@@ -189,6 +189,13 @@ int main() {
   CHECK(state.current == ss::SceneId::Spectrum);
   CHECK(state.index == 28);
   CHECK(state.transitionSpeed < 1.1f);   // smooth flow
+
+  // Nebula (29) starts order 1+3*28 = 85, the real-FFT volumetric finale.
+  controls.order = 85; controls.row = 0;
+  state = timeline.evaluate(controls);
+  CHECK(state.current == ss::SceneId::Nebula);
+  CHECK(state.index == 29);
+  CHECK(state.transitionSpeed < 0.9f);   // slow volumetric drift
 
   return 0;
 }

@@ -42,22 +42,35 @@ void fft(Cmplx* x){
 
 // Compute the 64-band log-spaced spectrum from `n` interleaved stereo frames.
 // `specOut` receives kSpectrumBins floats in [0,1] (bass first, treble last).
-static void computeSpectrum(const float* st,int n,float* specOut){
+// `panOut` (optional) receives a stereo-pan value in [-1,1]: negative = more
+// energy in the LEFT channel, positive = more in the RIGHT (0 = centered). This
+// is the average per-band (left-right) level difference, normalized by the
+// total level so a mono signal stays centered no matter how loud it is.
+static void computeSpectrum(const float* st,int n,float* specOut,float* panOut){
   using fft_detail::Cmplx;
   static_assert(kSpectrumBins==64,"log-binning assumes 64 bins");
   constexpr int N=fft_detail::N;               // 256
   float re[N]; float im[N];
+  float lSum=0.0f, rSum=0.0f;                  // stereo-pan accumulators
   const int win = (n>=N)?N:((n>0)?n:0);        // use up to N frames (Hann windowed)
   for(int i=0;i<N;i++){
     re[i]=0.0f; im[i]=0.0f;
     if(i<win){
       const float l=st[2*i], r=st[2*i+1];
        const float m=0.5f*(l+r);
+       lSum+=std::abs(l);                       // per-channel loudness (for pan)
+       rSum+=std::abs(r);
        // Hann window (reduces spectral leakage for a cleaner picture).
        const float pi=3.14159265358979323846f;
        const float w=0.5f*(1.0f-std::cos(2.0f*pi*float(i)/float(N)));
        re[i]=m*w;
     }
+  }
+  if(panOut){
+    // Pan = (right-left)/(right+left+eps): -1..1, centered when the channels
+    // are balanced. A mono file has lSum==rSum -> pan 0 (stays centered).
+    const float den=lSum+rSum;
+    *panOut=(den>1e-5f)?(rSum-lSum)/den:0.0f;
   }
   Cmplx x[N];
   for(int i=0;i<N;i++)x[i]=Cmplx{re[i],im[i]};
@@ -230,20 +243,30 @@ void AudioPlayer::render(float* out, int frames) {
   // mixdown and store it under the mutex. The render thread copies it via
   // spectrum(). A light peak-hold (attack fast, release slow) makes the bars
   // punch up instantly on transients and decay smoothly, like a real VU.
-  computeSpectrum(out,int(n),spec_);
-  for(int b=0;b<kSpectrumBins;b++){
-    const float v=clamp01(spec_[b]*3.0f);   // normalize (FFT mags are small)
-    const float prev=specHold_[b];
-    specHold_[b]=v>prev?v:prev*(1.0f-0.25f)+v*0.25f;
-  }
-  {
-    std::lock_guard<std::mutex> g(specMu_);
-    for(int b=0;b<kSpectrumBins;b++)spec_[b]=specHold_[b];
-  }
-}
+   float pan=0.0f;
+   computeSpectrum(out,int(n),spec_,&pan);
+   for(int b=0;b<kSpectrumBins;b++){
+     const float v=clamp01(spec_[b]*3.0f);   // normalize (FFT mags are small)
+     const float prev=specHold_[b];
+     specHold_[b]=v>prev?v:prev*(1.0f-0.25f)+v*0.25f;
+   }
+   // Smooth the pan (attack fast, release slow) so the stereo image doesn't
+   // jitter between audio callbacks.
+   const float pPrev=panHold_;
+   panHold_=(pan>pPrev)?pan:pPrev*(1.0f-0.20f)+pan*0.20f;
+   {
+     std::lock_guard<std::mutex> g(specMu_);
+     for(int b=0;b<kSpectrumBins;b++)spec_[b]=specHold_[b];
+     pan_=panHold_;
+   }
+ }
 
-void AudioPlayer::spectrum(float* out64)const{
-  std::lock_guard<std::mutex> g(specMu_);
-  for(int b=0;b<kSpectrumBins;b++)out64[b]=spec_[b];
-}
+ void AudioPlayer::spectrum(float* out64)const{
+   std::lock_guard<std::mutex> g(specMu_);
+   for(int b=0;b<kSpectrumBins;b++)out64[b]=spec_[b];
+ }
+ float AudioPlayer::pan()const{
+   std::lock_guard<std::mutex> g(specMu_);
+   return pan_;
+ }
 }

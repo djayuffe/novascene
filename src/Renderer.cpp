@@ -268,6 +268,7 @@ void Renderer::makeFbo(){
     U(transition,"uTransition");U(stereo,"uStereo");U(low,"uLow");U(mid,"uMid");U(high,"uHigh");
     U(seed,"uSeed");
     U(spectrum,"uSpectrum");
+    U(pan,"uPan");
     #undef U
     // Per-run variation seed: a fresh random value every time the app starts,
     // so each play of the show varies (palettes, noise, glimmer all differ).
@@ -382,6 +383,7 @@ void Renderer::draw(const MusicalControls&c,const SceneState&s){
   // scenes. c.spectrum is copied from the audio thread in App (zero when no
   // audio, so the scenes fall back to their music-only modulation).
   if(u_.spectrum>=0)glUniform1fv(u_.spectrum,kSpectrumBins,c.spectrum);
+  if(u_.pan>=0)glUniform1f(u_.pan,c.pan);
   // UBER logo cards: bind the 2D texture array (unit 0) and tell the shader
   // how many cards are loaded + their aspect, so the opener cycles the images
   // (else the shader-drawn wordmark).

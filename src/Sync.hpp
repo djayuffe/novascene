@@ -16,6 +16,7 @@ struct MusicalControls{
   int order{},pattern{},row{};
   double seconds{};
   float spectrum[kSpectrumBins]{};   // real FFT bands (0..1, bass->treble)
+  float pan{};                        // stereo-pan (-1=left .. +1=right, 0=center)
 };
 class SyncEngine{
 public:

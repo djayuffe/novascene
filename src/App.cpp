@@ -210,8 +210,11 @@ int App::run(int argc, char** argv) {
       // Spectrum scenes read it). If audio is valid, copy the 64 bands from the
       // audio thread (under its mutex); otherwise leave the spectrum at zero
       // (the scenes fall back to their music-only modulation).
-      if (audio_.valid()) audio_.spectrum(c.spectrum);
-      const auto s = timeline_.evaluate(c);
+       if (audio_.valid()) {
+         audio_.spectrum(c.spectrum);
+         c.pan = audio_.pan();   // stereo image (-1..1) for pan-reactive scenes
+       }
+       const auto s = timeline_.evaluate(c);
       int w = 1, h = 1;
       SDL_GL_GetDrawableSize(win_, &w, &h);
       renderer_.resize(w, h);

@@ -14,9 +14,9 @@ dependencies and optional music stay under their own licenses.
 
 ## Effects and production logic
 
- The show opens on **Plasma** (the UBER logo opener) and runs **29
- synchronized chapters**. Plasma is a short 1-order opener; every other chapter
- is 3 tracker orders.
+  The show opens on **Plasma** (the UBER logo opener) and runs **30
+  synchronized chapters**. Plasma is a short 1-order opener; every other chapter
+  is 3 tracker orders.
 
 1. **Plasma** — the UBER logo opener: the 20-card pre-rendered logo sequence
    (cycled with distinct per-pair transition effects, audio-reactive pacing,
@@ -63,16 +63,24 @@ dependencies and optional music stay under their own licenses.
      wall whose bars are driven by the **real FFT spectrum** (one bar per
      frequency bin), a live oscilloscope waveform line, a mirrored "water"
      reflection, and a horizon sun. This is where the music becomes the picture.
- 29. **Spectrum** — a full-screen, audio-reactive **3D spectrum waterfall**:
-     64 frequency columns (bass → treble) whose heights are the **real FFT
-     amplitudes**, rolling back in depth like an oscilloscope-on-steroids,
-     color-coded by frequency (bass warm, treble cool) and intensity, with
-     blooming tops and a "water" reflection.
+  29. **Spectrum** — a full-screen, audio-reactive **3D spectrum waterfall**:
+      64 frequency columns (bass → treble) whose heights are the **real FFT
+      amplitudes**, rolling back in depth like an oscilloscope-on-steroids,
+      color-coded by frequency (bass warm, treble cool) and intensity, with
+      blooming tops and a "water" reflection.
+ 30. **Nebula** — a 3D **raymarched FBM nebula** driven by the real FFT: the
+      **bass** swells the cloud's scale, the **treble** sharpens its filament
+      detail, **energy** sets brightness, and the **kick** flares the core. The
+      audio-choreographed camera flies through it, a star field floats in the
+      background, and the heart blooms. The volumetric finale.
 
-**Every chapter is more 3D**: a single **shared 3D camera** (orbiting +
-bobbing) projects all layers through the same view basis and field of view
-with correct `1/z` perspective and camera-motion parallax — the layered scenes
-(Plasma, Tunnel, Metaballs, Particles, Grid, Kaleido, Rotozoom, Fire,
+ **Every chapter is more 3D**: a single **shared 3D camera** that is itself
+ **audio-choreographed** (the real FFT drives its orbit speed, radius/doll-in on
+ a drop, height on the bass, and a treble shimmer; the stereo **pan** leans it
+ toward the dominant channel) projects all layers through the same view basis
+ and field of view with correct `1/z` perspective and camera-motion parallax —
+ the layered scenes (Plasma, Tunnel, Metaballs, Particles, Grid, Kaleido,
+ Rotozoom, Fire,
 Interference, Starfield, VectorStorm) are sampled at real depths. The
 raymarched scenes carry full 3D lighting.
 **The layers interact**: a shared gravity warp toward the sun
@@ -105,9 +113,13 @@ smeared band).
  controls. It also runs a **real 256-point FFT** on the mono mixdown (Hann
  windowed, radix-2, alloc-free in the audio callback) and log-bins the 128
  magnitudes into **64 spectrum bands** — the true per-frequency spectrum that
- drives the Waveform + Spectrum scenes and the band-aware bloom. `Timeline`
- uses tracker orders, not wall-clock guesses, so seeking and tempo changes stay
- visually coherent.
+ drives the Waveform + Spectrum + Nebula scenes and the band-aware bloom — and
+ a **stereo-pan** value (-1..1) from the per-channel level comparison, which the
+ shared camera uses to lean toward the dominant channel (the "stereo image").
+ The camera is itself **audio-choreographed**: the real FFT drives its orbit
+ speed (energy), its doll-in on a drop, its height on the bass, and a treble
+ shimmer. `Timeline` uses tracker orders, not wall-clock guesses, so seeking
+ and tempo changes stay visually coherent.
 
 ## Rendering pipeline
 
@@ -139,7 +151,7 @@ Two-pass OpenGL 4.1 Core / GLSL 4.10, **true HDR**:
 
 Global effect layers run on top of every chapter: a **glimmer** (twinkling
 sparkle glints that fire only on already-bright areas, beat-pulsed, per-scene
- tuned), a **per-scene color identity** (`scenePal` — each of the 29 scenes has
+ tuned), a **per-scene color identity** (`scenePal` — each of the 30 scenes has
  its own distinct hue, graded onto the scene), **destructive physics**
 (`shock()` beat rings + `debris()` particle shards), a **TRON 3D HDR grid**
 scroller, a **vortex** + **lightLanes** overlay, and a **demoscene title card**.

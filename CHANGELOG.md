@@ -1,3 +1,56 @@
+# v3.2.0 — NovaScene (audio-driven camera director, Nebula finale, stereo-pan)
+
+A "continue / improve / expand / integrate / awesome" pass: the shared 3D
+camera is now **audio-choreographed by the real FFT** (the whole show's camera
+is music-directed, not just per-scene modulators), a **stereo-pan** signal
+leans the camera toward the dominant channel, and **Scene 30: Nebula** — a
+raymarched, FFT-driven volumetric cloud — is the new finale.
+
+## Audio-driven camera director (the integration core)
+`nova.frag` gains a `camChoreo()` helper that summarizes the 64-band spectrum
+once per frame into a (speedBoost, radiusPull, heightLift, shimmer) signal:
+- **Energy** (avg band level) → the orbit spins faster.
+- **Drop** (uDrop, the section transition) → the camera **dolls in** (radius
+  pulled in, clamped so it never clips through the scene) — the director's
+  "push in on the drop" command.
+- **Bass** (low third) → the camera rides higher.
+- **Treble** (high third) → a fine high-frequency roll shimmer.
+This is layered on top of the existing base orbit + wave-surf + FBM sway, and
+the music-reactive kick "doll in" FOV (v2.9) is unchanged. Every 3D scene that
+uses the shared `camPos`/`camTgt` (most of the show) is now music-directed from
+the camera, not just its own layer.
+
+## Stereo-pan visualization (integrated)
+`Audio` now also computes a **stereo-pan** value in [-1,1] each callback: the
+per-channel (left vs right) level difference, normalized by total level so a
+mono file stays centered. It's smoothed (attack fast, release slow) and
+published via `AudioPlayer::pan()` → `MusicalControls.pan` → `uniform float
+uPan`. The shared camera **leans toward the dominant channel** (`ro.x +=
+uPan*0.6`), so a stereo mix "widens" the view and a mono track stays centered.
+No audio → pan 0 → centered.
+
+## Scene 30: Nebula (real-FFT volumetric finale, order 85+)
+A **raymarched domain-warped 3D FBM nebula** driven by the real FFT:
+- **Bass** swells the cloud's scale (low end = body, the cloud puffs out).
+- **Treble** sharpens its frequency (high end = fine filaments) and the step
+  size (more detail = finer marching, quality-scaled).
+- **Energy** sets brightness; **kick** flares the bright core.
+The audio-choreographed camera flies through it, a hashed star field floats in
+the background, and the nebula's heart blooms. The palette shifts bass-warm →
+treble-cool with a touch of magenta on the low end. Front-to-back alpha
+compositing with an early exit when fully opaque. Falls back to a gentle
+music-only nebula without audio. Smooth 0.85× transition (slow volumetric
+drift).
+
+## Wiring + tests
+- New `SceneId::Nebula` (enum + name table + per-scene transition speed +
+  `scene()` dispatch at `s==29`).
+- `core_tests`: scene count 29→30, far-beyond-order clamp now expects Nebula,
+  name-table loop to 30, plus a Nebula boundary + transition-speed check. All
+  pass.
+- All 7 .cpp compile clean; all shaders braces balanced; the pan + choreo are
+  alloc-free and the camera choreo runs once per frame.
+
 # v3.1.0 — NovaScene (real FFT spectrum, Waveform per-bin, Spectrum waterfall)
 
 A "continue / improve / expand / integrate / awesome" pass: replaced the 3

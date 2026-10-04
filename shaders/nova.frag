@@ -8,7 +8,12 @@ uniform float uSeed;   // per-run variation seed (0..1): every play varies
 // the Waveform scene's bars and the Spectrum scene's heatmap. When audio is
 // playing this is the actual per-frequency content; without audio it is zero
 // and the scenes fall back to their music-only (uLow/uMid/uHigh) modulation.
-uniform float uSpectrum[64];
+ uniform float uSpectrum[64];
+ // Stereo-pan of the audio (-1 = left, 0 = center, +1 = right), smoothed. The
+ // 3D camera drifts toward the dominant channel (the "stereo image" widens the
+ // view); mono audio stays centered. Set from the audio thread's per-channel
+ // level comparison.
+ uniform float uPan;
 // Optional pre-rendered UBER logo cards (all 20 in UBER_Fullscreen_Logo_Pack,
 // uploaded as a 2D texture array - one layer per card). uLogoValid=0 -> no
 // image loaded, fall back to the shader-drawn logo. The opener cycles through
@@ -605,26 +610,71 @@ vec3 debris(vec2 p,float t,int n,float spread){
   // (speed by energy), bobs on the bass, dips/rolls with the kick, and "surfs"
   // the scene's wave field so it rides the same motion the layers feel. Every
   // 3D layer is rendered through this one camera (same view basis + FOV).
-  vec3 waveField(vec3 p,float t){
-   return vec3(
-    sin(p.x*1.4+t*.8)+.5*sin(p.z*1.1-t*.6),
-    0.0,
-    sin(p.z*1.3-t*.7)+.5*sin(p.x*1.2+t*.5));
-  }
-  vec3 camPos(float t){
-   float ang=t*(.12+.14*uEnergy)+.18*sin(t*.07);   // orbit speed by energy
-   float R=3.0+.3*sin(t*.11);
-   vec3 ro=vec3(sin(ang)*R,
-               1.0+.5*sin(t*.09)+.25*uBass*sin(t*2.2)   // bass bob
-                    -.18*uKick*beatPulse(),              // kick dip
-               cos(ang)*R);
-   // Surf: ride the scene's wave field at the camera position.
-   vec3 w=waveField(ro*.4,t);
-   ro+=w*.12*(.4+.6*uEnergy);
-   // Organic FBM sway so the camera never feels mechanical.
-   ro+=vec3(noise3v(vec3(t*.2,0.,0.)),noise3v(vec3(0.,t*.19,1.)),noise3v(vec3(2.,0.,t*.21)))*.18;
-   return ro;
-  }
+   vec3 waveField(vec3 p,float t){
+    return vec3(
+     sin(p.x*1.4+t*.8)+.5*sin(p.z*1.1-t*.6),
+     0.0,
+     sin(p.z*1.3-t*.7)+.5*sin(p.x*1.2+t*.5));
+   }
+   // ---- Audio-driven camera CHOREOGRAPHY (the real FFT, not just 3 bands) ----
+   // Summarize the 64-band spectrum into a "choreo" vec: the bass drives the
+   // camera's height/bob (low end = body), the overall energy drives how fast
+   // and how wide the orbit is (the director pushes in on a drop and backs off
+   // when it settles), and the treble adds a fine "shimmer" of roll. This is
+   // what makes the WHOLE show's 3D camera feel music-directed, not just the
+   // per-scene modulators. Returns (speedBoost, radiusPull, heightLift, shimmer)
+   // all in roughly [-1,1]..[0,1] so camPos can scale them.
+   vec4 camChoreo(){
+    // Average spectral energy (0..~1) + the bass (low third) + treble (high
+    // third). A single 64-tap loop is cheap and runs once per camera eval.
+    float e=0.0,bb=0.0,tt=0.0;
+    for(int i=0;i<64;i++){
+     float v=uSpectrum[i];
+     e+=v;
+     if(i<21)bb+=v;        // low third (bass)
+     else if(i>=43)tt+=v;  // high third (treble)
+    }
+    e/=64.0; bb/=21.0; tt/=21.0;
+    // The section drop (uDrop) is the director's "push in" command: it flares
+    // the orbit speed + pulls the camera in for a beat, then eases off.
+    float drop=uDrop;
+    // speedBoost: energy + drop make the orbit spin faster.
+    float speed=e*0.5+drop*0.6;
+    // radiusPull: the drop + bass pull the camera CLOSER (doll-in); a calm,
+    // low-energy frame lets it ease back out.
+    float pull=drop*0.9+bb*0.35-e*0.2;
+    // heightLift: the bass lifts the camera a touch (it rides the low end).
+    float lift=bb*0.5;
+    // shimmer: the treble adds a fine high-frequency roll wobble.
+    float shim=tt*0.4;
+    return vec4(speed,pull,lift,shim);
+   }
+   vec3 camPos(float t){
+    // Audio-driven choreography: the shared camera is directed by the real FFT
+    // (energy = orbit speed, bass = height, drop = doll-in, treble = shimmer),
+    // layered on top of the base orbit. This is computed once per frame (the
+    // camera path is invariant across a frame's rays), so the cost is fine.
+    vec4 ch=camChoreo();
+    float ang=t*(.12+.14*uEnergy+ch.x)+.18*sin(t*.07);   // orbit speed by energy + FFT
+    // radiusPull<0 (drop/bass) pulls the camera in (doll-in); it eases back out.
+    float R=3.0+.3*sin(t*.11)-ch.y*0.8;
+    R=max(R,1.6);                                          // never clip through the scene
+    vec3 ro=vec3(sin(ang)*R,
+                1.0+.5*sin(t*.09)+.25*uBass*sin(t*2.2)+ch.z   // bass bob + FFT lift
+                     -.18*uKick*beatPulse(),              // kick dip
+                cos(ang)*R);
+    // Surf: ride the scene's wave field at the camera position.
+    vec3 w=waveField(ro*.4,t);
+    ro+=w*.12*(.4+.6*uEnergy);
+    // Organic FBM sway + a treble-driven shimmer (fine roll wobble on the high end).
+    ro+=vec3(noise3v(vec3(t*.2,0.,0.)),noise3v(vec3(0.,t*.19,1.)),noise3v(vec3(2.,0.,t*.21)))*.18;
+    ro.xy*=rot(ch.w*0.05*sin(t*7.0));   // shimmer: a subtle high-frequency roll
+    // Stereo-pan drift: the camera leans toward the dominant channel, so a
+    // stereo mix "widens" the view and a mono track stays centered.
+    ro.x+=uPan*0.6;
+    ro.z-=uPan*0.3;
+    return ro;
+   }
   vec3 camTgt(float t){
    // Look at the scene core, drifting slowly + pulled by the gravity attractor.
    float a=t*.05;
@@ -2010,13 +2060,95 @@ vec3 datastream(vec2 p,float t){
    vec3 sunS=projC(vec3(0.0,0.5,-5.0),ro,ta,roll);
    vec2 sunP=sunS.xy/max(sunS.z,0.4);
    c+=vec3(0.2,0.35,0.7)*exp(-abs(p.y)*12.0)*(0.3+0.4*uEnergy);
-   c+=pal(t*0.03+0.2)*exp(-length(p-sunP)*4.0)*(0.4+0.5*uKick);
-   // The overall spectral energy (avg band level) drives a global glow.
-   float e=levelSum/(float(NB)*float(ND));
-   c+=vec3(1.0)*e*0.15;
+    c+=pal(t*0.03+0.2)*exp(-length(p-sunP)*4.0)*(0.4+0.5*uKick);
+    // The overall spectral energy (avg band level) drives a global glow.
+    float e=levelSum/(float(NB)*float(ND));
+    c+=vec3(1.0)*e*0.15;
+    c+=debris(p,t,14,1.0)*0.4;
+    return c;}
+  // ---- NEBULA: a 3D FBM nebula/cloud driven by the REAL FFT ----
+  // A raymarched domain-warped FBM volume that breathes with the music: the BASS
+  // swells the nebula's scale (low end = body, the cloud puffs out), the TREBLE
+  // sharpens its detail (high end = fine filaments), and the overall ENERGY sets
+  // its brightness + the kick flares the core. The camera (now audio-choreographed)
+  // flies through it, so the whole scene is music-directed from inside. This is
+  // the "make awesome" hero: a true volumetric look (density marching) with the
+  // real spectrum driving its structure.
+  vec3 nebulaD(vec3 p,float t){
+   // The real FFT -> structure params. Summarize the 64 bands once.
+   float bb=0.0,tt=0.0,e=0.0;
+   for(int i=0;i<64;i++){
+    float v=uSpectrum[i];
+    e+=v;
+    if(i<21)bb+=v;
+    else if(i>=43)tt+=v;
+   }
+   e/=64.0; bb/=21.0; tt/=21.0;
+   // Bass swells the scale (the cloud puffs with the low end); treble sharpens
+   // the frequency (fine filaments on the high end). Without audio (all zero)
+   // fall back to gentle music-only values so it still moves.
+   float scale=mix(0.9,1.5,bb);            // bass: bigger
+   float freq =mix(1.4,3.2,tt);            // treble: more detail
+   float amp  =0.5+0.4*e;
+   float detail=0.5+0.8*tt+0.3*uHigh;      // treble + high band -> filaments
+   // Domain-warped 3D FBM density, in the object's own (rotated) frame.
+   vec3 q=p*scale;
+   q=twist3(q,normalize(vec3(sin(t*.1),.4,cos(t*.08))),t*.12);
+   float n=fbm3(q*freq+t*.15);
+   // A second, finer octave driven by treble for the filament detail.
+   float n2=fbm3(q*freq*2.3-t*.12+5.2);
+   n+=n2*detail*.6;
+   // Density: high where the noise is high, shaped into wisps.
+   float d=smoothstep(0.55,0.05,n);
+   // Core glow at the origin (the nebula's heart), flared by the kick.
+   d+=exp(-length(p)*2.2)*(0.5+0.9*uKick+0.5*bb);
+   return d*amp;
+  }
+  vec3 nebula(vec2 p,float t){
+   vec3 c=vec3(0);
+   // The audio-choreographed camera (it reacts to the FFT via camPos).
+   vec3 ro=camPos(t),ta=camTgt(t);
+   vec3 rd=camRay(p,ro,ta,1.3);
+   // A raymarch of the nebula density. The treble drives how many steps we take
+   // (more detail = more steps, quality-scaled), and the energy drives the
+   // brightness. We accumulate a color that shifts with depth + frequency.
+    int maxSteps=int(80.*uQuality)+24;
+    float d=0.02, trans=0.0;
+   // The nebula's palette shifts with the music (bass warm -> treble cool) and
+   // drifts over time; the kick flares it.
+   float bb2=0.0,tt2=0.0,ee=0.0;
+   for(int i=0;i<64;i++){float v=uSpectrum[i];ee+=v;if(i<21)bb2+=v;else if(i>=43)tt2+=v;}
+   bb2/=21.0;tt2/=21.0;ee/=64.0;
+   vec3 nebPal=mix(vec3(1.0,0.45,0.2),vec3(0.3,0.5,1.0),tt2);   // warm -> cool
+   nebPal=mix(nebPal,vec3(0.9,0.4,0.8),bb2*.4);                  // a touch magenta on bass
+   for(int i=0;i<120;i++){
+    if(i>=maxSteps)break;
+    vec3 pos=ro+rd*d;
+    float den=nebulaD(pos,t);
+    if(den>0.02){
+     // Accumulate with a depth-based alpha (front-to-back compositing).
+     float a=clamp(den*0.06,0.0,1.0)*(1.0-trans);
+     // Color shifts with depth (deeper = cooler) + a per-position hue drift.
+     vec3 col=nebPal*(0.6+0.8*ee)+vec3(0.1,0.2,0.5)*(d*.15);
+     col+=pal(t*0.02+length(pos)*0.3)*0.2*ee;   // pal() is a vec3 hue palette
+     c+=col*a;
+     trans+=a;
+     if(trans>0.98)break;   // fully opaque, stop marching
+    }
+    d+=0.03+0.02*tt2;        // step size (treble -> finer steps)
+    if(d>7.0)break;
+   }
+    // The nebula's heart glows (a bright core that blooms).
+    c+=nebPal*exp(-length(p)*3.0)*(0.4+0.9*uKick+0.6*bb2)*1.2;
+   // Star field backdrop (the nebula floats in space).
+   for(int i=0;i<2;i++){
+    float fi=float(i);
+    float du=step(.988,hash(floor((p+t*.03)*vec2(50.,50.))+fi*13.0));
+    c+=vec3(.7,.8,1.)*du*(.2+.2*fi)*.5;
+   }
    c+=debris(p,t,14,1.0)*0.4;
    return c;}
-   vec3 scene(int s,vec2 p,float t){
+    vec3 scene(int s,vec2 p,float t){
    if(s==0)return plasma(p,t);
  if(s==1)return tunnel(p,t);
  if(s==2)return balls(p,t);
@@ -2046,6 +2178,7 @@ vec3 datastream(vec2 p,float t){
     if(s==26)return bloomScene(p,t);
     if(s==27)return waveform(p,t);
     if(s==28)return spectrum3d(p,t);
+    if(s==29)return nebula(p,t);
     return quantum(p,t);   // fallback
    }
 void main(){

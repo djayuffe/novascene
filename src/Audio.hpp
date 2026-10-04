@@ -18,6 +18,10 @@ public:
   // per-frequency spectrum (a 256-point FFT on the mono mixdown), used by the
   // Waveform + Spectrum scenes. The low bins are bass, the high bins treble.
   void spectrum(float* out64)const;
+  // The current stereo-pan (-1 = left, 0 = center, +1 = right), smoothed, copied
+  // from the audio thread under the same mutex as the spectrum. A mono file
+  // stays centered (0); a stereo file shows which channel dominates.
+  float pan()const;
   double duration()const{return duration_;}
   bool valid()const{return mod_!=nullptr;}
 private:
@@ -44,7 +48,9 @@ private:
    // stores them. The render thread copies them via spectrum() under specMu_
    // (a 64-float copy - a mutex is the simplest correct cross-thread handoff).
    mutable std::mutex specMu_;
-   float spec_[kSpectrumBins]{};        // published spectrum (audio thread writes)
-   float specHold_[kSpectrumBins]{};    // per-bin peak-hold state (audio thread only)
-  };
+    float spec_[kSpectrumBins]{};        // published spectrum (audio thread writes)
+    float specHold_[kSpectrumBins]{};    // per-bin peak-hold state (audio thread only)
+    float pan_{0.0f};                    // published stereo-pan (-1..1)
+    float panHold_{0.0f};                // smoothed pan (audio thread only)
+   };
 }
