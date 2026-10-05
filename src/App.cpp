@@ -273,8 +273,10 @@ int App::run(int argc, char** argv) {
        }
         auto s = timeline_.evaluate(c);
         int w = 1, h = 1;
-        // GL: the drawable is the SDL GL window. Metal: the MTKView sizes itself
-        // from the window; we pass the window size so resize() can match it.
+        // GL: the drawable is the SDL GL window (pixel size). Metal: pass the
+        // LOGICAL window size; MetalRenderer::resize() multiplies by the
+        // MTKView's contentScaleFactor to get the pixel drawable the display
+        // link renders into (offscreen targets must match that, not logical).
         if (useMetal_) {
           SDL_GetWindowSize(win_, &w, &h);
         } else {

@@ -647,8 +647,9 @@ float3 titleCard(float2 p,float t,float yTitle,float ySub, constant SceneUniform
      // p*(1+drive*0.15) so the end still hits 1 (no card is skipped/duplicated).
      float f=clamp(prog,0.0,0.9999)*u.logoCount*(1.0+drive*0.15);
      f=clamp(f,0.0,u.logoCount-0.0001);             // never run past the last card
-     layer=floor(f);
-     phase=f-layer;
+     float layer=floor(f);
+     float phase=f-layer;
+     return float2(layer,phase);
     }
     // Distinct transition effect woven BETWEEN two adjacent cards, returning a
     // SOFT (feathered) blend mask in [0,1]: 0 = show card A, 1 = show card B.
@@ -728,7 +729,7 @@ float3 titleCard(float2 p,float t,float yTitle,float ySub, constant SceneUniform
     // Dominant color of the ACTIVE card (a small center sample), so the plasma
     // background can be tinted to follow the logo's palette (true integration
     // between the logo and the effect layers). Cheap: one center tap.
-    float3 logoHue(float prog, constant SceneUniforms &u) {
+    float3 logoHue(float prog, constant SceneUniforms &u, texture2d_array<float, access::sample> logo) {
      if(u.logoValid<=0)return float3(0.5,0.5,0.5);
      float2 ph=cardPhase(prog, u); float layer=ph.x, phase=ph.y;
      float L=clamp(layer,0.0,u.logoCount-1.0);
@@ -863,7 +864,7 @@ float3 debris(float2 p,float t,int n,float spread, constant SceneUniforms &u) {
    // what makes the WHOLE show's 3D camera feel music-directed, not just the
    // per-scene modulators. Returns (speedBoost, radiusPull, heightLift, shimmer)
    // all in roughly [-1,1]..[0,1] so camPos can scale them.
-   float4 camChoreo(, constant SceneUniforms &u) {
+   float4 camChoreo(constant SceneUniforms &u) {
     // Average spectral energy (0..~1) + the bass (low third) + treble (high
     // third). A single 64-tap loop is cheap and runs once per camera eval.
     float e=0.0,bb=0.0,tt=0.0;
@@ -1259,7 +1260,7 @@ float3 banner(float2 p,float t, constant SceneUniforms &u) {
      // INTEGRATION: tint the plasma toward the active logo card's dominant color
      // so the background palette follows the logo (the effect layers and the
      // hero are color-coordinated, not random). Fades out as the logo hands off.
-     float3 logoTint=mix(float3(0.5,0.5,0.5),logoHue(u.local, u),u.logoValid>0?1.0:0.0);
+     float3 logoTint=mix(float3(0.5,0.5,0.5),logoHue(u.local, u, logo),u.logoValid>0?1.0:0.0);
      float3 plasmaTint=mix(float3(1.0),normalize(logoTint+0.001),0.35*logoPresence);
      c*=plasmaTint;
      c*=(.72+.42*u.melody+.15*u.energy)*plasmaLevel;
@@ -1281,7 +1282,7 @@ float3 banner(float2 p,float t, constant SceneUniforms &u) {
        float2 lc=float2(0.0);                       // logo center (screen units)
        float halo=exp(-4.0*length(p-lc))*(0.25+0.55*beatPulse(u)+0.35*u.kick);
        // The glow + debris follow the active card's palette (integration).
-       float3 glowCol=mix(float3(1.0,0.85,0.5),logoHue(u.local, u),u.logoValid>0?0.6:0.0);
+       float3 glowCol=mix(float3(1.0,0.85,0.5),logoHue(u.local, u, logo),u.logoValid>0?0.6:0.0);
        float3 logoGlow=glowCol*halo*logoHold*0.8;
        float3 logoDebris=debris(p*1.2-lc,t+7.0,14,0.7, u)*logoHold*0.7*glowCol;
       // Additive (screen-ish) composite so the logo lights up over the plasma
@@ -1417,7 +1418,7 @@ float3 voxel(float2 p,float t, constant SceneUniforms &u, texture2d_array<float,
     float rr=fract(h+t*(.025+.018*h));
     float3 w=ro+float3(cos(a)*rr*2.0,sin(a)*rr*2.0*.5,-z);
     // interaction: gravity warp + kick burst push
-   float2 g=gravityWarp(float2(w.x-ro.x,w.y-ro.y, u),.2+u.bass*.3);
+   float2 g=gravityWarp(float2(w.x-ro.x,w.y-ro.y),.2+u.bass*.3, u);
    w+=float3(g.x*0.3, g.y*0.3, 0.0);
    w-=dirTo(ro,w)*shock(p,t,.02, u)*.4;         // kick pushes galaxy outward
    float3 s=projC(w,ro,ta,roll);
@@ -1449,10 +1450,9 @@ float3 fractal(float2 p,float t, constant SceneUniforms &u, texture2d_array<floa
   float2 m=mapMandelbulb(x);
   trap=min(trap,abs(m.y-0.8));
   if(m.x<0.0012*d+0.0006){
-   float3 e=float3(0.0012,0.0012,0.0012);
-   float3 n=normalize(float3(mapMandelbulb(x+e.xxx).x,
-                         mapMandelbulb(x+e.yyy).x,
-                         mapMandelbulb(x+e.zzz).x)-m.x);
+   float3 n=normalize(float3(mapMandelbulb(x+float3(0.0012,0,0)).x,
+                         mapMandelbulb(x+float3(0,0.0012,0)).x,
+                         mapMandelbulb(x+float3(0,0,0.0012)).x)-m.x);
    float ao=calcAO(x,n, u);
    float3 lit=light3(x,n,rd,keyDir,keyCol,1.0,ao, u);
    float fres=pow(1.0-max(dot(n,-rd),0.0),3.0);
@@ -1519,8 +1519,7 @@ float3 fractal(float2 p,float t, constant SceneUniforms &u, texture2d_array<floa
   float3 x=ro+rd*d;
   float m=mapPrim(x, u);
   if(m<0.0015*d+0.0005){
-   float3 e=float3(0.002,0.002,0.002);
-   float3 n=normalize(float3(mapPrim(x+e.xxx, u),mapPrim(x+e.yyy, u),mapPrim(x+e.zzz, u)));
+   float3 n=normalize(float3(mapPrim(x+float3(0.002,0,0), u),mapPrim(x+float3(0,0.002,0), u),mapPrim(x+float3(0,0,0.002), u)));
    float ao=calcAO(x,n, u);
    float3 lit=light3(x,n,rd,keyDir,keyCol,1.0,ao, u);
    float fres=pow(1.0-max(dot(n,-rd),0.0),3.0);
@@ -1800,8 +1799,7 @@ float3 icosahedron(float2 p,float t, constant SceneUniforms &u, texture2d_array<
   float3 x=ro+rd*d;
   float m=mapIco(x, u);
   if(m<0.0015*d+0.0005){
-   float3 e=float3(0.0015,0.0015,0.0015);
-   float3 n=normalize(float3(mapIco(x+e.xxx, u),mapIco(x+e.yyy, u),mapIco(x+e.zzz, u)));
+   float3 n=normalize(float3(mapIco(x+float3(0.0015,0,0), u),mapIco(x+float3(0,0.0015,0), u),mapIco(x+float3(0,0,0.0015), u)));
    float ao=calcAO(x,n, u);
    float3 lit=light3(x,n,rd,keyDir,keyCol,1.0,ao, u);
    float fres=pow(1.0-max(dot(n,-rd),0.0),3.0);
@@ -1934,8 +1932,7 @@ float3 datastream(float2 p,float t, constant SceneUniforms &u, texture2d_array<f
    float3 x=ro+rd*d;
    float m=mapQuantum(x, u);
    if(m<0.0014*d+0.0005){
-    float3 e=float3(0.0014,0.0014,0.0014);
-    float3 n=normalize(float3(mapQuantum(x+e.xxx, u),mapQuantum(x+e.yyy, u),mapQuantum(x+e.zzz, u)));
+    float3 n=normalize(float3(mapQuantum(x+float3(0.0014,0,0), u),mapQuantum(x+float3(0,0.0014,0), u),mapQuantum(x+float3(0,0,0.0014), u)));
     float ao=calcAO(x,n, u);
     float3 lit=light3(x,n,rd,keyDir,keyCol,1.0,ao, u);
     float fres=pow(1.0-max(dot(n,-rd),0.0),3.0);

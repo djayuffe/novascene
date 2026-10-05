@@ -31,6 +31,7 @@
 #include <fstream>
 #include <SDL.h>
 #include <SDL_syswm.h>   // SDL_GetWindowWMInfo -> the host NSWindow (Metal path)
+#include "Common.hpp"    // ss::executableDir() -> the metallib next to the executable (bundle-safe)
 // stb_image - the one and only place the impl is compiled in (decode logo JPGs).
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
@@ -125,20 +126,22 @@ static id<MTLRenderPipelineState> makePS(id<MTLDevice> dev, id<MTLLibrary> lib,
                        << (err ? [err.localizedDescription UTF8String] : "?") << "\n"; }
   return ps;
 }
-bool MetalRenderer::buildPipelines(){
+bool MetalRenderer::buildPipelines(const std::filesystem::path& shaderDir){
   // Load the library: prefer the pre-compiled NovaScene.metallib next to the
   // bundle; else compile the .metal source at runtime.
   id<MTLLibrary> lib = nullptr;
-  const std::filesystem::path metallib =
-      std::filesystem::current_path() / "NovaScene.metallib";
+  // The metallib ships NEXT TO THE EXECUTABLE (Contents/MacOS for a bundle),
+  // so resolve it from the executable dir, not the CWD — a double-clicked .app
+  // launches with CWD="/" and would otherwise never find its own library.
+  // (C-H1) The runtime-compile fallback reads the real shaderDir App passed.
+  const std::filesystem::path metallib = ss::executableDir() / "NovaScene.metallib";
   if (std::filesystem::exists(metallib)) {
     NSURL* url = [[NSURL alloc] initFileURLWithPath:
                    [NSString stringWithUTF8String:metallib.string().c_str()]];
     lib = [device_ newLibraryWithURL:url error:nil];
   }
   if (!lib) {
-    const std::string code = slurp(bundlePath(
-        std::filesystem::current_path() / "shaders"));
+    const std::string code = slurp(bundlePath(shaderDir));
     lib = [device_ newLibraryWithSource:
              [NSString stringWithUTF8String:code.c_str()]
                                 options:nullptr error:nil];
@@ -177,6 +180,18 @@ bool MetalRenderer::init(SDL_Window* win, const std::filesystem::path& shaderDir
     if (r.size.width < 1 || r.size.height < 1) r = NSMakeRect(0, 0, 1280, 720);
     view_ = [[NovaMTKView alloc] initWithFrame:r];
     if (!view_) { std::cerr << "Metal: MTKView alloc failed.\n"; return false; }
+    // Late error path (buildPipelines fail after the view is hosted) must not
+    // leak the view/buffers - detach and reset them, same as shutdown().
+    auto cleanup = [this, content]() {
+      if (view_) {
+        view_.delegate = nullptr;
+        [view_ removeFromSuperview];
+        view_ = nullptr;
+      }
+      sceneU_ = postU_ = downU_ = blurU_ = textU_ = nullptr;
+      scenePS_ = postPS_ = downPS_ = blurPS_ = textPS_ = nullptr;
+      (void)content;
+    };
     view_.device = device_;
     view_.colorPixelFormat = MTLPixelFormatBGRA8Unorm;
     view_.owner = this;
@@ -191,7 +206,7 @@ bool MetalRenderer::init(SDL_Window* win, const std::filesystem::path& shaderDir
     downU_  = [device_ newBufferWithLength:sizeof(DownUniforms) options:0];
     blurU_  = [device_ newBufferWithLength:sizeof(BlurUniforms) options:0];
     textU_  = [device_ newBufferWithLength:sizeof(TextUniforms) options:0];
-    if (!buildPipelines()) return false;
+    if (!buildPipelines(shaderDir)) { cleanup(); return false; }
     makeTargets();
     // Per-run seed (mirrors the GL Renderer).
     std::random_device rd;
@@ -223,17 +238,22 @@ void MetalRenderer::makeTargets(){
 void MetalRenderer::destroyTargets(){ sceneTex_ = bloomTexA_ = bloomTexB_ = nullptr; }
 void MetalRenderer::onResize(int w, int h){ resize(w, h); }
 void MetalRenderer::resize(int w, int h){
-  const int nw = std::max(1, w), nh = std::max(1, h);
+  // The MTKView's drawable is PIXEL size: the autoresizing view is laid out to
+  // the content view's logical bounds, then AppKit multiplies by
+  // contentScaleFactor (2x on Retina). The offscreen targets MUST be sized to
+  // that pixel drawable (renderFrame reads mv.drawableSize), not the logical
+  // window size App passes. Without this, HiDPI renders a quarter-size scene
+  // stretched 4x and --no-hidpi is silently ignored. (C-H1/C-H2)
+  float scale = 1.0f;
+  if (view_) {
+    NSView* sv = (NSView*)view_;
+    scale = [sv contentScaleFactor];
+    if (scale < 1.0f) scale = 1.0f;
+  }
+  const int nw = std::max(1, int(std::max(1, w) * scale));
+  const int nh = std::max(1, int(std::max(1, h) * scale));
   if (nw == w_ && nh == h_) return;
   w_ = nw; h_ = nh;
-  // The MTKView is autoresizing-tracked (see init), but keep its frame in sync
-  // with the window here too so the offscreen targets (sized w_ x h_) match the
-  // drawable the display link actually renders into.
-  if (view_) {
-    NSRect b = [view_ bounds];
-    if (b.size.width < 1 || b.size.height < 1) b = NSMakeRect(0, 0, w_, h_);
-    [view_ setFrame:NSMakeRect(0, 0, w_, h_)];
-  }
   makeTargets();
 }
 // The per-frame GPU work (called by the MTKView each display frame). Encodes
@@ -250,6 +270,8 @@ void MetalRenderer::renderFrame(id<MTKView> mv){
   // accurate if the window resizes mid-run).
   auto* su = (SceneUniforms*)sceneU_.contents;
   su->resolution[0] = float(W); su->resolution[1] = float(H); su->quality = q;
+  auto* pu = (PostUniforms*)postU_.contents;
+  pu->quality = q;   // was never set -> uninitialized buffer (B-H1)
   auto* tu = (TextUniforms*)textU_.contents;
   tu->resolution[0] = float(W); tu->resolution[1] = float(H);
 
@@ -299,13 +321,13 @@ void MetalRenderer::renderFrame(id<MTKView> mv){
   const id<MTLTexture> sceneTarget = direct_ ? drawable.texture : sceneTex_;
   pass(scenePS_, sceneTarget, W, H, sceneU_, logoTex_, nullptr);
   if (direct_) { [cb_ presentDrawable:drawable]; [cb_ commit]; return; }
-  // Pass 1b: threshold + 2x downsample the scene into bloom A (half-res).
-  const float thr = 0.55f - 0.10f * su->energy;
+  // Pass 1b: threshold + 2x downsample the scene into bloom A (half-res). The
+  // threshold + blur width were computed in draw() from the real FFT (they
+  // include the treble/spectral terms the GL path uses) and stashed here.
   auto* du = (DownUniforms*)downU_.contents;
-  du->threshold = thr;
+  du->threshold = bloomThreshold_;
   pass(downPS_, bloomTexA_, bw_, bh_, downU_, sceneTex_, nullptr);
   // Pass 1c: ping-pong the separable Gaussian blur A<->B (quality-scaled count).
-  const float baseInt = 1.6f;
   const int passes = int(2 + 2 * q);   // 3..4 H+V passes (mirrors the GL logic)
   for (int i = 0; i < passes; ++i) {
     const bool toB = (i % 2 == 0);
@@ -315,7 +337,7 @@ void MetalRenderer::renderFrame(id<MTKView> mv){
     bu->texel[0] = 1.0f / float(bw_);
     bu->texel[1] = 1.0f / float(bh_);
     bu->dir = toB ? 0.0f : 1.0f;
-    bu->intensity = baseInt * (0.7f + 0.6f * su->bass + 0.5f * su->kick);
+    bu->intensity = bloomIntensity_;
     pass(blurPS_, dst, bw_, bh_, blurU_, src, nullptr);
   }
   // Pass 2: post -> drawable (composites the finished bloom A).
@@ -346,9 +368,25 @@ void MetalRenderer::draw(const MusicalControls& c, const SceneState& s){
   auto* pu = (PostUniforms*)postU_.contents;
   pu->resolution[0] = float(w_); pu->resolution[1] = float(h_);
   pu->time = float(c.seconds); pu->kick = c.kick; pu->snare = c.snare;
-  pu->energy = c.energy; pu->beat = c.beat; pu->bass = c.bass;
+  pu->energy = c.energy; pu->beat = c.beat; pu->bass = c.bass;   // quality set in renderFrame (q is per-drawable)
+  auto* tu = (TextUniforms*)textU_.contents;
+  tu->time = float(c.seconds);   // --text scroll/hue drive (was never set -> frozen)
+  // Bloom threshold + blur width, computed here from the real FFT (the only
+  // place c.spectrum is available) and stashed so renderFrame uses identical
+  // values to the GL path (Renderer.cpp:431-472).
+  float specSum = 0.0f, trebleSum = 0.0f;
+  for (int b = 0; b < kSpectrumBins; ++b) {
+    specSum += c.spectrum[b];
+    if (b >= kSpectrumBins / 2) trebleSum += c.spectrum[b];
+  }
+  const float specAvg = specSum / float(kSpectrumBins);
+  const float treble = trebleSum / float(kSpectrumBins / 2);
+  const float specOn = (specSum > 1e-4f) ? 1.0f : 0.0f;
+  bloomThreshold_ = 0.55f - 0.10f * c.energy - 0.06f * specOn * treble;
+  bloomIntensity_ = 1.6f * (0.7f + 0.6f * c.bass + 0.5f * c.kick + 0.4f * specOn * specAvg);
 }
 bool MetalRenderer::loadLogo(const std::filesystem::path& p){
+  if (!device_) { std::cerr << "[logo] no Metal device.\n"; return false; }
   int w = 0, h = 0; std::vector<unsigned char> px;
   if (!decodeCard(p, w, h, px)) {
     std::cerr << "[logo] could not decode " << p.string()
@@ -366,6 +404,7 @@ bool MetalRenderer::loadLogo(const std::filesystem::path& p){
   return true;
 }
 bool MetalRenderer::loadLogoSequence(const std::filesystem::path& dir){
+  if (!device_) { std::cerr << "[logo] no Metal device.\n"; return false; }
   if (!std::filesystem::exists(dir)) {
     std::cerr << "[logo] sequence dir not found: " << dir.string() << "\n";
     return false;

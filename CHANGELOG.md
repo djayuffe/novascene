@@ -1,3 +1,49 @@
+# v4.0.1 — NovaScene (Metal audit pass — all remaining issues fixed)
+
+A "use agents and continue. fix all remaining" pass over the v4.0.0 Metal
+backend. Four parallel audits (Metal shaders / the C++ `MetalRenderer` / the
+`App`+`IRenderer`+factory wiring / `CMake`+struct layout) surfaced a batch of
+correctness bugs that would have failed the `xcrun metal` build, shipped a
+broken bundle, or rendered wrong (garbage / frozen / stretched / quarter-size)
+output on a real Mac. All are fixed and structurally verified offline.
+
+## Fixed (all confirmed, all applied)
+- **5 MSL compile failures** in `nova.metal` (each would fail the Mac build):
+  `cardPhase` no-`return` + undeclared `layer`/`phase`; `camChoreo` dangling
+  comma; four `.xxx/.yyy/.zzz` swizzles (invalid on `float3`); `particles`
+  stray `u` inside a `float2(…)`; `logoHue` referencing an undeclared `logo`
+  texture (now a 3rd param, both `plasma` call sites threaded).
+- **HiDPI** — `resize()` now sizes the offscreen targets to the `MTKView`'s
+  **pixel** drawable (logical × `contentScaleFactor`), not the logical window
+  size; removed the redundant per-frame `setFrame` that fought AppKit layout.
+- **Bundle launch** — the metallib is loaded from `ss::executableDir()` (not
+  the CWD), so a double-clicked `.app` (CWD `/`) finds `Contents/MacOS/
+  NovaScene.metallib`; the runtime-compile fallback reads the real `shaderDir`.
+- **Uniforms** — `PostUniforms::quality` and `TextUniforms::time` are now
+  written (were uninitialized / frozen); the bloom threshold + blur-width carry
+  the real-FFT treble/spectral terms the GL path uses (computed in `draw()`,
+  stashed as `bloomThreshold_`/`bloomIntensity_`).
+- **Leak + guards** — a `buildPipelines` failure after the MTKView is hosted now
+  tears down the view + buffers; `loadLogo`/`loadLogoSequence` guard a nil
+  device.
+
+## Verification (offline, this host)
+- All 9 project `.cpp` compile clean under
+  `-Wall -Wextra -Wpedantic -Wconversion -Wshadow`.
+- `core_tests` (30-scene suite) passes (exit 0).
+- New **paren/angle-aware call-arity scan**: every `name(args)` call site
+  matches its definition's parameter count (the `<float, access::sample>`
+  generic comma is not counted). Reports **zero** real mismatches — this is the
+  check that caught the `logoHue` bug.
+- Brace/paren balance holds in all five `.metal` files; the single-TU bundle
+  still has zero file-scope symbol duplicates; all five uniform structs remain
+  field-for-field in lock-step with the MSL.
+
+The GL backend is untouched; the non-Mac build is byte-identical to v4.0.0.
+The Mac `xcrun metal` build + a Retina run remain the final real gate.
+
+---
+
 # v4.0.0 — NovaScene (Metal backend, side-by-side with OpenGL)
 
 A **"port the renderer from OpenGL to Metal"** pass, as a side-by-side backend.
@@ -56,8 +102,10 @@ fallback: select it at runtime with `--gl`, or build-time with
   `shaders/nova.frag`. The GLSL special cases (cardPhase `out`→`float2`, the 3
   `uLogo` array-samples, the 2 `gl_FragCoord` uses, `int[N](..)`/`0b`/`mod`→MSL)
   are handled.
-- **Two integration bugs found + fixed on this host** (both would have broken
-  the Mac build or produced a black/garbage frame):
+- **Integration + correctness bugs found + fixed on this host** (each would
+  have broken the Mac build, shipped a wrong bundle, or produced a black /
+  garbage / stretched frame). A 4-area audit (shaders / C++ renderer / app
+  wiring / CMake) surfaced them:
   1. **Single-TU symbol collisions** — CMake `#include`s all five `.metal`
      files into one `NovaScene.metal`, and `VSOut`/`smp`/`PI` were each defined
      in multiple files (redefinition errors). Now each is defined **once** in
@@ -82,8 +130,42 @@ fallback: select it at runtime with `--gl`, or build-time with
      link frames (the app would show an empty window and render nothing). Fixed:
      `SDL_GetWindowWMInfo` now hands us the host `NSWindow`, the `MTKView` is
      parented into its real `contentView` (sized to the window), and is
-     autoresizing-tracked; `resize()` keeps the view frame in sync with the
-     offscreen targets. (`SDL_syswm.h` is now included.)
+     autoresizing-tracked. (`SDL_syswm.h` is now included.)
+  5. **Five MSL compile failures in `nova.metal`** (would fail the `xcrun
+     metal` build): (a) `cardPhase` assigned to undeclared `layer`/`phase` and
+     had no `return` in a `float2` function — the `out`→`float2` conversion was
+     only in the comment, never the body; (b) `camChoreo` had a dangling comma
+     in its signature; (c) four normal-map sites used `.xxx/.yyy/.zzz` swizzles
+     (invalid on `float3` in MSL) — replaced with explicit `float3(eps,0,0)`
+     offsets; (d) `particles` passed a stray `u` inside a `float2(…)` init;
+     (e) `logoHue` referenced an undeclared `logo` texture — it now takes the
+     `texture2d_array` as a 3rd param (both `plasma` call sites threaded).
+     A paren/angle-aware call-arity scan of the whole file now reports **zero**
+     real mismatches (every call site matches its definition).
+  6. **HiDPI: offscreen targets were logical-sized, drawable is pixel-sized** —
+     `resize()` took the logical window size from `App`, but the `MTKView`
+     drawable is `2x` on Retina, so the scene rendered into a quarter-size
+     target stretched 4x and `--no-hidpi` was silently ignored. `resize()` now
+     multiplies by the `MTKView`'s `contentScaleFactor` to size the targets to
+     the actual pixel drawable; the redundant per-frame `setFrame` (which
+     fought AppKit's autoresizing layout) is gone.
+  7. **Bundle launch broke: the metallib was loaded CWD-relative** —
+     `buildPipelines` read `NovaScene.metallib` from `current_path()`, but the
+     bundle ships it in `Contents/MacOS`; a double-clicked `.app` launches with
+     CWD `/` and would never find its own library (exit 2). It now resolves from
+     `ss::executableDir()` (the executable's real dir) and the runtime-compile
+     fallback reads the `shaderDir` `App` actually passes. `buildPipelines`
+     takes `shaderDir` as a param.
+  8. **Uninitialized / frozen uniforms + init leak** — `PostUniforms::quality`
+     was never written (garbage in the post pass); `TextUniforms::time` was
+     never written (`--text` froze on the first frame); the bloom
+     threshold/blur-width dropped the real-FFT treble/spectral terms the GL
+     path uses; and a `buildPipelines` failure after the MTKView was hosted
+     leaked the view + uniform buffers. All fixed: `quality`/`time` are set,
+     the bloom terms are computed in `draw()` from the spectrum and stashed
+     (`bloomThreshold_`/`bloomIntensity_`), and a `cleanup` lambda tears down
+     the hosted view on the late error path. `loadLogo`/`loadLogoSequence`
+     now guard a nil device.
 - The **GL backend is unchanged and still the guaranteed path** (`--gl`); the
   non-Mac build is byte-identical to v3.3.0 (the Apple/Metal code is
   `#if defined(__APPLE__)`-guarded). `core_tests` (30-scene suite) still passes.

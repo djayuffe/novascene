@@ -99,12 +99,32 @@ derivation in `nova.metal`'s `novaScene` entry (one line) — it is marked there
   passes' private helpers (`hash`/`pal`/`rowBits`/`beatPulse`/…) live in
   **anonymous namespaces**, so they don't collide with `nova.metal`'s
   file-scope ones. A whole-bundle scan reports zero file-scope duplicates.
-- **Fragment-buffer binding**: every pass's uniform block is a fragment
-  `[[buffer(0)]]`, so `MetalRenderer::pass()` binds it with
-  `setFragmentBuffer` (the vertex function is `[[vertex_id]]`-only and needs no
-  vertex buffer). An earlier draft used `setVertexBuffer`, which would have left
-  all five passes reading garbage uniforms.
-- On the Mac (the real gate): `cmake -G Ninja && ninja` runs `xcrun metal`,
+ - **Fragment-buffer binding**: every pass's uniform block is a fragment
+   `[[buffer(0)]], so `MetalRenderer::pass()` binds it with
+   `setFragmentBuffer` (the vertex function is `[[vertex_id]]`-only and needs no
+   vertex buffer). An earlier draft used `setVertexBuffer`, which would have left
+   all five passes reading garbage uniforms.
+ - **Call-arity scan** (the highest-value structural check we can run without a
+   Metal compiler): a paren/angle-aware pass matches every `name(args)` call
+   site against its definition's parameter count. The generic
+   `texture2d_array<float, access::sample>` contains a comma, so the counter
+   ignores commas inside `<…>`/`(…)`/`[…`. It reports **zero** real mismatches —
+   this is what caught the `logoHue` missing-`logo`-texture bug (the audits and
+   the eye both missed it). The five MSL compile failures fixed in v4.0.1
+   (`cardPhase` no-`return`, `camChoreo` dangling comma, four `.xxx/.yyy/.zzz`
+   swizzles, `particles` stray `u`, `logoHue` undeclared `logo`) are all
+   caught by a real `xcrun metal` build; the arity scan is the best we can do
+   offline.
+ - **HiDPI / bundle / uniform fixes** (v4.0.1): `resize()` sizes the offscreen
+   targets to the `MTKView`'s **pixel** drawable (logical window size ×
+   `contentScaleFactor`) so a 2x Retina display renders 1:1 instead of a
+   quarter-size scene stretched 4x; the metallib is loaded from
+   `ss::executableDir()` (not the CWD) so a double-clicked `.app` finds its own
+   library; `PostUniforms::quality` + `TextUniforms::time` are now written; the
+   bloom threshold/blur-width carry the real-FFT treble/spectral terms the GL
+   path uses; and a `buildPipelines` failure after the MTKView is hosted tears
+   down the view (no leak).
+ - On the Mac (the real gate): `cmake -G Ninja && ninja` runs `xcrun metal`,
   compiles `NovaScene.metallib`, links, and `NovaScene.app` runs on Metal.
   `--gl` still runs the original GL path. Any MSL detail the scene-body
   transcription gets wrong will surface as a `xcrun metal` error, not a crash.

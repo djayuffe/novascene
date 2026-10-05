@@ -52,7 +52,7 @@ private:
   // MTKView callbacks (forwarded by the NovaMetalBridge delegate object).
   void renderFrame(id<MTKView> view);
   void onResize(int w, int h);
-  bool buildPipelines();
+  bool buildPipelines(const std::filesystem::path& shaderDir);
   void makeTargets();
   void destroyTargets();
   static bool decodeCard(const std::filesystem::path& p, int& w, int& h,
@@ -87,6 +87,11 @@ private:
 
   int w_ = 1280, h_ = 720;
   float seed_ = 0.5f;
+  // Bloom threshold + blur width, computed in draw() from the real FFT (they
+  // carry the treble/spectral terms the GL path uses) and stashed so
+  // renderFrame applies identical values without re-deriving them.
+  float bloomThreshold_ = 0.55f;
+  float bloomIntensity_ = 1.6f;
   bool direct_ = false, solid_ = false, text_ = false;
   bool diagDone_ = false;
   std::unique_ptr<MTKView> view_ = nullptr;
