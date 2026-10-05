@@ -3,11 +3,13 @@
 // MSL translation of shaders/post.frag.
 //
 // MSL changes vs the GLSL:
-//   * `in vec2 uv` (the interpolated vertex output) -> VSOut uv (from
-//     novaVertex.metal), used as vs.uv*0.5 for normalized texture coords.
-//   * gl_FragCoord.xy -> the fragment's pixel position. We reconstruct it from
-//     vs.uv*0.5 * uResolution (the backend renders full-res, so uv*res == pixel
-//     coords). The y axis is DOWN in Metal (top-left origin) - the scanline /
+ //   * `in vec2 uv` (the interpolated vertex output) -> VSOut uv (from
+ //     novaVertex.metal), used DIRECTLY as the normalized [0,1] texture coord
+ //     (the vertex's off-screen 3rd corner makes uv [0,1] over the screen; do
+ //     NOT multiply by 0.5 - the GLSL uses uv directly).
+ //   * gl_FragCoord.xy -> the fragment's pixel position. We reconstruct it from
+ //     vs.uv * uResolution (the backend renders full-res, so uv*res == pixel
+ //     coords). The y axis is DOWN in Metal (top-left origin) - the scanline /
 //     grain / vignette math is symmetric in y except the grain time flicker and
 //     the scanline phase; both are cosmetic so the flip is invisible. (See
 //     METAL_PORTING.md "Coordinate system".)
@@ -38,8 +40,8 @@ fragment float4 novaPost(constant PostUniforms &u [[buffer(0)]],
                          texture2d<float, access::sample> scene [[texture(0)]],
                          texture2d<float, access::sample> bloom [[texture(1)]],
                          VSOut vs) {
-  float2 uv0 = vs.uv * 0.5;                          // [0,1] normalized (y-down)
-  float2 fragPx = uv0 * float2(u.resolution[0], u.resolution[1]);  // ~gl_FragCoord
+   float2 uv0 = vs.uv;                                // [0,1] over the screen (y-down)
+   float2 fragPx = uv0 * float2(u.resolution[0], u.resolution[1]);  // ~gl_FragCoord
   float2 p = (fragPx * 2.0 - float2(u.resolution)) / u.resolution[1];
   // Chromatic aberration (radial, pulses harder on kick).
   float ca = 0.0016 * length(p) * (1.0 + 1.5 * u.kick);

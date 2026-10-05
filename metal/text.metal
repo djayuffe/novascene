@@ -111,9 +111,9 @@ namespace {
 }
 
 fragment float4 novaText(constant TextUniforms &u [[buffer(0)]], VSOut vs) {
-  float t = u.time;
-  float2 fragPx = vs.uv * 0.5 * float2(u.resolution[0], u.resolution[1]);
-  float2 p = (fragPx * 2.0 - float2(u.resolution)) / u.resolution[1];
+   float t = u.time;
+   float2 fragPx = vs.uv * float2(u.resolution[0], u.resolution[1]);  // ~gl_FragCoord
+   float2 p = (fragPx * 2.0 - float2(u.resolution)) / u.resolution[1];
   float3 col = float3(0);
   col += titleCard(p, t, 0.18, -0.02) * 2.5;
   float band = textBand(p - float2(0.0, -0.55), t);

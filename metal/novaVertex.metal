@@ -43,7 +43,11 @@ constexpr float PI = 3.14159265359f;
 VSOut novaVertex(uint vid [[vertex_id]]) {
   VSOut o;
   float2 p = float2(((vid << 1) & 2), (vid & 2));
-  o.uv = p;                       // in [0,2]; fragments use uv*0.5 for [0,1]
+  o.uv = p;                       // p is in {0,2}; but the 3rd corner is at NDC
+                                  // +3 (off-screen), so OVER THE VISIBLE SCREEN
+                                  // uv interpolates to [0,1] (uv=(NDC+1)/2).
+                                  // Fragments use vs.uv DIRECTLY as the [0,1]
+                                  // texture coordinate - do NOT multiply by 0.5.
   o.position = float4(p * 2.0 - 1.0, 0.0, 1.0);
   return o;
 }

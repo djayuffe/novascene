@@ -36,7 +36,9 @@
 //      array constructor), 0b.. -> decimal, mod() -> fmod(), uName -> u.name.
 //    * The 3 special cases: cardPhase's `out` params -> returns float2; the
 //      3 texture(uLogo,..) calls -> logo.sample(smp, uv, int(layer)); the 2
-//      gl_FragCoord uses -> built from vs.uv * 0.5 * resolution in novaScene.
+ //      gl_FragCoord uses -> built from vs.uv * resolution in novaScene (vs.uv
+ //      is [0,1] over the screen - the vertex's 3rd corner is off-screen, so
+ //      NO 0.5 factor; the GLSL main() uses gl_FragCoord directly).
 //
 //  NOT verifiable on this dev host (Linux, no macOS SDK / no `metal`): the
 //  Mac `xcrun` build is the real compile gate. Static/structural checks here
@@ -1832,7 +1834,10 @@ float3 prism(float2 p,float t, constant SceneUniforms &u, texture2d_array<float,
   // Guard atan(0,0) at the exact screen-center pixel (undefined in GLSL).
   float a=length(p)<1e-4?0.0:atan(p.y,p.x);
   float seg=3.0;
- float aa=fmod(a+t*.25,PI/seg)-PI/(2.*seg);
+ // GLSL mod() is always >=0; fmod() takes the sign of x, and a=atan() is
+ // negative for ~half the circle, so use the floor form for exact parity.
+ float aa0=a+t*.25;
+ float aa=(aa0-(PI/seg)*floor(aa0/(PI/seg)))-PI/(2.*seg);
  float2 d=float2(cos(aa),sin(aa));
  float dist=dot(p,d);
  float band=fract(dist*4.-t*.8);
@@ -1899,7 +1904,10 @@ float3 datastream(float2 p,float t, constant SceneUniforms &u, texture2d_array<f
     // width across the full 5-unit glyph width (u in [0,5]) and each 1/9
     // screen-row across the 7-unit glyph height (v in [0,7]).
     float row=floor(p.y*9.0);
-    int ch=int(fmod(fi*13.0+row*7.0+t*6.0,14.0))+1;
+    // floor-form mod (GLSL mod is >=0; row=floor(p.y*9) is negative for the
+    // lower half of the screen, so fmod would give the wrong glyph index there)
+    float chRaw=fi*13.0+row*7.0+t*6.0;
+    int ch=int(chRaw-14.0*floor(chRaw/14.0))+1;
     float2 gp=float2((p.x-x)/colw*2.5+2.5, fract(p.y*9.0)*7.0);
     float g=glyphCell(gp.x,gp.y,ch)*col*step(y,p.y+0.12);
     c+=float3(.4,1.,.6)*g*.7*exp(-12.0*(p.y-y));
@@ -2443,9 +2451,9 @@ fragment float4 novaScene(constant SceneUniforms &u [[buffer(0)]],
   // (logoSample is a free function; to give it the texture we thread it as a
   // `Logo`-like arg. Simpler: logoSample takes the texture via a global-style
   // parameter - see the translation: it is called with the texture arg.)
-  float2 fragPx = vs.uv * 0.5 * float2(u.resolution[0], u.resolution[1]);
-  // GL: p=(gl_FragCoord.xy*2.-uResolution)/uResolution.y  (y-up). Metal's
-  // fragPx is y-down, so flip y to reproduce the GL coordinate system.
+   float2 fragPx = vs.uv * float2(u.resolution[0], u.resolution[1]);  // ~gl_FragCoord
+   // GL: p=(gl_FragCoord.xy*2.-uResolution)/uResolution.y  (y-up). Metal's
+   // fragPx is y-down, so flip y to reproduce the GL coordinate system.
   float2 p = (fragPx * 2.0 - float2(u.resolution)) / u.resolution[1];
   p.y = -p.y;
   float3 c;

@@ -1,3 +1,67 @@
+# v4.0.3 — NovaScene (Metal 3rd audit — the uv 2× bug + scene-body mod drift)
+
+A third, deeper audit pass (the bloom/post/text passes line-by-line + all 30
+scene bodies line-by-line) found a **frame-breaking bug the first two passes
+missed** because it lives in the vertex→fragment `uv` contract that only the
+texture-sampling passes exercise, plus two more `mod`→`fmod` sign drifts in the
+scene bodies.
+
+## Fixed
+- **🔴 `vs.uv * 0.5` 2× scale — the whole frame was a zoom into the
+  lower-left quarter.** The MSL comment claimed `vs.uv` is "[0,2] over the
+  screen, so fragments use `uv*0.5` for [0,1]". That premise is **false**: the
+  fullscreen triangle's 3rd corner is at NDC **+3 (off-screen)**, so `uv`
+  interpolates to **[0,1]** over the visible screen (barycentric: `uv=(NDC+1)/2`
+  with NDC∈[−1,1]). The `*0.5` therefore sampled only the **lower-left quarter**
+  of every texture (the rest filled by `clamp_to_edge`). The GLSL uses `uv`
+  **directly** (no `*0.5`) — verified across all of `bloom_down.frag` /
+  `bloom_blur.frag` / `post.frag` / `text.frag`.
+  - Why the first two passes missed it: the **scene pass is procedural** —
+    `nova.frag main()` derives everything from `gl_FragCoord` and **never uses
+    `in vec2 uv`** — so a scene-pass audit never exercised the `uv` sampling
+    path. The `*0.5` only bites when a fragment *samples a texture* by `vs.uv`,
+    which is exactly what bloom/post do.
+  - Fix: dropped the `*0.5` in all four texture-sampling sites
+    (`bloom.metal:30,47`, `post.metal:41`, `text.metal:115`) **and** the scene
+    pass's `fragPx` (`nova.metal:2446` — same root cause, carried by the shared
+    vertex). Corrected the misleading "[0,2] over the screen" comments in
+    `novaVertex.metal` / `bloom.metal` / `post.metal` / `nova.metal` + the
+    `METAL_PORTING.md` mapping table.
+- **`prism` + `datastream` `mod`→`fmod` sign drift** (the same class the
+  `kaleido` fix handled in v4.0.2, but in two more scenes):
+  - `prism`: `a=atan()` is negative for ~half the circle, so
+    `fmod(a+t*.25, …)` differs from GLSL `mod` for ~half the frame → the
+    3-color wedge pattern was wrong there.
+  - `datastream`: `row=floor(p.y*9)` is negative for the lower half of the
+    screen, so the glyph index `ch` was wrong there → the falling binary-rain
+    characters were a different (time-varying) set.
+  - Both now use the explicit `x − y*floor(x/y)` floor form for exact GLSL
+    parity. (The other `fmod` sites — `tunnel`/`balls`/`roto`/`starfield` — have
+    provably non-negative inputs, so `fmod≡mod` there; no fix needed.)
+
+## Verification (offline, this host)
+- 9/9 `.cpp` compile clean; `core_tests` exit 0.
+- Call-arity scan: zero mismatches. Braces/parens balanced in all five
+  `.metal` files. No `vs.uv*0.5` left in code (only corrected comments).
+- 30-scene body audit: 26 clean 1:1 matches; the 4 `fmod` drifts are the only
+  deltas (2 provably no-op, 2 fixed). No invalid swizzles, no wrong `u.*` field
+  mappings, no transposed helper args, no constructor arg-count errors, no
+  loop-count drift, no missing returns in any scene body.
+- bloom/post/text audit: all 14 post-composite terms (CA, bloom, anamorphic,
+  5-step god rays, lens flare + 3 ghosts, scanlines, vignette, grain, exposure,
+  HDR knee, **exact ACES curve**, saturation, **gamma applied once**, beat
+  flash) match the GLSL in the same order with the same coefficients; the
+  9-tap Gaussian blur weights sum to exactly 1.0 in both; the font table is
+  byte-identical between `text.metal` and `nova.metal`; no single-TU symbol
+  collisions (all private helpers in anonymous namespaces).
+
+The GL backend is untouched; the non-Mac build is byte-identical to v4.0.2.
+The Mac `xcrun metal` build + a Retina/ProMotion run remain the final real gate
+— but the `uv` 2× fix is the one most likely to have made the Metal output
+look "wrong/zoomed/clipped in a corner" on a real run.
+
+---
+
 # v4.0.2 — NovaScene (Metal deep-audit pass — semantic fidelity + lifetime)
 
 A second, deeper audit pass (GLSL-fidelity drift + renderer

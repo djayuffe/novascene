@@ -35,14 +35,14 @@ share the same GLSL/MSL *intent* — the Metal shaders are hand-translations of
 |---|---|---|
 | `#version 410` | `#include <metal_stdlib>` + `using namespace metal;` | |
 | `out vec4 fragColor;` | `fragment float4 name(...)` return | MSL returns the color |
-| `in vec2 uv;` | `VSOut vs` param, `vs.uv * 0.5` | `VSOut.uv` is in [0,2] (from the vertex); *0.5 → [0,1] normalized. |
+ | `in vec2 uv;` | `VSOut vs` param, `vs.uv` (used **directly**) | the vertex's 3rd corner is at NDC +3 (off-screen), so `uv` interpolates to **[0,1]** over the visible screen (NOT [0,2]); use it directly, no `*0.5`. The GLSL uses `uv` directly too. |
 | `uniform vec2 uResolution;` | `constant SceneUniforms &u [[buffer(0)]]`, `u.resolution` | all uniforms in one struct, one buffer |
 | `uniform float uTime;` | `u.time` (and friends) | member of the same struct |
 | `uniform float uSpectrum[64];` + `glUniform1fv` | `u.spectrum[64]` | a `float[64]` member; filled CPU-side |
 | `uniform int uScene;` | `u.scene` (`int`) | |
 | `sampler2D uScene;` `texture(uScene,uv)` | `texture2d<float> scene [[texture(0)]]` `scene.sample(smp, uv)` | a `metal::sampler` is a separate `[[buffer]]` *or* a `constexpr sampler` (used here) |
 | `sampler2DArray uLogo;` `texture(uLogo,uv,layer)` | `texture2d_array<float> logo [[texture(0)]]` `logo.sample(smp, uv, int(layer))` | **3-arg** sample for arrays |
-| `gl_FragCoord.xy` | built from `vs.uv*0.5 * u.resolution` | the fragment pixel position (y-down, see below) |
+ | `gl_FragCoord.xy` | built from `vs.uv * u.resolution` | the fragment pixel position (y-down, see below). No `*0.5` — `vs.uv` is already [0,1] over the screen. |
 | `gl_Position = vec4(...)` | `float4 position [[position]]` | system value |
 | `gl_VertexID` | `uint vid [[vertex_id]]` | system value |
 | `float hash(vec2)` etc. | `float hash(float2)` | `vec2→float2 vec3→float3 vec4→float4 mat2→float2x2` |
@@ -138,8 +138,23 @@ derivation in `nova.metal`'s `novaScene` entry (one line) — it is marked there
     composite instead of an out-of-bounds render; and the MTKView's
     `preferredFramesPerSecond` is capped to 60 (matching the GL path) so a
     120Hz ProMotion display doesn't run at 2× the power — `--nosync` now maps
-    to `fps=0` (uncapped) via `IRenderer::setFrameRate`, so it's honest on Metal
-    too (previously a no-op, since it only set the GL swap interval).
+     to `fps=0` (uncapped) via `IRenderer::setFrameRate`, so it's honest on Metal
+     too (previously a no-op, since it only set the GL swap interval).
+  - **The `uv` 2× fix** (v4.0.3, frame-breaking): the first two passes
+    asserted `vs.uv` is "[0,2] over the screen" so fragments do `uv*0.5`.
+    That's **wrong** — the fullscreen triangle's 3rd corner is at NDC +3
+    (off-screen), so `uv` interpolates to **[0,1]** over the visible screen
+    (`uv=(NDC+1)/2`, NDC∈[−1,1]). The `*0.5` sampled only the lower-left
+    quarter of every texture (rest `clamp_to_edge`). The GLSL uses `uv`
+    directly (no `*0.5`), so the MSL now does the same — the `*0.5` was
+    removed from `bloom.metal` (down + blur), `post.metal`, `text.metal`, and
+    `nova.metal`'s `fragPx`. It was missed by the earlier scene-pass audit
+    because `nova.frag main()` is procedural (derives everything from
+    `gl_FragCoord`, never uses `in vec2 uv`) — the `*0.5` only bites when a
+    fragment *samples a texture* by `vs.uv`, which is what bloom/post do.
+    The two `mod`→`fmod` scene-body drifts fixed alongside it (`prism`,
+    `datastream`) are the only other semantic deltas found in the 30-scene
+    body audit (the other `fmod` sites have provably non-negative inputs).
   - On the Mac (the real gate): `cmake -G Ninja && ninja` runs `xcrun metal`,
   compiles `NovaScene.metallib`, links, and `NovaScene.app` runs on Metal.
   `--gl` still runs the original GL path. Any MSL detail the scene-body
