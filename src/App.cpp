@@ -167,6 +167,11 @@ int App::run(int argc, char** argv) {
     renderer_->setDirect(direct);
     renderer_->setSolid(solid);
     renderer_->setText(text);
+    // --nosync: uncapped frame rate. On Metal this sets the MTKView's
+    // preferredFramesPerSecond to 0 (the default is a 60Hz cap so ProMotion
+    // 120Hz doesn't run at 2x the GL path's rate); on GL it's a no-op (vsync
+    // is already handled by SDL_GL_SetSwapInterval above).
+    renderer_->setFrameRate(noSync ? 0 : 60);
     if (!solid && !renderer_->init(win_, resources / "shaders"))
       throw std::runtime_error("renderer initialization failed");
 

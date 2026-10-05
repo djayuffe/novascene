@@ -100,7 +100,13 @@ bool MetalRenderer::decodeCard(const std::filesystem::path& p, int& w, int& h,
   return true;
 }
 void MetalRenderer::shutdown(){
-  if (view_) { view_.delegate = nullptr; }
+  if (view_) {
+    view_.delegate = nullptr;
+    [view_ removeFromSuperview];   // detach BEFORE ARC releases it (#5: a view
+                                   // dealloc'd while still in the AppKit
+                                   // hierarchy can crash on a later layout pass)
+  }
+  if (cb_) [cb_ waitUntilCompleted];   // drain the GPU before releasing refs (#2)
   view_.reset();
   device_ = queue_ = cb_ = nullptr;
   scenePS_ = postPS_ = downPS_ = blurPS_ = textPS_ = nullptr;
@@ -196,6 +202,9 @@ bool MetalRenderer::init(SDL_Window* win, const std::filesystem::path& shaderDir
     view_.colorPixelFormat = MTLPixelFormatBGRA8Unorm;
     view_.owner = this;
     view_.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    view_.preferredFramesPerSecond = 60;   // cap ProMotion 120Hz to match the
+                                            // GL path's vsync'd 60fps (#10).
+                                            // --nosync overrides this to 0.
     [content addSubview:view_];
     auto* bridge = [[NovaMetalBridge alloc] initWithOwner:this];
     view_.delegate = bridge;
@@ -237,6 +246,11 @@ void MetalRenderer::makeTargets(){
 }
 void MetalRenderer::destroyTargets(){ sceneTex_ = bloomTexA_ = bloomTexB_ = nullptr; }
 void MetalRenderer::onResize(int w, int h){ resize(w, h); }
+void MetalRenderer::setFrameRate(int fps){
+  // fps <= 0 = uncapped (--nosync); otherwise cap the MTKView's display link so
+  // a 120Hz ProMotion display doesn't render at 2x the GL path's rate.
+  if (view_) view_.preferredFramesPerSecond = fps > 0 ? fps : 0;
+}
 void MetalRenderer::resize(int w, int h){
   // The MTKView's drawable is PIXEL size: the autoresizing view is laid out to
   // the content view's logical bounds, then AppKit multiplies by
@@ -263,7 +277,15 @@ void MetalRenderer::renderFrame(id<MTKView> mv){
   id<MTLDrawable> drawable = [mv nextDrawable];
   if (!drawable) return;
   cb_ = [queue_ commandBuffer];
-  const int W = int(mv.drawableSize.width), H = int(mv.drawableSize.height);
+  // Size the OFFSCREEN passes from the targets' own dimensions, not the
+  // drawable. If a resize fires between makeTargets and this frame, the
+  // targets and the drawable can differ by one frame; sizing the pass from the
+  // target guarantees the viewport never writes out of bounds (a drawable
+  // mismatch degrades to a stretched post-composite, never an OOB render).
+  // (#3) The scene/post resolution uniform is the SAME value, so draw() no
+  // longer needs to write it (#1: one owner per field).
+  const int W = int(std::max(1, direct_ ? drawable.texture.width : sceneTex_.width));
+  const int H = int(std::max(1, direct_ ? drawable.texture.height : sceneTex_.height));
   const float pixels = float(std::max(1,W)) * float(std::max(1,H));
   const float q = std::clamp(std::sqrt(2073600.0f / std::max(1.0f, pixels)), 0.55f, 1.0f);
   // Re-fill the quality-dependent uniforms each frame (cheap; keeps the frame
@@ -271,6 +293,7 @@ void MetalRenderer::renderFrame(id<MTKView> mv){
   auto* su = (SceneUniforms*)sceneU_.contents;
   su->resolution[0] = float(W); su->resolution[1] = float(H); su->quality = q;
   auto* pu = (PostUniforms*)postU_.contents;
+  pu->resolution[0] = float(W); pu->resolution[1] = float(H);
   pu->quality = q;   // was never set -> uninitialized buffer (B-H1)
   auto* tu = (TextUniforms*)textU_.contents;
   tu->resolution[0] = float(W); tu->resolution[1] = float(H);
@@ -349,11 +372,12 @@ void MetalRenderer::renderFrame(id<MTKView> mv){
 void MetalRenderer::draw(const MusicalControls& c, const SceneState& s){
   // In the MTKView-driven model the GPU work happens in renderFrame (the
   // display link). draw() just stashes the latest per-frame data into the CPU
-  // uniform buffers so the next frame uses them (the MTKView fires at 60/120Hz
-  // independently of the SDL loop cadence).
-  auto* su = (SceneUniforms*)sceneU_.contents;
-  su->resolution[0] = float(w_); su->resolution[1] = float(h_);
-  su->time = float(c.seconds); su->beat = c.beat; su->beatPhase = c.beatPhase;
+   // uniform buffers so the next frame uses them (the MTKView fires at 60/120Hz
+   // independently of the SDL loop cadence).
+   auto* su = (SceneUniforms*)sceneU_.contents;
+   // resolution is written by renderFrame (the sole owner) from the actual
+   // target/drawable size; draw() only stashes the music/scene data. (#1)
+   su->time = float(c.seconds); su->beat = c.beat; su->beatPhase = c.beatPhase;
   su->kick = c.kick; su->snare = c.snare; su->hat = c.hat; su->bass = c.bass;
   su->melody = c.melody; su->energy = c.energy; su->drop = c.drop; su->mix = s.mix;
   su->section = s.sectionPulse; su->local = s.local;
@@ -364,10 +388,9 @@ void MetalRenderer::draw(const MusicalControls& c, const SceneState& s){
   su->pan = c.pan;
   su->logoValid = logoTex_ ? 1 : 0;
   su->logoCount = float(logoCount_ > 0 ? logoCount_ : 1);
-  su->logoAspect = logoAspect_;
-  auto* pu = (PostUniforms*)postU_.contents;
-  pu->resolution[0] = float(w_); pu->resolution[1] = float(h_);
-  pu->time = float(c.seconds); pu->kick = c.kick; pu->snare = c.snare;
+   su->logoAspect = logoAspect_;
+   auto* pu = (PostUniforms*)postU_.contents;
+   pu->time = float(c.seconds); pu->kick = c.kick; pu->snare = c.snare;   // resolution+quality in renderFrame
   pu->energy = c.energy; pu->beat = c.beat; pu->bass = c.bass;   // quality set in renderFrame (q is per-drawable)
   auto* tu = (TextUniforms*)textU_.contents;
   tu->time = float(c.seconds);   // --text scroll/hue drive (was never set -> frozen)

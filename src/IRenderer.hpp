@@ -24,6 +24,11 @@ public:
   virtual void setDirect(bool d) = 0;
   virtual void setSolid(bool d) = 0;
   virtual void setText(bool d) = 0;
+  // Cap the frame rate. fps <= 0 means uncapped (for --nosync). The GL backend
+  // handles this via SDL_GL_SetSwapInterval (no-op here); the Metal backend maps
+  // it to the MTKView's preferredFramesPerSecond so ProMotion 120Hz is capped
+  // to match the GL path and --nosync is honest on Metal too.
+  virtual void setFrameRate(int fps) {}
   virtual bool textMode() const = 0;
   virtual bool loadLogo(const std::filesystem::path& p) = 0;
   virtual bool loadLogoSequence(const std::filesystem::path& dir) = 0;

@@ -43,6 +43,7 @@ public:
   void setDirect(bool d) { direct_ = d; }
   void setSolid(bool d)  { solid_  = d; }
   void setText(bool d)   { text_   = d; }
+  void setFrameRate(int fps) override;   // caps ProMotion 120Hz; fps<=0 = uncapped
   bool textMode() const { return text_; }
   bool loadLogo(const std::filesystem::path& p);
   bool loadLogoSequence(const std::filesystem::path& dir);

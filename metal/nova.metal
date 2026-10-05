@@ -680,11 +680,11 @@ float3 titleCard(float2 p,float t,float yTitle,float ySub, constant SceneUniform
      if(u.logoValid<=0)return float3(0.0);
      float2 ph=cardPhase(prog, u); float layer=ph.x, phase=ph.y;
      float L=clamp(layer,0.0,u.logoCount-1.0);
-     // Fit the card (aspect u.logoAspect.x) INSIDE the screen, preserving aspect.
-     // (All cards are 16:9; on a 16:9 screen this fills the frame exactly.)
+     // Fit the card (aspect u.logoAspect = w/h) INSIDE the screen, preserving
+     // aspect. (All cards are 16:9; on a 16:9 screen this fills the frame.)
      float resAspect=u.resolution.x/u.resolution.y;
      float screenHalfW=resAspect*0.5;
-     float cardW=u.logoAspect.x, cardH=1.0;
+     float cardW=u.logoAspect, cardH=1.0;
      if(cardW>2.0*screenHalfW){cardH=cardW/(2.0*screenHalfW);cardW=2.0*screenHalfW;}
      // ---- Effects woven INTO the card ----
      // 1. The card eases from 1.10x -> 1.0x as it settles into place (per-card
@@ -1211,7 +1211,7 @@ float3 banner(float2 p,float t, constant SceneUniforms &u) {
     float titlePulse=0.85+0.15*beatPulse(u);
     col+=titleCard(p,t,0.16,-0.02, u)*2.4*titlePulse;
     // Scrolling credit band (the show scroller) in the lower third.
-    float band=textBand(p-float2(0.0,-0.5, u),t, u);
+    float band=textBand(p-float2(0.0,-0.5),t, u);
     col+=float3(0.25,1.0,0.8)*band*2.8*mask;
    // The asc edge stack (white core + colored halo + wide bloom + wake).
    col+=float3(1.0,0.97,0.85)*core*3.0;                       // white-hot core
@@ -1547,7 +1547,11 @@ float3 fractal(float2 p,float t, constant SceneUniforms &u, texture2d_array<floa
    pp+=gravityWarp(pp,.2+u.bass*.3, u);
    pp+=kickDeform(pp,t, u)*.4;
    float a=atan(pp.y,pp.x),r=length(pp);
-   a=abs(fmod(a+PI/8.+fi*.1,PI/4.)-PI/8.);
+   // GLSL mod() = x - y*floor(x/y) (always >= 0); fmod() = x - y*trunc(x/y)
+   // (sign of x) — they differ for negative x, and a=atan(..) is negative for
+   // ~half the circle, so use the explicit floor form for exact GLSL parity.
+   float ka=a+PI/8.+fi*.1;
+   a=abs((ka-PI/4.*floor(ka/(PI/4.)))-PI/8.);
    float2 q=rot(t*(.12+fi*.04))*(float2(cos(a),sin(a))*r);
    float v=sin(q.x*15.-t*2.)+sin(q.y*19.+t)+sin(r*28.-t*1.4);
    c+=pal(v*.08+t*.025+fi*.06)*(.2+pow(.5+.5*sin(v*2.2),5.))*(.55-.1*fi)*(1.+.3*u.hat);
@@ -1666,7 +1670,7 @@ float3 fractal(float2 p,float t, constant SceneUniforms &u, texture2d_array<floa
   }
   float osc=abs(p.y-(.18*sin(p.x*11.+t*2.)+.06*sin(p.x*27.-t*3.)));
   c+=float3(.35,1.,.75)*exp(-osc*80.)*(.35+.9*u.kick);
-  c+=pal(t*.04)*textBand(p-float2(0.,-.38, u),t, u)*1.7;
+  c+=pal(t*.04)*textBand(p-float2(0.,-.38),t, u)*1.7;
   c+=debris(p,t,16,1.0, u)*.4;
   return c;}
   float3 credits(float2 p,float t, constant SceneUniforms &u, texture2d_array<float, access::sample> logo) {
@@ -1683,7 +1687,7 @@ float3 fractal(float2 p,float t, constant SceneUniforms &u, texture2d_array<floa
     // The hero: the ASCII-art banner with the rising "asc" reveal.
     c+=banner(p,t, u)*1.35;
     // Fixed scroller band (lower third) - clean + readable.
-    float band=textBand(p-float2(0.,-.58, u),t, u);
+    float band=textBand(p-float2(0.,-.58),t, u);
     c+=float3(.2,1.,.75)*band*2.6;
     // Demoscene title card (object) - centered, pulsing with the beat.
     c+=titleCard(p,t,.18,-.02, u)*1.8*(0.85+0.15*beatPulse(u));

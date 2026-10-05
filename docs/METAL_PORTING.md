@@ -112,9 +112,14 @@ derivation in `nova.metal`'s `novaScene` entry (one line) — it is marked there
    this is what caught the `logoHue` missing-`logo`-texture bug (the audits and
    the eye both missed it). The five MSL compile failures fixed in v4.0.1
    (`cardPhase` no-`return`, `camChoreo` dangling comma, four `.xxx/.yyy/.zzz`
-   swizzles, `particles` stray `u`, `logoHue` undeclared `logo`) are all
-   caught by a real `xcrun metal` build; the arity scan is the best we can do
-   offline.
+    swizzles, `particles` stray `u`, `logoHue` undeclared `logo`) are all
+    caught by a real `xcrun metal` build; the arity scan is the best we can do
+    offline. v4.0.2 added two more compile-blocking MSL defects the arity scan
+    does NOT catch (they're *shape* errors, not count errors): a 3-arg
+    `float2(0.0,-0.5, u)` constructor at the three `textBand` call sites, and
+    `u.logoAspect.x` member-dereferencing a scalar `float` — plus a semantic
+    `mod`→`fmod` sign fix in `kaleido` (GLSL `mod` is always ≥0; `fmod` takes
+    the sign of `x`, and `atan` is negative for half the circle).
  - **HiDPI / bundle / uniform fixes** (v4.0.1): `resize()` sizes the offscreen
    targets to the `MTKView`'s **pixel** drawable (logical window size ×
    `contentScaleFactor`) so a 2x Retina display renders 1:1 instead of a
@@ -122,9 +127,20 @@ derivation in `nova.metal`'s `novaScene` entry (one line) — it is marked there
    `ss::executableDir()` (not the CWD) so a double-clicked `.app` finds its own
    library; `PostUniforms::quality` + `TextUniforms::time` are now written; the
    bloom threshold/blur-width carry the real-FFT treble/spectral terms the GL
-   path uses; and a `buildPipelines` failure after the MTKView is hosted tears
-   down the view (no leak).
- - On the Mac (the real gate): `cmake -G Ninja && ninja` runs `xcrun metal`,
+    path uses; and a `buildPipelines` failure after the MTKView is hosted tears
+    down the view (no leak).
+  - **Lifetime + frame-rate hardening** (v4.0.2): `shutdown()` now
+    `[view_ removeFromSuperview]` before the `unique_ptr` releases the MTKView
+    (a view dealloc'd while still in the AppKit hierarchy is a nondeterministic
+    crash) and drains the in-flight command buffer; the offscreen passes are
+    sized from `sceneTex_.width/height` (the actual target) rather than the
+    drawable, so a 1-frame resize/drawable mismatch degrades to a stretched
+    composite instead of an out-of-bounds render; and the MTKView's
+    `preferredFramesPerSecond` is capped to 60 (matching the GL path) so a
+    120Hz ProMotion display doesn't run at 2× the power — `--nosync` now maps
+    to `fps=0` (uncapped) via `IRenderer::setFrameRate`, so it's honest on Metal
+    too (previously a no-op, since it only set the GL swap interval).
+  - On the Mac (the real gate): `cmake -G Ninja && ninja` runs `xcrun metal`,
   compiles `NovaScene.metallib`, links, and `NovaScene.app` runs on Metal.
   `--gl` still runs the original GL path. Any MSL detail the scene-body
   transcription gets wrong will surface as a `xcrun metal` error, not a crash.

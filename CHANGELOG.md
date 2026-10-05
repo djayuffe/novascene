@@ -1,3 +1,60 @@
+# v4.0.2 — NovaScene (Metal deep-audit pass — semantic fidelity + lifetime)
+
+A second, deeper audit pass (GLSL-fidelity drift + renderer
+thread/lifetime) over the v4.0.1 Metal backend. Found and fixed a batch of
+**compile-blocking MSL defects** the first pass's structural checks missed,
+plus a real AppKit crash path and a ProMotion perf gap.
+
+## Fixed
+- **2 more MSL compile failures in `nova.metal`** (each would fail the Mac
+  build):
+  - `float2(0.0,-0.5, u)` — a 3-argument `float2` constructor (the third "arg"
+    was the `SceneUniforms& u`) at all three `textBand` call sites (`banner`
+    / `vectorStorm` / `credits`). Now `float2(0.0,-0.5)` with `u` passed as the
+    function's real 3rd param.
+  - `u.logoAspect.x` — a member-dereference on a scalar `float` (the GLSL
+    `uLogoAspect` was a `vec2`, but the MSL `SceneUniforms.logoAspect` is a
+    scalar storing only `.x`). Now `u.logoAspect`.
+- **`kaleido` `mod`→`fmod` sign** (semantic, not compile): GLSL `mod(x,y)` is
+  always ≥0; MSL `fmod(x,y)` takes the sign of `x`. `a=atan(..)` is negative
+  for ~half the circle, so the kaleidoscopic fold was offset by up to one tile
+  (~22.5°) in a sector of scene 8. Now uses the explicit `x - y*floor(x/y)`
+  form for exact GLSL parity.
+- **`shutdown()` missing `[view_ removeFromSuperview]`** — the MTKView was
+  ARC-released by `unique_ptr::reset()` while *still* a subview of the window's
+  content view; AppKit can then dispatch a layout/display pass to a dead view
+  (nondeterministic crash on a later runloop tick). Now detached first (the
+  pattern the init-cleanup lambda already used). Also drains the in-flight
+  command buffer (`waitUntilCompleted`) before releasing refs.
+- **Offscreen passes sized from the drawable, not the targets** — if a resize
+  fires between `makeTargets` and the next frame, the target and drawable
+  differ by one frame; sizing the pass from `sceneTex_.width/height` (the
+  actual render target) guarantees the viewport never writes out of bounds. The
+  scene/post `resolution` uniform is the same value, so `draw()` no longer
+  writes it (one owner per field — `renderFrame` is the sole writer of
+  resolution/quality).
+- **ProMotion 120Hz cap** — the `MTKView` inherited the display's native rate,
+  so on a 120Hz ProMotion Mac it rendered at 2× the GL path's 60fps (2×
+  power/heat), and `--nosync` (which only set the GL swap interval) was a no-op
+  on Metal. `init` now sets `preferredFramesPerSecond = 60`; a new
+  `IRenderer::setFrameRate(fps)` (no-op for GL) lets `App` pass `--nosync`
+  through as `fps=0` (uncapped) so the flag is honest on Metal too.
+
+## Verification (offline, this host)
+- 9/9 `.cpp` compile clean (`-Wall -Wextra -Wpedantic -Wconversion -Wshadow`).
+- `core_tests` passes (exit 0).
+- Paren/angle-aware call-arity scan: **zero** real mismatches. No leftover
+  3-arg `float2`, no `logoAspect.` member-deref, braces/parens balanced in all
+  five `.metal` files.
+- Note: this pass also caught (and reverted) a bug the audit-fix *itself*
+  introduced — the `logoAspect` edit accidentally dropped the `screenHalfW`
+  declaration; the arity/balance re-check caught it before commit.
+
+The GL backend is untouched; the non-Mac build is byte-identical to v4.0.1.
+The Mac `xcrun metal` build + a Retina/ProMotion run remain the final real gate.
+
+---
+
 # v4.0.1 — NovaScene (Metal audit pass — all remaining issues fixed)
 
 A "use agents and continue. fix all remaining" pass over the v4.0.0 Metal
