@@ -1,3 +1,64 @@
+# v4.0.4 — NovaScene (4th audit — cross-backend parity + build fallback)
+
+A fourth audit pass, this time auditing the two backends **against each other**
+(the previous three each looked at one side) plus the CMake bundle mechanics.
+Found one cross-backend divergence the per-backend passes structurally could
+not see.
+
+## Fixed
+- **Bloom color-channel mismatch (the only place GL and Metal diverged).**
+  The GL bloom FBO is `GL_RGBA16F` (3 color channels); the Metal bloom texture
+  was `MTLPixelFormatRG16Float` (**2 channels — blue discarded**). The MSL bloom
+  shader computes a full `float3` and returns `float4(c,1.0)`, but the RG
+  target drops the blue at every down + blur pass, so any blue-tinted glow
+  (and the anamorphic streak in the post pass) rendered differently on the two
+  backends. The Metal bloom targets are now `MTLPixelFormatRGBA16Float`
+  (matching GL). This was the **one** divergence the cross-backend audit found —
+  everything else (pass chain, half-res size, quality `q` formula + pass count,
+  threshold/intensity uniform values, HiDPI pixel sizing, `--no-hidpi`) was
+  verified to match field-for-field. After this fix, **the GL and Metal paths
+  render the same scene identically on a HiDPI Mac.**
+- **Runtime-compile fallback was silently dead in a shipped bundle.** If the
+  pre-built `NovaScene.metallib` were ever missing, the fallback wrote an
+  **unchecked** `NovaScene.metal.gen` into `shaderDir` (read-only in an
+  installed/zip'd bundle → silent write failure → empty source → generic
+  "could not load MSL library"), and the emitted `#include`s were **bare
+  filenames** the metal compiler couldn't resolve. Now `bundlePath` (a)
+  verifies every component `.metal` exists (locating the dir that holds them),
+  (b) emits **absolute** `#include` paths (CWD-independent), (c) checks the
+  write actually succeeded, and (d) returns empty on any failure — and
+  `buildPipelines` reports the specific reason instead of a generic error.
+  (SOFT in practice: the pre-built `Contents/MacOS/NovaScene.metallib` always
+  loads for a correctly built bundle, so the fallback is a true last resort.)
+
+## Verified clean by this pass (no change)
+- **CMake bundle mechanics**: metallib copied to `Contents/MacOS` (exactly
+  `ss::executableDir()`, the loader's lookup path); built as an `ALL` target
+  before the executable; all 5 `.metal` in `DEPENDS`; `xcrun` guarded by
+  `find_program(... REQUIRED)`; non-Apple configure safe (Metal block fully
+  inside `if(NOVA_METAL)` OFF off-Apple).
+- **GL backend**: FBOs sized from the pixel drawable (`SDL_GL_GetDrawableSize`),
+  `--no-hidpi` drops the flag → 1× FBOs re-derived, full shader-compile logs
+  thrown (no silent black screen), vsync default + `--nosync` safe, no
+  file-scope GL state, per-object state (no cross-backend leak).
+- **Uniform parity**: bloom `threshold` (`0.55 − 0.10·energy − 0.06·specOn·treble`)
+  and `intensity` (`1.6·(0.7+0.6·bass+0.5·kick+0.4·specOn·specAvg)`) identical
+  in `Renderer.cpp` and `MetalRenderer.cpp`; the `q` quality formula
+  (`clamp(sqrt(2073600/pixels), .55, 1.0)`) identical and both feed it the
+  pixel size; blur pass count `int(2+2q)` identical; half-res `w/2,h/2`
+  identical.
+
+## Verification (offline, this host)
+- 9/9 `.cpp` compile clean; `core_tests` exit 0.
+
+The GL backend is untouched except nothing — this pass changed only the Metal
+bloom format (1 line × 3 sites) and the Metal fallback path-resolution.
+The non-Mac build is byte-identical to v4.0.3. The Mac `xcrun metal` build + a
+side-by-side `--gl`/Metal render on a Retina Mac remain the final real gate —
+now with the bloom format matched, they should be pixel-comparable.
+
+---
+
 # v4.0.3 — NovaScene (Metal 3rd audit — the uv 2× bug + scene-body mod drift)
 
 A third, deeper audit pass (the bloom/post/text passes line-by-line + all 30

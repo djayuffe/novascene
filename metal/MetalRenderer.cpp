@@ -40,17 +40,39 @@ namespace ss {
 namespace {
   // Locate the MSL bundle. Prefer the CMake-generated shaderDir/NovaScene.metal
   // (the #include of the individual .metal files); if absent, emit one here.
+  // Returns the path to a source file that `newLibraryWithSource` can compile
+  // (empty if none). Prefers a pre-bundled `NovaScene.metal`; otherwise emits
+  // `NovaScene.metal.gen` with ABSOLUTE #include paths (so the metal compiler
+  // resolves them regardless of CWD). Fails loudly (returns empty) if the
+  // component .metal files are missing or the output dir is not writable —
+  // never returns a path to a file that doesn't exist.
   std::filesystem::path bundlePath(const std::filesystem::path& shaderDir) {
     const auto p = shaderDir / "NovaScene.metal";
     if (std::filesystem::exists(p)) return p;
-    const auto out = shaderDir / "NovaScene.metal.gen";
-    {
-      std::ofstream f(out, std::ios::binary);
-      for (const char* name : {"novaVertex.metal", "nova.metal", "bloom.metal",
-                               "post.metal", "text.metal"}) {
-        f << "\n#include \"" << name << "\"\n";
+    // The component .metal files live next to each other; locate the dir that
+    // actually contains them (shaderDir, or its parent if the components are
+    // one level up).
+    const char* names[] = {"novaVertex.metal", "nova.metal", "bloom.metal",
+                           "post.metal", "text.metal"};
+    std::filesystem::path compDir = shaderDir;
+    if (!std::filesystem::exists(compDir / names[0]) &&
+        std::filesystem::exists(shaderDir.parent_path() / names[0]))
+      compDir = shaderDir.parent_path();
+    for (const char* n : names)
+      if (!std::filesystem::exists(compDir / n)) {
+        std::cerr << "Metal: runtime-compile fallback missing "
+                  << (compDir / n).string() << "\n";
+        return {};
       }
-    }
+    const auto out = shaderDir / "NovaScene.metal.gen";
+    std::ofstream f(out, std::ios::binary);
+    if (!f) { std::cerr << "Metal: cannot write " << out.string()
+                        << " (read-only?)\n"; return {}; }
+    for (const char* n : names)
+      f << "\n#include \"" << (compDir / n).string() << "\"\n";
+    f.flush();
+    if (!f) { std::cerr << "Metal: failed writing " << out.string() << "\n";
+              return {}; }
     return out;
   }
   std::string slurp(const std::filesystem::path& p) {
@@ -147,7 +169,13 @@ bool MetalRenderer::buildPipelines(const std::filesystem::path& shaderDir){
     lib = [device_ newLibraryWithURL:url error:nil];
   }
   if (!lib) {
-    const std::string code = slurp(bundlePath(shaderDir));
+    const auto src = bundlePath(shaderDir);
+    if (src.empty()) {
+      std::cerr << "Metal: no pre-built NovaScene.metallib and the runtime-compile "
+                   "fallback could not be assembled (see messages above).\n";
+      return false;
+    }
+    const std::string code = slurp(src);
     lib = [device_ newLibraryWithSource:
              [NSString stringWithUTF8String:code.c_str()]
                                 options:nullptr error:nil];
@@ -157,8 +185,11 @@ bool MetalRenderer::buildPipelines(const std::filesystem::path& shaderDir){
   const MTLPixelFormat drawable  = MTLPixelFormatBGRA8Unorm;
   scenePS_ = makePS(device_, lib, "novaScene", offscreen);
   postPS_  = makePS(device_, lib, "novaPost",  drawable);
-  downPS_  = makePS(device_, lib, "novaBloomDown", MTLPixelFormatRG16Float);
-  blurPS_  = makePS(device_, lib, "novaBloomBlur", MTLPixelFormatRG16Float);
+  // RGBA16F (3 color channels) to match the GL bloom FBO (GL_RGBA16F). RG16F
+  // would discard the blue channel at every down/blur pass, so a blue-tinted
+  // glow would differ from the GL reference. (Cross-backend parity.)
+  downPS_  = makePS(device_, lib, "novaBloomDown", MTLPixelFormatRGBA16Float);
+  blurPS_  = makePS(device_, lib, "novaBloomBlur", MTLPixelFormatRGBA16Float);
   textPS_  = makePS(device_, lib, "novaText",  drawable);
   return scenePS_ && postPS_ && downPS_ && blurPS_ && textPS_;
 }
@@ -239,7 +270,7 @@ void MetalRenderer::makeTargets(){
   sceneTex_ = [device_ newTextureWithDescriptor:desc];
   bw_ = std::max(1, W / 2); bh_ = std::max(1, H / 2);
   auto bdesc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:
-                  MTLPixelFormatRG16Float width:bw_ height:bh_ mipmapped:NO];
+                  MTLPixelFormatRGBA16Float width:bw_ height:bh_ mipmapped:NO];
   bdesc.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
   bloomTexA_ = [device_ newTextureWithDescriptor:bdesc];
   bloomTexB_ = [device_ newTextureWithDescriptor:bdesc];

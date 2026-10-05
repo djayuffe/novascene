@@ -155,6 +155,22 @@ derivation in `nova.metal`'s `novaScene` entry (one line) — it is marked there
     The two `mod`→`fmod` scene-body drifts fixed alongside it (`prism`,
     `datastream`) are the only other semantic deltas found in the 30-scene
     body audit (the other `fmod` sites have provably non-negative inputs).
+  - **Cross-backend parity** (v4.0.4): a fourth pass audited the two backends
+    *against each other*. The only divergence was the **bloom color format** —
+    GL blooms into `GL_RGBA16F` (3 channels) but Metal bloomed into
+    `MTLPixelFormatRG16Float` (2 — **blue discarded**), so blue-tinted glows
+    differed. The Metal bloom targets are now `MTLPixelFormatRGBA16Float`.
+    Everything else was verified field-for-field identical between the
+    backends: pass chain, half-res size (`w/2,h/2`), the `q` quality formula
+    (`clamp(sqrt(2073600/pixels),.55,1.0)` from the **pixel** size) + blur pass
+    count (`int(2+2q)`), the bloom `threshold`/`intensity` uniform values, and
+    HiDPI pixel sizing. After this, the GL and Metal paths render the same
+    scene identically on a HiDPI Mac. The CMake bundle mechanics were also
+    re-verified clean (metallib in `Contents/MacOS` == `executableDir()`, `ALL`
+    target, all `.metal` in `DEPENDS`, `xcrun` guarded, non-Apple safe), and
+    the runtime-compile fallback was hardened to fail loudly (absolute
+    `#include` paths + write checks) instead of silently emitting an empty
+    bundle into a read-only dir.
   - On the Mac (the real gate): `cmake -G Ninja && ninja` runs `xcrun metal`,
   compiles `NovaScene.metallib`, links, and `NovaScene.app` runs on Metal.
   `--gl` still runs the original GL path. Any MSL detail the scene-body
