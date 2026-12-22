@@ -9,11 +9,26 @@ jobs:
     runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
-      - name: Install dependencies
-        run: brew install cmake pkg-config sdl2 libopenmpt
-      - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DNOVA_BUILD_TESTS=ON
-      - name: Build
-        run: cmake --build build --parallel
-      - name: Test
-        run: ctest --test-dir build --output-on-failure
+      - run: brew install cmake pkg-config sdl2 libopenmpt
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
+      - name: Metal pipelines and pictures
+        run: build/NovaScene.app/Contents/MacOS/NovaScene --capture shots --size 640x360
+
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cmake pkg-config libsdl2-dev libopenmpt-dev libgl-dev glslang-tools spirv-cross xvfb imagemagick
+      - name: Shaders valid for OpenGL and Metal, generated MSL current
+        run: tools/gen_msl.sh --check
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --output-on-failure
+      - name: Render all chapters (software OpenGL)
+        run: |
+          xvfb-run -a build/nova --capture shots --size 640x360
+          montage shots/*.ppm -tile 6x -geometry 320x180+2+2 sheet.jpg
+      - uses: actions/upload-artifact@v4
+        with: { name: chapters, path: sheet.jpg }

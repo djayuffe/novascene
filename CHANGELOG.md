@@ -1,3 +1,35 @@
+# v5.0.0 - NovaScene
+
+## Fixed
+- macOS configure failed (`TARGET_BUNDLE_EXECUTABLE_DIR` is not a CMake expression).
+- OpenGL shaders did not compile: binary literals, `vec2 = float`, `vec3`/`float` mismatches.
+- The Metal backend did not compile (Objective-C++ in a .cpp file, non-existent APIs and pixel
+  format, no `IRenderer` base, a failing `static_assert`). Rewritten; its shaders are now generated.
+- Kick, snare and hat could never fire with music: the baseline was raised to the current level
+  before the comparison, and the "row changed" flag compared a value with itself.
+- Data race on the spectrum; the audio callback took a mutex; seeks could be lost.
+- "Log-spaced" bands were linear. Band filters reported only the last sample of each block.
+- `time * (speed + bass)` phases made scenes jump, more so the longer the show ran.
+- Beat phase moved in four steps per beat.
+- Bloom sampled a quarter of the screen away, and showed a half-blurred buffer above 1080p.
+- The "HDR" scene buffer was 8-bit on OpenGL.
+- The ticker covered the lower third of the screen; the progress bar was off-screen and always empty.
+- AO and shadows of the fractal, icosahedron and knot used another object's distance field.
+- Modules shorter than 88 orders never reached the later chapters.
+- N/P landed on the wrong chapter without music, and approximated by time with it.
+
+## Added
+- Six chapters: Copper, Twister, Black hole, Cavern, Ocean, Glenz. The other 30 are redrawn.
+- Six chapter transitions, feedback trails, 6-level bloom, lens ghosts, chapter cards.
+- Real oscilloscope trace and spectrum history. Dynamic resolution. `--capture`, `--chapter`, HUD key.
+- Audio integration test; Linux CI that renders every chapter.
+
+## Changed
+- SIMD audio analysis (NEON / SSE2). One uniform block, camera on the CPU, one program per chapter.
+
+## Removed
+- `--direct`, `--solid`, `--text`.
+
 # v4.0.4 — NovaScene (4th audit — cross-backend parity + build fallback)
 
 A fourth audit pass, this time auditing the two backends **against each other**

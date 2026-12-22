@@ -1,81 +1,53 @@
 #include "Timeline.hpp"
 namespace ss {
 const char* Timeline::name(SceneId s){
-  static constexpr const char*n[]= {
-    "PLASMA","TUNNEL","METABALLS","VOXEL","PARTICLES","FRACTAL","GRID","RAYMARCH","KALEIDO","ROTOZOOM",
+  static constexpr const char*n[]={
+    "PLASMA","TUNNEL","METABALLS","VOXEL CITY","PARTICLES","FRACTAL","GRID","RAYMARCH","KALEIDO","ROTOZOOM",
     "FIRE","INTERFERENCE","VECTORSTORM","CREDITS","FINALE",
     "STARFIELD","FLUID","ICOSAHEDRON","WARP","PRISM","LISSAJOUS","ORBITS","DATASTREAM","QUANTUM",
-    "MIRROR","GALAXY","BLOOM","WAVEFORM","SPECTRUM","NEBULA"
-  };
-  return n[std::clamp(int(s),0,int(SceneId::Count)-1)];
+    "MIRROR BALL","GALAXY","FIREWORKS","WAVEFORM","SPECTRUM","NEBULA",
+    "COPPER","TWISTER","BLACK HOLE","CAVERN","OCEAN","GLENZ"};
+  static_assert(std::size(n)==size_t(SceneId::Count));
+  return n[std::clamp(int(s),0,kSceneCount-1)];
 }
-int Timeline::ordersFor(int sceneIndex){
-  // The opener (Plasma) is a short 1-order chapter; every other chapter is 3.
-  return sceneIndex==0?1:kOrdersPerScene;
+int Timeline::ordersFor(int i){return i==0?1:kOrdersPerScene;}
+int Timeline::startOrderFor(int i){return i<=0?0:1+(i-1)*kOrdersPerScene;}
+int Timeline::sceneIndexForOrder(int o){return o<1?0:std::min(kSceneCount-1,1+(o-1)/kOrdersPerScene);}
+void Timeline::setSongOrders(int n){song_=(n*4>=kSceneCount&&n!=kNativeOrders)?n:0;}
+int Timeline::startQuarter(int i)const{
+  i=std::clamp(i,0,kSceneCount);
+  if(!song_)return i==kSceneCount?kNativeOrders*4:startOrderFor(i)*4;
+  // Every chapter keeps at least one quarter, the rest is shared by native length.
+  const int spare=song_*4-kSceneCount;
+  const int native=i==kSceneCount?kNativeOrders:startOrderFor(i);
+  return i+int(std::lround(double(spare)*native/kNativeOrders));
 }
-int Timeline::startOrderFor(int sceneIndex){
-  // Cumulative order at which scene `sceneIndex` begins.
-  int o=0;
-  for(int k=0;k<std::max(0,sceneIndex);k++) o+=ordersFor(k);
-  return o;
-}
-int Timeline::sceneIndexForOrder(int order){
-  // Inverse of startOrderFor: which scene a given order belongs to.
-  int count=std::max(1,kSceneCount);
-  for(int i=count-1;i>=0;i--){
-    if(order>=startOrderFor(i))return i;
-  }
-  return 0;
-}
-namespace {
-// Cumulative order offsets: scene i begins at startOrder[i].
-int startOrder(int i){
-  int o=0;
-  for(int k=0;k<i;k++) o+=Timeline::ordersFor(k);
-  return o;
-}
+int Timeline::sceneAt(int order,int row)const{
+  const int q=std::max(0,order)*4+std::clamp(row,0,63)/16;
+  int i=kSceneCount-1;while(i>0&&q<startQuarter(i))--i;
+  return i;
 }
 SceneState Timeline::evaluate(const MusicalControls&c)const{
-  const int count=int(SceneId::Count);
-  int idx=0;
-  if(c.order>0){
-    // Walk the per-scene order lengths to find which scene c.order falls in.
-    idx=count-1;
-    for(int i=0;i<count;i++){
-      if(c.order<startOrder(i)+ordersFor(i)){ idx=i; break; }
-    }
-  }else{
-    // Visual-only fallback: ~17s per chapter.
-    idx=std::clamp(int(c.seconds/17.0),0,count-1);
-  }
-  SceneState s;
-  s.index=idx;
-  s.section=idx;
-  s.current=SceneId(idx);
-  s.previous=SceneId(std::max(0,idx-1));
-  const int span=ordersFor(idx);
-  const int sceneOrder=c.order>0?c.order-startOrder(idx):0;
-  const float f=clamp01((float(sceneOrder)+float(c.row)/64.0f)/float(span));
-  s.local=clamp01(f);
-  s.mix=(idx==0)?1.0f:smooth(0.0f,0.075f,f);
-  s.sectionPulse=1.0f-smooth(0.0f,0.20f,f);
-  // Faster, punchier wipes for high-energy scenes; slower for calm ones.
+  SceneState s;const int i=sceneAt(c.order,c.row);
+  const float a=float(startQuarter(i)),z=float(startQuarter(i+1));
+  // Row position including the fraction inside the row, so uLocal is a smooth ramp.
+  const float sub=std::fmod(c.beatPhase*4.f,1.f);
+  const float q=float(c.order)*4.f+(float(std::clamp(c.row,0,63))+sub)/16.f;
+  const float f=clamp01((q-a)/(z-a));
+  s.index=i;s.current=SceneId(i);s.previous=SceneId(std::max(0,i-1));s.local=f;
   switch(s.current){
-    case SceneId::Plasma:
-    case SceneId::Particles:
-    case SceneId::Fractal:
-    case SceneId::Starfield:
-    case SceneId::Warp:
-    case SceneId::Datastream: s.transitionSpeed=1.35f;break;
-    case SceneId::Bloom: s.transitionSpeed=1.35f;break;   // burst finale: punchy
-    case SceneId::Waveform: s.transitionSpeed=1.2f;break; // audio-reactive: snappy
-    case SceneId::Spectrum: s.transitionSpeed=1.0f;break; // waterfall: smooth flow
-    case SceneId::Nebula: s.transitionSpeed=0.85f;break;  // volumetric: slow drift
-    case SceneId::Credits:
-    case SceneId::Finale: s.transitionSpeed=0.7f;break;
-    case SceneId::Galaxy: s.transitionSpeed=0.8f;break;   // slow majestic drift
-    default: s.transitionSpeed=1.0f;break;
+    case SceneId::Plasma:case SceneId::Particles:case SceneId::Fractal:case SceneId::Starfield:case SceneId::Warp:
+    case SceneId::Datastream:case SceneId::Bloom:case SceneId::Copper:s.transitionSpeed=1.35f;break;
+    case SceneId::Waveform:case SceneId::Twister:case SceneId::Glenz:s.transitionSpeed=1.2f;break;
+    case SceneId::Nebula:case SceneId::Blackhole:case SceneId::Ocean:s.transitionSpeed=0.85f;break;
+    case SceneId::Galaxy:s.transitionSpeed=0.8f;break;
+    case SceneId::Credits:case SceneId::Finale:s.transitionSpeed=0.7f;break;
+    default:break;
   }
+  // Eight rows of transition at speed 1, never more than a third of a short chapter.
+  const float len=std::min(0.5f/s.transitionSpeed,(z-a)*0.33f);
+  s.mix=i==0?1.f:smooth(0.f,len,q-a);
+  s.sectionPulse=1.f-smooth(0.f,std::min(1.f,(z-a)*0.5f),q-a);
   return s;
 }
 }

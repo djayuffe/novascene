@@ -1,13 +1,13 @@
 cmake_minimum_required(VERSION 3.20)
-project(NovaScene VERSION 4.0.4 LANGUAGES CXX)
+project(NovaScene VERSION 5.0.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 option(NOVA_BUILD_TESTS "Build tests" ON)
-# Metal is the default backend on macOS (4.0.0). Set NOVA_USE_METAL=OFF to
-# force the original OpenGL-only build. On non-Apple platforms there is no
-# Metal, so this option is ignored and the GL backend is always used.
-option(NOVA_USE_METAL "Build the Metal backend (macOS default)" ON)
+option(NOVA_USE_METAL "Build the Metal backend (macOS)" ON)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
 
 find_package(PkgConfig QUIET)
 find_package(SDL2 CONFIG QUIET)
@@ -43,132 +43,96 @@ else()
   find_package(OpenGL REQUIRED)
 endif()
 
-# ---- Metal backend (macOS 4.0.0 default) ---------------------------------
-# Whether we build the Metal backend. On Apple it defaults ON (the 4.0.0
-# default); elsewhere it's always OFF (no Metal). Force it off anywhere with
-# NOVA_USE_METAL=OFF (the app then falls back to OpenGL via --gl). This MUST be
-# decided before the metallib compile step + the source list below both read it.
-set(NOVA_METAL ON)
-if(NOT APPLE)
-  set(NOVA_METAL OFF)
-elseif(NOT NOVA_USE_METAL)
-  set(NOVA_METAL OFF)
+find_package(Threads REQUIRED)
+set(NOVA_CORE src/Timeline.cpp src/Sync.cpp src/Spectrum.cpp src/FrameBuilder.cpp src/DemoMusic.cpp)
+set(NOVA_WARN)
+if(NOT MSVC)
+  set(NOVA_WARN -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
-# Compile the MSL sources (metal/*.metal) into a single .metallib with the
-# system `xcrun -sdk macosx metal` tool, and link the Metal + MetalKit + Cocoa
-# frameworks. The MSL is bundled into one NovaScene.metal (#include of the
-# individual files) so a single -c compile produces one library. The metallib
-# itself is copied into the app bundle / next to the binary in the Apple
-# POST_BUILD step further down (that's where the `nova` target exists).
-if(NOVA_METAL)
-  find_program(XCRUN xcrun REQUIRED)
-  set(NOVA_MSL_SRC "${CMAKE_BINARY_DIR}/NovaScene.metal")
-  set(NOVA_METALLIB "${CMAKE_BINARY_DIR}/NovaScene.metallib")
-  file(WRITE "${NOVA_MSL_SRC}"
-"#include \"${CMAKE_SOURCE_DIR}/metal/novaVertex.metal\"\n"
-"#include \"${CMAKE_SOURCE_DIR}/metal/nova.metal\"\n"
-"#include \"${CMAKE_SOURCE_DIR}/metal/bloom.metal\"\n"
-"#include \"${CMAKE_SOURCE_DIR}/metal/post.metal\"\n"
-"#include \"${CMAKE_SOURCE_DIR}/metal/text.metal\"\n")
-  add_custom_command(
-    OUTPUT "${NOVA_METALLIB}"
-    COMMAND ${CMAKE_COMMAND} -E env PATH="${CMAKE_COMMAND_PATH}"
-      ${XCRUN} -sdk macosx metal "${NOVA_MSL_SRC}" -c -o "${NOVA_METALLIB}"
-    DEPENDS "${NOVA_MSL_SRC}"
-      "${CMAKE_SOURCE_DIR}/metal/novaVertex.metal"
-      "${CMAKE_SOURCE_DIR}/metal/nova.metal"
-      "${CMAKE_SOURCE_DIR}/metal/bloom.metal"
-      "${CMAKE_SOURCE_DIR}/metal/post.metal"
-      "${CMAKE_SOURCE_DIR}/metal/text.metal"
-    COMMENT "Compiling MSL (NovaScene.metal) -> NovaScene.metallib"
-    VERBATIM)
-  add_custom_target(nova_metal ALL DEPENDS "${NOVA_METALLIB}")
+set(NOVA_METAL OFF)
+if(APPLE AND NOVA_USE_METAL)
+  set(NOVA_METAL ON)
+  enable_language(OBJCXX)
+  set(CMAKE_OBJCXX_STANDARD 20)
+  set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
 endif()
 
-set(NOVA_APP_SOURCES src/main.cpp src/App.cpp src/Audio.cpp src/Renderer.cpp src/Timeline.cpp src/Sync.cpp src/Analyzer.cpp src/RendererFactory.cpp)
-if(NOVA_METAL)
-  list(APPEND NOVA_APP_SOURCES metal/MetalRenderer.cpp)
-endif()
-
-add_executable(nova ${NOVA_APP_TYPE}
-  ${NOVA_APP_SOURCES}
-)
+add_executable(nova ${NOVA_APP_TYPE} src/main.cpp src/App.cpp src/Audio.cpp src/Analyzer.cpp src/LogoCards.cpp
+  src/Renderer.cpp src/RendererFactory.cpp ${NOVA_CORE})
 target_include_directories(nova PRIVATE src metal)
 target_compile_definitions(nova PRIVATE SDL_MAIN_HANDLED)
+target_compile_options(nova PRIVATE ${NOVA_WARN})
+target_link_libraries(nova PRIVATE ${NOVA_SDL_TARGET} ${NOVA_OPENMPT_TARGET} Threads::Threads)
+file(GLOB NOVA_LOGO_CARDS CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/UBER_Fullscreen_Logo_Pack/*_1920x1080.*")
+
+if(NOVA_METAL)
+  target_sources(nova PRIVATE metal/MetalRenderer.mm)
+  set_source_files_properties(metal/MetalRenderer.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+  target_compile_definitions(nova PRIVATE NOVA_METAL=1)
+  target_link_libraries(nova PRIVATE "-framework Metal" "-framework QuartzCore" "-framework Foundation")
+  file(GLOB NOVA_MSL CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/metal/generated/*.metal")
+  # The Metal compiler ships with Xcode, not with the Command Line Tools. Without
+  # it the bundled MSL is compiled by the driver at launch instead.
+  execute_process(COMMAND xcrun -sdk macosx metal --version RESULT_VARIABLE NOVA_NO_METALC OUTPUT_QUIET ERROR_QUIET)
+  if(NOVA_NO_METALC EQUAL 0)
+    set(NOVA_AIR)
+    foreach(src ${NOVA_MSL})
+      get_filename_component(n "${src}" NAME_WE)
+      add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/${n}.air" DEPENDS "${src}" VERBATIM
+        COMMAND xcrun -sdk macosx metal -std=macos-metal2.1 -O3 -ffast-math -c "${src}" -o "${CMAKE_BINARY_DIR}/${n}.air")
+      list(APPEND NOVA_AIR "${CMAKE_BINARY_DIR}/${n}.air")
+    endforeach()
+    add_custom_command(OUTPUT "${CMAKE_BINARY_DIR}/NovaScene.metallib" DEPENDS ${NOVA_AIR} VERBATIM
+      COMMAND xcrun -sdk macosx metallib ${NOVA_AIR} -o "${CMAKE_BINARY_DIR}/NovaScene.metallib")
+    add_custom_target(nova_metal DEPENDS "${CMAKE_BINARY_DIR}/NovaScene.metallib")
+    add_dependencies(nova nova_metal)
+  else()
+    message(STATUS "No Metal compiler found (needs Xcode): shaders will be compiled at launch")
+  endif()
+endif()
+
 if(APPLE)
   target_compile_definitions(nova PRIVATE GL_SILENCE_DEPRECATION)
-endif()
-if(MSVC)
-  target_compile_options(nova PRIVATE /W4 /permissive-)
-else()
-  target_compile_options(nova PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-endif()
-target_link_libraries(nova PRIVATE ${NOVA_SDL_TARGET} ${NOVA_OPENMPT_TARGET})
-if(APPLE)
-  target_link_libraries(nova PRIVATE ${OPENGL_FRAMEWORK} Metal MetalKit AppKit Cocoa)
-  if(NOVA_METAL)
-    add_dependencies(nova nova_metal)
-  endif()
+  target_link_libraries(nova PRIVATE ${OPENGL_FRAMEWORK})
   set_target_properties(nova PROPERTIES
     OUTPUT_NAME "NovaScene"
-    MACOSX_BUNDLE_BUNDLE_NAME "NovaScene"
-    MACOSX_BUNDLE_GUI_IDENTIFIER "scene.novascene.demo"
-    MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
-    MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
     MACOSX_BUNDLE_INFO_PLIST "${CMAKE_SOURCE_DIR}/macos/Info.plist.in"
-    XCODE_ATTRIBUTE_CLANG_ENABLE_OBJC_ARC "YES"
+    BUILD_WITH_INSTALL_RPATH OFF
     BUILD_RPATH "@executable_path/../Frameworks"
-    INSTALL_RPATH "@executable_path/../Frameworks"
-  )
-  add_custom_command(TARGET nova POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:nova>/Resources/shaders"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/shaders" "$<TARGET_BUNDLE_CONTENT_DIR:nova>/Resources/shaders"
-    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:nova>/Resources/assets"
-    VERBATIM)
-  if(NOVA_METAL)
-    # Ship the compiled MSL library next to the executable (Contents/MacOS) so
-    # MetalRenderer can find NovaScene.metallib at runtime.
-    add_custom_command(TARGET nova POST_BUILD
-      COMMAND ${CMAKE_COMMAND} -E copy_if_different "${NOVA_METALLIB}" "$<TARGET_BUNDLE_EXECUTABLE_DIR:nova>/NovaScene.metallib"
-      COMMENT "Copying NovaScene.metallib into the bundle")
-  endif()
-  if(EXISTS "${CMAKE_SOURCE_DIR}/macos/NovaScene.icns")
-    add_custom_command(TARGET nova POST_BUILD
-      COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/macos/NovaScene.icns" "$<TARGET_BUNDLE_CONTENT_DIR:nova>/Resources/NovaScene.icns" VERBATIM)
-  endif()
-  if(EXISTS "${CMAKE_SOURCE_DIR}/assets/music.s3m")
-    add_custom_command(TARGET nova POST_BUILD
-      COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/assets/music.s3m" "$<TARGET_BUNDLE_CONTENT_DIR:nova>/Resources/assets/music.s3m" VERBATIM)
-  endif()
-  # Pre-rendered UBER logo cards for the opener (optional; the app falls back
-  # to the shader-drawn wordmark if the pack is absent). Only the 1920x1080
-  # cards are copied - the pack's large "original" PNGs (style moodboard /
-  # mockup / cracking compositions) are NOT opener content and are skipped to
-  # keep the bundle lean.
-  if(EXISTS "${CMAKE_SOURCE_DIR}/UBER_Fullscreen_Logo_Pack")
-    file(GLOB NOVA_LOGO_CARDS "${CMAKE_SOURCE_DIR}/UBER_Fullscreen_Logo_Pack/*_1920x1080.*")
-    if(NOVA_LOGO_CARDS)
-      add_custom_command(TARGET nova POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:nova>/Resources/UBER_Fullscreen_Logo_Pack"
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${NOVA_LOGO_CARDS} "$<TARGET_BUNDLE_CONTENT_DIR:nova>/Resources/UBER_Fullscreen_Logo_Pack"
-        COMMENT "Copying UBER logo cards into the bundle")
-    endif()
-  endif()
+    INSTALL_RPATH "@executable_path/../Frameworks")
+  set(NOVA_RES "$<TARGET_BUNDLE_CONTENT_DIR:nova>/Resources")
 else()
   target_link_libraries(nova PRIVATE OpenGL::GL)
-  add_custom_command(TARGET nova POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/shaders $<TARGET_FILE_DIR:nova>/shaders)
-  if(EXISTS ${CMAKE_SOURCE_DIR}/assets/music.s3m)
-    add_custom_command(TARGET nova POST_BUILD COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:nova>/assets COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_SOURCE_DIR}/assets/music.s3m $<TARGET_FILE_DIR:nova>/assets/music.s3m)
-  endif()
-  # Only the 1920x1080 cards (the pack's large "original" PNGs are skipped).
-  if(EXISTS ${CMAKE_SOURCE_DIR}/UBER_Fullscreen_Logo_Pack)
-    file(GLOB NOVA_LOGO_CARDS_L "${CMAKE_SOURCE_DIR}/UBER_Fullscreen_Logo_Pack/*_1920x1080.*")
-    if(NOVA_LOGO_CARDS_L)
-      add_custom_command(TARGET nova POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:nova>/UBER_Fullscreen_Logo_Pack
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${NOVA_LOGO_CARDS_L} $<TARGET_FILE_DIR:nova>/UBER_Fullscreen_Logo_Pack)
-    endif()
+  set(NOVA_RES "$<TARGET_FILE_DIR:nova>")
+endif()
+
+# Resources: beside the binary on Linux, in Contents/Resources on macOS.
+file(GLOB NOVA_GLSL CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/shaders/*")
+add_custom_target(nova_resources ALL VERBATIM
+  COMMAND ${CMAKE_COMMAND} -E make_directory "${NOVA_RES}/shaders" "${NOVA_RES}/assets"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different ${NOVA_GLSL} "${NOVA_RES}/shaders")
+add_dependencies(nova_resources nova)
+if(NOVA_LOGO_CARDS)
+  add_custom_command(TARGET nova_resources POST_BUILD VERBATIM
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${NOVA_RES}/UBER_Fullscreen_Logo_Pack"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${NOVA_LOGO_CARDS} "${NOVA_RES}/UBER_Fullscreen_Logo_Pack")
+endif()
+if(EXISTS "${CMAKE_SOURCE_DIR}/assets/music.s3m")
+  add_custom_command(TARGET nova_resources POST_BUILD VERBATIM
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/assets/music.s3m" "${NOVA_RES}/assets/music.s3m")
+endif()
+if(APPLE AND EXISTS "${CMAKE_SOURCE_DIR}/macos/NovaScene.icns")
+  add_custom_command(TARGET nova_resources POST_BUILD VERBATIM
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/macos/NovaScene.icns" "${NOVA_RES}/NovaScene.icns")
+endif()
+if(NOVA_METAL)
+  add_custom_command(TARGET nova_resources POST_BUILD VERBATIM
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${NOVA_RES}/metal"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${NOVA_MSL} "${NOVA_RES}/metal")
+  if(NOVA_NO_METALC EQUAL 0)
+    add_custom_command(TARGET nova_resources POST_BUILD VERBATIM
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_BINARY_DIR}/NovaScene.metallib" "${NOVA_RES}/NovaScene.metallib")
   endif()
 endif()
 
@@ -176,10 +140,17 @@ install(TARGETS nova BUNDLE DESTINATION . RUNTIME DESTINATION bin)
 
 if(NOVA_BUILD_TESTS)
   enable_testing()
-  add_executable(core_tests tests/core_tests.cpp src/Timeline.cpp src/Sync.cpp)
+  add_executable(core_tests tests/core_tests.cpp ${NOVA_CORE})
   target_include_directories(core_tests PRIVATE src)
-  if(NOT MSVC)
-    target_compile_options(core_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-  endif()
+  target_compile_options(core_tests PRIVATE ${NOVA_WARN})
+  target_link_libraries(core_tests PRIVATE Threads::Threads)
   add_test(NAME core_tests COMMAND core_tests)
+  # Plays a generated S3M through the real SDL callback (dummy driver, no sound card needed).
+  add_executable(audio_tests tests/audio_tests.cpp src/Audio.cpp ${NOVA_CORE})
+  target_include_directories(audio_tests PRIVATE src)
+  target_compile_definitions(audio_tests PRIVATE SDL_MAIN_HANDLED)
+  target_compile_options(audio_tests PRIVATE ${NOVA_WARN})
+  target_link_libraries(audio_tests PRIVATE ${NOVA_SDL_TARGET} ${NOVA_OPENMPT_TARGET} Threads::Threads)
+  add_test(NAME audio_tests COMMAND audio_tests)
+  set_tests_properties(audio_tests PROPERTIES ENVIRONMENT "SDL_AUDIODRIVER=dummy" TIMEOUT 60)
 endif()

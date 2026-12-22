@@ -1,52 +1,43 @@
-# NovaScene production storyboard
+# Storyboard
 
-The director advances in tracker orders so the visual language evolves
-frequently while remaining tracker-native. **Plasma (the UBER logo-card opener)
-is a short 1-order chapter; every other chapter is 3 orders.** The exact pattern
-numbers are read at runtime; order position is the synchronization authority.
- 30 chapters (Boot was dropped — the show now opens straight on the UBER logo
- plasma opener). The six newest chapters (Mirror, Galaxy, Bloom, Waveform,
- Spectrum, Nebula) sit at the tail; Nebula is the real-FFT volumetric finale.
+Native layout is 106 tracker orders. Shorter or longer modules get the same chapters in
+the same proportions, cut on 16-row boundaries.
 
-Cumulative order offsets (Plasma = 1 order, all others = 3):
-
-| Orders | Scene | Direction |
-|---:|---|---|
-| 0 | Plasma | UBER logo-card opener: cycles the 20 pre-rendered UBER cards over dark plasma, woven with per-pair transitions, audio-reactive pacing, arrival pop, hue integration |
-| 1–3 | Tunnel | forward motion, checker/rib acceleration, kick seam pulse, parallax dust |
-| 4–6 | Metaballs | pixel-reactive tunnel field; snare threshold pulses, gravity warp |
-| 7–9 | Voxel | perspective heightfield flight; kick changes elevation energy, horizon glow + stars |
-| 10–12 | Particles | 3D particle galaxy/vector field at real depths; hat density, kick burst, gravity warp |
-| 13–15 | Fractal | raymarched Mandelbulb (power 8); melody color phase, orbit-trap glow, soft shadows + AO |
-| 16–18 | Grid | perspective neon floor + sun motif, wireframe cube/octahedron; energy scroll |
-| 19–21 | Raymarch | reflective SDF torus/sphere showcase; kick lighting, fresnel rim |
-| 22–24 | Kaleido | 8-way mirrored nested depth chamber; hat shimmer |
-| 25–27 | Rotozoom | explicit 90s checker/rotozoomer homage; anti-aliased edges, rings |
-| 28–30 | Fire | procedural flame wall + rising embers; snare spark flashes |
-| 31–33 | Interference | ripple/interference mathematics, two moving sources |
-| 34–36 | VectorStorm | 18 vector-line bursts + oscilloscope + greets band; beat bursts |
-| 37–39 | Credits | scroller + two-column name block over subdued grid/particles/banner "asc" reveal |
-| 40–42 | Finale | tunnel + particles + kaleido + roto recombined + TRON + vortex + ring flash |
-| 43–45 | Starfield | 90-warp hyperspace streaks at real depths; energy throttle, gravity warp |
-| 46–48 | Fluid | 5-blob metaball field + FBM noise + caustic shimmer; snare flash |
-| 49–51 | Icosahedron | SDF icosahedron + orbiting sphere raymarch; fresnel + kick, shadows + AO |
-| 52–54 | Warp | 5-iteration FBM domain warp; bass glow |
-| 55–57 | Prism | 3-segment spectral prism; energy throttle, kick core |
-| 58–60 | Lissajous | 40-point Lissajous orbit + scope line; melody drive |
-| 61–63 | Orbits | 6-planet orbital system + central star corona; bass + kick |
-| 64–66 | Datastream | 26-column digital-rain with falling glyphs; high-band flicker |
- | 67–69 | Quantum | pulsing HDR sun (god rays) + rotating 3-lobe torus-knot "sacred structure"; gravity dust, entanglement grid |
- | 70–72 | Mirror | 8-way mirror kaleido chamber with 3D wireframe cube + octahedron inside; bass rotates the mandala, kick flares the seams |
- | 73–75 | Galaxy | rotating spiral galaxy: two logarithmic arms of hashed, twinkling stars at real depths + a bright galactic core; arms wind with the bass |
- | 76–78 | Bloom | fireworks/starburst finale: 4 staggered seeded bursts (ring of particles + embers + core flash + shock ring), detonated on the kick, over a starfield |
- | 79–81 | Waveform | integrated audio-reactive finale: a 3D spectrum-bar wall whose bars are driven by the REAL FFT spectrum (uSpectrum per bin), a live oscilloscope waveform line, a mirrored "water" reflection, and a horizon sun — the music IS the picture |
- | 82–84 | Spectrum | full-screen audio-reactive 3D spectrum waterfall: 64 frequency columns (bass -> treble) whose heights are the REAL FFT amplitudes, rolling back in depth like an audio oscilloscope-on-steroids, color-coded by frequency + intensity, tops bloom, "water" reflection |
- | 85+ | Nebula | a 3D raymarched FBM nebula driven by the REAL FFT: the BASS swells the cloud's scale, the TREBLE sharpens its filament detail, ENERGY sets brightness and the KICK flares the core; the audio-choreographed camera flies through it, a star field floats in the background, and the heart blooms — the volumetric finale |
-
-Every boundary uses a brief noisy diagonal wipe (per-scene speed: fast for
-Plasma/Particles/Fractal/Starfield/Warp/Datastream, slow for Credits/Finale)
- rather than a long fade. The finale intentionally reuses earlier motifs so the
- production has visual memory. The eight advanced chapters (Starfield → Datastream)
-  plus Quantum, Mirror, Galaxy, the Bloom finale, the integrated Waveform finale,
-  the real-FFT Spectrum waterfall and the real-FFT volumetric Nebula finale
-  extend the show's runtime so a long module has more than one "act".
+| # | Orders | Chapter | Direction |
+|---:|---|---|---|
+| 1 | 0 | Plasma | UBER cards over a domain-warped plasma, five card hand-overs, light sweep |
+| 2 | 1-3 | Tunnel | Morphing round/square tunnel, panels lit by the spectrum |
+| 3 | 4-6 | Metaballs | Raymarched chrome blobs, one real reflection bounce, mirror floor |
+| 4 | 7-9 | Voxel city | Grid-traversed voxel blocks, columns ride the bands |
+| 5 | 10-12 | Particles | Nine counter-rotating particle shells |
+| 6 | 13-15 | Fractal | Mandelbulb, power moves with the bass, orbit-trap core |
+| 7 | 16-18 | Grid | Synthwave sun, ridgelines, equalizer floor |
+| 8 | 19-21 | Raymarch | Interlocked chrome rings, shadows, AO, reflection |
+| 9 | 22-24 | Kaleido | Eight-fold folded filigree |
+| 10 | 25-27 | Rotozoom | Three layers of XOR and Truchet tiles |
+| 11 | 28-30 | Fire | Domain-warped flames, embers, wet-floor reflection |
+| 12 | 31-33 | Interference | Two-source moire with relief lighting |
+| 13 | 34-36 | Vectorstorm | Nested wireframe icosahedra, lasers, live scope |
+| 14 | 37-39 | Credits | Title, greetings, mirrored sine scroller |
+| 15 | 40-42 | Finale | Tunnel, kaleidoscope, starburst, chrome title |
+| 16 | 43-45 | Starfield | Hyperspace, stretches on the drop |
+| 17 | 46-48 | Fluid | Liquid metal |
+| 18 | 49-51 | Icosahedron | Open frame around a glowing core |
+| 19 | 52-54 | Warp | Triple domain-warped noise |
+| 20 | 55-57 | Prism | Spectral caustics over up to 14 wavelengths |
+| 21 | 58-60 | Lissajous | 3D curve with light pulses and trails |
+| 22 | 61-63 | Orbits | Sun, six planets, a ringed one, lit orbits |
+| 23 | 64-66 | Datastream | Four-depth glyph rain |
+| 24 | 67-69 | Quantum | Iridescent trefoil knot by a sun |
+| 25 | 70-72 | Mirror ball | Faceted ball, beams, light spots |
+| 26 | 73-75 | Galaxy | Volumetric spiral with dust lanes |
+| 27 | 76-78 | Fireworks | Shells, sparks, skyline, water |
+| 28 | 79-81 | Waveform | Real scope trace and LED spectrum |
+| 29 | 82-84 | Spectrum | Two seconds of real spectrum history as terrain |
+| 30 | 85-87 | Nebula | Volumetric cloud flight, self-shadowed |
+| 31 | 88-90 | Copper | C64/Amiga raster bars and sine scroller |
+| 32 | 91-93 | Twister | Three checkered twisters |
+| 33 | 94-96 | Black hole | Ray-traced Schwarzschild lensing, Doppler-lit disk |
+| 34 | 97-99 | Cavern | Flight through a gyroid cave |
+| 35 | 100-102 | Ocean | Sunset sea, Fresnel, sun glitter |
+| 36 | 103-105 | Glenz | Bouncing translucent icosahedra |

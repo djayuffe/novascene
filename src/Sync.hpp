@@ -6,16 +6,15 @@ struct SyncEvent{SyncEventType type{}; int a{}; int b{}; double time{};};
 struct TrackerSnapshot{double seconds{}; int order{},pattern{},row{},speed{6},tempo{125}; uint64_t serial{};};
 // Audio-band impulses published by the audio callback (0..1), plus row deltas.
 struct AudioImpulse{float kick{},snare{},hat{},bass{},melody{},low{},mid{},high{},level{}; bool rowChanged{};};
-// One beat of tracker history: row and the impulse that fired on it.
-struct BeatMark{int row{}; float kick{},snare{},hat{},bass{},melody{};};
-// Number of spectrum bands passed to the renderer (must match
-// AudioPlayer::kSpectrumBins). The Waveform + Spectrum scenes read this.
+// Log-spaced spectrum bands passed to the renderer.
 constexpr int kSpectrumBins=64;
+constexpr int kWaveSize=128;        // oscilloscope points
 struct MusicalControls{
   float beat{},beatPhase{},kick{},snare{},hat{},bass{},melody{},energy{},stereo{},low{},mid{},high{},transition{},drop{};
   int order{},pattern{},row{};
   double seconds{};
   float spectrum[kSpectrumBins]{};   // real FFT bands (0..1, bass->treble)
+  float wave[kWaveSize]{};           // triggered scope trace (-1..1)
   float pan{};                        // stereo-pan (-1=left .. +1=right, 0=center)
 };
 class SyncEngine{
@@ -25,8 +24,7 @@ public:
 private:
   TrackerSnapshot prev_{}; bool first_{true};
   float kick_{},snare_{},hat_{},bass_{},melody_{},drop_{},low_{},mid_{},high_{};
-  double beatClock_{}; int lastBeatRow_{-1}; double bpm_{125.0};
-  std::array<BeatMark,16> ring_{}; int ringIdx_{0};
+  double rowStart_{}; float level_{};
   static float decay(float v,double dt,float hz){return v*std::exp(float(-dt)*hz);}
 };
 }

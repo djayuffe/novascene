@@ -1,5 +1,25 @@
 #pragma once
-#include "Audio.hpp"
-#include "IRenderer.hpp"
 #include "Analyzer.hpp"
-namespace ss {class App{public:int run(int argc,char**argv);private:SDL_Window*win_{};SDL_GLContext gl_{};AudioPlayer audio_;std::unique_ptr<IRenderer> renderer_;bool useMetal_{false};Timeline timeline_;SyncEngine sync_;bool debug_{true},paused_{};int skipScene_{0};double flashScene_{0.0};void shutdown();void title(const MusicalControls&,const SceneState&,double fps);};}
+#include "Audio.hpp"
+#include "FrameBuilder.hpp"
+#include "IRenderer.hpp"
+namespace ss {
+struct Options{
+  std::filesystem::path music,logo,capture;
+  bool noLogo{},noHidpi{},noSync{},forceGL{},fullscreen{},noHud{};
+  int width{1280},height{720},chapter{-1};
+};
+class App{
+public:
+  int run(int argc,char**argv);
+private:
+  void open(const Options&o,const std::filesystem::path&resources);
+  void loop(const Options&o);
+  void capture(const Options&o);
+  void shutdown();
+  const FrameInput& frame(const MusicalControls&c,const SceneState&s,double dt,float scale);
+  SDL_Window*win_{};SDL_GLContext gl_{};
+  std::unique_ptr<IRenderer>renderer_;std::unique_ptr<FrameBuilder>builder_;
+  AudioPlayer audio_;Timeline timeline_;SyncEngine sync_;SmoothClock clock_;
+};
+}

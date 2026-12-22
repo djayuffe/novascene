@@ -1,3 +1,7 @@
-#version 410
-out vec2 uv;
-void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=p;gl_Position=vec4(p*2.0-1.0,0,1);}
+// Fullscreen triangle. uv is y-up in every backend.
+LOC(0) out vec2 uv;
+void main(){
+  vec2 q=vec2((VERTEX_ID<<1)&2,VERTEX_ID&2);
+  uv=q;
+  gl_Position=vec4(q*2.0-1.0,0.0,1.0);
+}

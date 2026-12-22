@@ -1,54 +1,47 @@
 # Architecture
 
 ## Threads
-**Audio callback:** decodes S3M to stereo float, runs a single-pass band
-analysis (one-pole low/mid/high filters + peak) with no heap allocation, and
-publishes position/order/pattern/row plus a packed band word (low/mid/high/
-level, 8 bits each) and the tracker row to the render thread via atomics.
-**Main/render:** handles SDL events, derives musical envelopes from the
-tracker snapshot + band impulses, directs scenes, and submits the two-pass
-OpenGL pipeline.
+**Audio callback** (never allocates, never locks): libopenmpt decodes, `SpectrumAnalyzer`
+runs, features go out through a lock-free `TripleBuffer`, onsets through atomics that the
+render thread consumes with `exchange`. Seeks are requests; only this thread touches the module.
 
-## Why tracker-native synchronization
-Elapsed seconds drift conceptually when tracker tempo/speed commands change.
-Orders/rows remain the compositional coordinates of the module, so chapter
-changes use them. Seconds remain useful for continuous animation phase. The
-`SyncEngine` additionally keeps a beat clock derived from row movement (4 rows
-per beat), so the `uBeat`/`uBeatPhase` envelopes follow the tracker rather than
-a wall-clock guess.
+**Main thread:** events, `SyncEngine` (envelopes, beat phase), `Timeline` (chapter),
+`FrameBuilder` (uniform block), renderer.
 
-## Audio band analysis
-`AudioPlayer::analyze` is a single pass over the interleaved stereo frames:
-- low band: one-pole low-pass (alpha 0.08) of each channel, averaged;
-- mid band: the residual `input - low` (a crude band-pass);
-- high band: one-pole low-pass (alpha 0.35) of the mid residual;
-- level: the peak absolute sample.
+## Audio analysis (`src/Spectrum.cpp`)
+1024-point real FFT, Stockham radix-2 on 512 complex values, four lanes wide through
+`src/Simd.hpp` (NEON / SSE2 / scalar). 64 log-spaced bands from 40 Hz to 16 kHz with
+automatic gain. Kick, snare and hat come from spectral flux in their own bands, measured
+against each band's recent hits.
 
-Each band is compared against an adaptive baseline (fast attack, slow release)
-to detect onsets. A rising band above `baseline + threshold` on a changed row
-is published as a kick (low), snare (mid), or hat (high) impulse. These are
-**real audio detections**, not row-inferred placeholders.
+## Time
+- `SmoothClock` follows the audio position without its 10 ms steps.
+- Beat phase comes from the tracker row, interpolated inside the row.
+- Speeds that depend on music are **integrated** in `FrameBuilder` (`uFlow`, `uBassFlow`,
+  `uKickFlow`, `uSpin`). Never write `uTime*(a+uBass)` in a shader: the picture jumps
+  whenever the bass changes, by more the longer the show has run.
+- `Timeline::setSongOrders` fits all chapters into the loaded module and cuts on 16-row boundaries.
 
-## Rendering (two-pass)
-All effects share one fullscreen triangle built from a real VBO (3 vertices).
-`uScene` selects the active algorithm among 24 chapters and `uPrevScene`
-retains continuity during transitions.
+## Rendering
+One graph, two backends (`src/Renderer.cpp`, `metal/MetalRenderer.mm`):
 
-- **Pass 1 (scene → FBO):** the procedural shader renders into an RGBA8
-  framebuffer (depth renderbuffer attached). `uQuality` is adaptive to the
-  drawable pixel count and scales iteration counts for the voxel, particle,
-  fractal, raymarch, icosahedron, starfield, Lissajous and orbit scenes.
-- **Pass 2 (post → screen):** a post shader samples the scene texture and adds
-  radial chromatic aberration, an 8-tap diagonal bloom of bright parts
-  (kick-scaled), scanlines, a subtle CRT scan modulation, a vignette, an
-  ACES-style tone map and a final gamma.
+    chapter A, and B while mixing   RGBA16F, dynamic resolution
+    composite                       RGBA16F, native: transition + feedback trails
+    bloom                           6 levels, 13-tap down, 3x3 tent up, R11G11B10F
+    post                            aberration, streak, ghosts, tone map, grain, HUD
 
-Uniform locations are cached at program init (never queried per frame). The FBO
-is rebuilt only on resize. The previous scene is evaluated only while a
-transition is active; once `uMix` reaches 1.0 only the current scene runs.
+`shaders/scene.frag` is compiled once per chapter with `kScene` constant, so each program
+contains one effect. `ResolutionGovernor` lowers only the chapter resolution under load.
 
-## Failure modes
-Missing S3M: visual-only fallback (synthesized beat pulse). Invalid module:
-same fallback. Shader compile/link failure: fail-fast. Audio device failure:
-module closes and fallback remains available. FBO incomplete: fail-fast at
-init/resize.
+## Shaders: one source
+`shaders/*` is the only hand-written shader code. `tools/gen_msl.sh` turns it into
+`metal/generated/*.metal` (glslang, then SPIRV-Cross). Run it after every shader change;
+`--check` validates both targets and runs in CI.
+
+`FrameBlock` (`src/FrameBlock.hpp`) and `uniform Frame` (`shaders/common.glsl`) must match.
+The OpenGL backend refuses to start if their sizes differ.
+
+## Adding a chapter
+1. Append it to `SceneId` and `Timeline::name` (at most 15 characters, `A-Z 0-9`).
+2. Add the function and a `case` in `scene.frag`; for raymarching add a branch in `map()`.
+3. `tools/gen_msl.sh`, build, `nova --capture out --chapter N`.

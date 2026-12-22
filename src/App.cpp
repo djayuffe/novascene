@@ -1,312 +1,153 @@
 #include "App.hpp"
-#include "Renderer.hpp"   // GL symbols (glGetString/GL_VERSION) used on the --gl path
-
+#include "DemoMusic.hpp"
+#include <random>
 namespace ss {
 namespace {
-void setGlAttribute(SDL_GLattr attr, int value, const char* name) {
-  if (SDL_GL_SetAttribute(attr, value) != 0) {
-    throw std::runtime_error(std::string("SDL_GL_SetAttribute(") + name + "): " + SDL_GetError());
-  }
+void need(bool ok,const char*what){if(!ok)throw std::runtime_error(std::string(what)+": "+SDL_GetError());}
+void usage(){
+  std::cout<<"Usage: NovaScene [music.s3m] [options]\n"
+    "  --logo PATH      UBER card image, or a directory of cards\n  --no-logo        use the shader-drawn wordmark\n"
+    "  --chapter N      start at chapter 1..36\n  --fullscreen     start fullscreen\n  --size WxH       window size\n"
+    "  --no-hud         hide the ticker and chapter cards\n  --no-hidpi       render at logical resolution\n  --nosync         no vsync\n"
+    "  --gl             OpenGL instead of Metal (macOS)\n  --capture DIR    render every chapter to DIR/NN_NAME.ppm, print timings, exit\n"
+    "Keys: SPACE pause  N/P chapter  LEFT/RIGHT 10 s  HOME restart  H hud  F fullscreen  F1 info  ESC quit\n";
 }
 }
-
-void App::shutdown() {
+void App::shutdown(){
   audio_.close();
-  // Delete GPU resources while the context is still current - they are owned
-  // by the context and must not outlive it (deleting after
-  // SDL_GL_DeleteContext is undefined behavior). renderer_->shutdown() is
-  // idempotent and is a no-op for the Metal backend (ARC + MTKView teardown).
-  if (renderer_) renderer_->shutdown();
-  if (gl_) { SDL_GL_DeleteContext(gl_); gl_ = nullptr; }
-  if (win_) { SDL_DestroyWindow(win_); win_ = nullptr; }
+  if(renderer_){renderer_->shutdown();renderer_.reset();}
+  if(gl_){SDL_GL_DeleteContext(gl_);gl_=nullptr;}
+  if(win_){SDL_DestroyWindow(win_);win_=nullptr;}
   SDL_Quit();
 }
-
-void App::title(const MusicalControls& c, const SceneState& s, double fps) {
-  if (!debug_ || !win_) return;
-  char b[512];
-  std::snprintf(b, sizeof(b),
-      "NovaScene | %.1f FPS | %.2fs | O/P/R %d/%d/%d | %s | E %.2f K %.2f S %.2f H %.2f B %.2f M %.2f",
-      fps, c.seconds, c.order, c.pattern, c.row, Timeline::name(s.current),
-      c.energy, c.kick, c.snare, c.hat, c.bass, c.melody);
-  SDL_SetWindowTitle(win_, b);
+void App::open(const Options&o,const std::filesystem::path&res){
+  Uint32 base=SDL_WINDOW_RESIZABLE;if(!o.noHidpi)base|=SDL_WINDOW_ALLOW_HIGHDPI;
+#if defined(__APPLE__) && defined(NOVA_METAL)
+  if(!o.forceGL){
+    win_=SDL_CreateWindow("NovaScene",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,o.width,o.height,base|SDL_WINDOW_METAL);
+    need(win_!=nullptr,"SDL_CreateWindow");renderer_=makeRenderer(true);
+    if(renderer_&&renderer_->init(win_,res,!o.noSync))return;
+    std::cerr<<"Metal unavailable, falling back to OpenGL\n";
+    if(renderer_){renderer_->shutdown();renderer_.reset();}
+    SDL_DestroyWindow(win_);win_=nullptr;
+  }
+#endif
+  const std::pair<SDL_GLattr,int>attrs[]={{SDL_GL_CONTEXT_MAJOR_VERSION,4},{SDL_GL_CONTEXT_MINOR_VERSION,1},{SDL_GL_CONTEXT_PROFILE_MASK,SDL_GL_CONTEXT_PROFILE_CORE},
+    {SDL_GL_CONTEXT_FLAGS,SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG},{SDL_GL_DOUBLEBUFFER,1},{SDL_GL_DEPTH_SIZE,0},{SDL_GL_STENCIL_SIZE,0}};
+  for(auto[a,v]:attrs)need(SDL_GL_SetAttribute(a,v)==0,"SDL_GL_SetAttribute");
+  win_=SDL_CreateWindow("NovaScene",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,o.width,o.height,base|SDL_WINDOW_OPENGL);need(win_!=nullptr,"SDL_CreateWindow");
+  gl_=SDL_GL_CreateContext(win_);need(gl_!=nullptr,"SDL_GL_CreateContext");
+  renderer_=makeRenderer(false);
+  if(!renderer_->init(win_,res,!o.noSync))throw std::runtime_error("renderer initialization failed");
 }
-
-int App::run(int argc, char** argv) {
-  const auto resources = resourceRoot();
-  bool direct = false, solid = false, text = false;
-  std::filesystem::path music, logo;
-  bool noLogo = false;
-  bool noHidpi = false;   // render at logical (not Retina 2x) resolution: big perf win
-  bool noSync = false;    // disable vsync for maximum FPS (can tear)
-  // Backend selection: Metal is the new default on macOS; --gl forces the
-  // original OpenGL path (a safety net). On non-Mac platforms there is no Metal
-  // so this is always OpenGL.
-  bool forceGL = false;
-  {
-    std::vector<std::string> args(argv + 1, argv + argc);
-    std::vector<std::string> positional;
-    for (size_t i = 0; i < args.size(); ++i) {
-      const std::string a = args[i];   // copy, not reference (avoids aliasing past ++i)
-      if (a == "--direct") direct = true;
-      else if (a == "--solid") solid = true;
-      else if (a == "--text") text = true;
-      else if (a == "--no-logo") noLogo = true;
-      else if (a == "--no-hidpi") noHidpi = true;
-      else if (a == "--nosync") noSync = true;
-      else if (a == "--gl") forceGL = true;   // force the original OpenGL backend
-      else if (a == "--logo") {
-        if (i + 1 >= args.size()) {
-          std::cerr << "Error: --logo requires a file path argument\n";
-          return 2;
-        }
-        logo = std::filesystem::path(args[++i]);
-      }
-      else if (a == "--help" || a == "-h") {
-        std::cout << "Usage: NovaScene [music.s3m] [--direct] [--solid] [--text]\n"
-                   << "                  [--logo CARD.jpg] [--no-logo]\n"
-                   << "                  [--no-hidpi] [--nosync]\n"
-                   << "  --direct   render scene straight to screen (skip FBO + post)\n"
-                   << "  --solid    fill screen with solid blue (prove GL/present path)\n"
-                   << "  --text     render ONLY the text layer (font/scroller/title/\n"
-                   << "             greetings) big + bright on black - isolate the text\n"
-                   << "  --logo     use a pre-rendered UBER logo card (JPG/PNG) as the\n"
-                   << "              UBER opener (default: UBER_06_neon_glitch...jpg if\n"
-                   << "              present in UBER_Fullscreen_Logo_Pack/)\n"
-                   << "  --no-logo  force the shader-drawn UBER wordmark (no image)\n"
-                    << "  --no-hidpi render at logical (not Retina 2x) resolution: big\n"
-                    << "             performance win on Mac Retina displays\n"
-                     << "  --nosync   disable vsync for maximum FPS (image may tear)\n"
-                     << "  --gl       force the original OpenGL backend (Metal is the\n"
-                     << "             default on macOS; use --gl as a fallback)\n"
-                     << "Hotkeys: SPACE play/pause  N/P next/previous scene (skip chapter)\n"
-                    << "          LEFT/RIGHT seek 10s  HOME restart  F fullscreen  F1 info\n";
-        return 0;
-      } else positional.push_back(std::move(a));
+const FrameInput& App::frame(const MusicalControls&c,const SceneState&s,double dt,float scale){
+  int w=1,h=1;renderer_->drawableSize(w,h);
+  // Scenes are never shaded above ~3.7 MP; composite, bloom and text stay at native size.
+  const double cap=std::min(1.0,std::sqrt(3.7e6/(double(w)*double(h))));const double k=cap*double(scale);
+  return builder_->build(c,s,dt,std::max(16,int(w*k)&~1),std::max(16,int(h*k)&~1),w,h,clamp01((scale-.5f)*2.f));
+}
+void App::capture(const Options&o){
+  std::filesystem::create_directories(o.capture);std::vector<uint8_t>px;double total=0;
+  const int first=o.chapter>0?o.chapter-1:0,last=o.chapter>0?first+1:Timeline::kSceneCount;
+  for(int i=first;i<last;++i){
+    SyncEngine sync;Timeline tl;constexpr double dt=1.0/60.0;constexpr int kFrames=150;   // long enough to fill the spectrum history
+    const double span=(i==0?1:3)*demo::kOrder,t0=Timeline::startOrderFor(i)*demo::kOrder+span*.62;double ms=0;
+    for(int f=0;f<kFrames;++f){
+      const double t=t0+f*dt;const auto d=demo::at(t,dt);auto c=sync.update(d.snap,d.imp,dt);std::copy_n(d.feat.spectrum,64,c.spectrum);std::copy_n(d.feat.wave,128,c.wave);c.pan=d.feat.pan;
+      auto s=tl.evaluate(c);const bool shot=f==kFrames-1;
+      if(!shot&&f>2&&f<kFrames-12){builder_->build(c,s,dt,16,16,16,16,1.f);continue;}   // advance phases only
+      const auto&in=frame(c,s,dt,1.f);const auto a=std::chrono::steady_clock::now();renderer_->draw(in,&px);if(f>=kFrames-6)ms+=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-a).count()/6;
     }
-    music = !positional.empty() ? std::filesystem::path(positional.front())
-                                  : resources / "assets/music.s3m";
-    // Default UBER logo: the whole pack directory (all 20 cards, cycled by the
-    // opener), if present. A --logo arg may name a directory (sequence) or a
-    // single file (one card).
-    if (!noLogo && logo.empty()) {
-      const auto pack = resources / "UBER_Fullscreen_Logo_Pack";
-      if (std::filesystem::is_directory(pack)) logo = pack;
-    }
+    int w=0,h=0;renderer_->drawableSize(w,h);char name[64];std::snprintf(name,sizeof name,"%02d_%s.ppm",i+1,Timeline::name(SceneId(i)));for(char*q=name;*q;++q)if(*q==' ')*q='_';
+    std::ofstream out(o.capture/name,std::ios::binary);out<<"P6\n"<<w<<' '<<h<<"\n255\n";double sum=0;std::vector<char>rgb;rgb.reserve(px.size()/4*3);
+    for(size_t k=0;k<px.size();k+=4)for(size_t j=0;j<3;++j){rgb.push_back(char(px[k+j]));sum+=px[k+j];}
+    out.write(rgb.data(),std::streamsize(rgb.size()));
+    std::printf("%2d %-13s %8.2f ms  mean %5.1f\n",i+1,Timeline::name(SceneId(i)),ms,sum/double(rgb.size()));std::fflush(stdout);total+=ms;
+    if(sum/double(rgb.size())<2.0)throw std::runtime_error(std::string("chapter renders black: ")+Timeline::name(SceneId(i)));
   }
-
-  if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_TIMER) != 0) {
-    std::cerr << "SDL_Init: " << SDL_GetError() << '\n';
-    return 1;
+  std::printf("total %.2f ms over %d chapters\n",total,last-first);
+}
+void App::loop(const Options&o){
+  using clk=std::chrono::steady_clock;
+  bool quit=false,paused=false,info=false;int skip=0;double demoTime=0.0,titleAt=0.0,avg=1.0/60;float flash=0.f;
+  ResolutionGovernor gov;
+  const bool live=audio_.valid();if(live)timeline_.setSongOrders(audio_.orders());
+  auto jump=[&](int chapter){
+    chapter=((chapter%Timeline::kSceneCount)+Timeline::kSceneCount)%Timeline::kSceneCount;const int q=timeline_.startQuarter(chapter);
+    if(live)audio_.seekOrder(q/4,(q%4)*16);else demoTime=q*demo::kOrder/4+1e-4;};
+  if(o.chapter>0)jump(o.chapter-1);
+  auto last=clk::now();
+  while(!quit){
+    SDL_Event e;
+    while(SDL_PollEvent(&e)){
+      if(e.type==SDL_QUIT)quit=true;
+      if(e.type!=SDL_KEYDOWN||e.key.repeat)continue;
+      switch(e.key.keysym.sym){
+        case SDLK_ESCAPE:quit=true;break;
+        case SDLK_SPACE:paused=!paused;audio_.play(!paused);break;
+        case SDLK_F1:info=!info;if(!info)SDL_SetWindowTitle(win_,"NovaScene");break;
+        case SDLK_h:builder_->setHud(!builder_->hud());break;
+        case SDLK_LEFT:if(live)audio_.seek(audio_.snapshot().seconds-10);else demoTime=std::max(0.0,demoTime-10);break;
+        case SDLK_RIGHT:if(live)audio_.seek(audio_.snapshot().seconds+10);else demoTime+=10;break;
+        case SDLK_HOME:if(live)audio_.seekOrder(0);else demoTime=0;break;
+        case SDLK_n:skip=1;break;
+        case SDLK_p:skip=-1;break;
+        case SDLK_f:SDL_SetWindowFullscreen(win_,(SDL_GetWindowFlags(win_)&SDL_WINDOW_FULLSCREEN_DESKTOP)?0:SDL_WINDOW_FULLSCREEN_DESKTOP);break;
+        default:break;
+      }
+    }
+    const auto now=clk::now();const double real=std::chrono::duration<double>(now-last).count();last=now;
+    const double dt=paused?0.0:std::clamp(real,0.0,.1);avg+=(real-avg)*.05;
+    TrackerSnapshot snap;AudioImpulse imp;const AudioFeatures*feat;demo::Frame d;
+    if(live){snap=audio_.snapshot();imp=audio_.impulse();feat=&audio_.features();snap.seconds=paused?snap.seconds:clock_.update(snap.seconds,dt);}
+    else{
+      demoTime+=dt;if(demoTime>=Timeline::kNativeOrders*demo::kOrder)demoTime=0;
+      d=demo::at(demoTime,dt);snap=d.snap;imp=d.imp;feat=&d.feat;
+    }
+    if(skip){jump(timeline_.sceneAt(snap.order,snap.row)+skip);skip=0;flash=.6f;}
+    auto c=sync_.update(snap,imp,dt);
+    std::copy_n(feat->spectrum,kSpectrumBins,c.spectrum);std::copy_n(feat->wave,kWaveSize,c.wave);c.pan=feat->pan;
+    auto s=timeline_.evaluate(c);flash=std::max(0.f,flash-float(dt));s.sectionPulse=std::max(s.sectionPulse,flash);
+    if(SDL_GetWindowFlags(win_)&SDL_WINDOW_MINIMIZED){SDL_Delay(50);continue;}
+    const float scale=gov.update(real);renderer_->draw(frame(c,s,dt,scale));
+    titleAt+=real;
+    if(info&&titleAt>.25){titleAt=0;char b[256];std::snprintf(b,sizeof b,"NovaScene | %s | %.1f fps | scale %.0f%% | %d/%d:%02d | %s | E %.2f K %.2f S %.2f H %.2f B %.2f",
+      renderer_->name(),1.0/std::max(avg,1e-6),double(scale)*100,c.order,c.pattern,c.row,Timeline::name(s.current),double(c.energy),double(c.kick),double(c.snare),double(c.hat),double(c.bass));SDL_SetWindowTitle(win_,b);}
   }
-
-  try {
-    // Backend choice: Metal on macOS (the new default), OpenGL everywhere else
-    // or when --gl is passed. The GL backend needs a GL context + an
-    // SDL_WINDOW_OPENGL window; Metal needs neither (its MTKView manages its
-    // own CAMetalLayer), so we only set the GL attributes / create the GL
-    // context on the OpenGL path.
-    useMetal_ = false;
-#if defined(__APPLE__)
-    if (!forceGL) useMetal_ = true;
-#else
-    (void)forceGL;   // no Metal on non-Mac platforms; the flag is a no-op
-#endif
-    if (useMetal_) {
-      // Metal: plain (non-GL) resizable window; the MTKView renders into it.
-      Uint32 winFlags = SDL_WINDOW_RESIZABLE;
-      if (!noHidpi) winFlags |= SDL_WINDOW_ALLOW_HIGHDPI;
-      win_ = SDL_CreateWindow("NovaScene", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                              1280, 720, winFlags);
-      if (!win_) throw std::runtime_error(std::string("SDL_CreateWindow: ") + SDL_GetError());
-      std::cout << "Resources: " << resources << "\nBackend: Metal (MTKView)\n";
-    } else {
-// Request an OpenGL 4.1 core context so the shaders can declare #version 410
-// (GLSL 4.10) - the modern, strictly-defined language version. The Metal/GL
-// driver on macOS reports 4.1; requesting 4.1 gives the full 4.10 GLSL feature
-// set (robust int/array semantics) instead of the 1.50-era profile the 3.2
-// context was returning.
-#if defined(__APPLE__)
-      setGlAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4, "major");
-      setGlAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1, "minor");
-      setGlAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG, "flags");
-#else
-      setGlAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4, "major");
-      setGlAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1, "minor");
-#endif
-      setGlAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE, "profile");
-      setGlAttribute(SDL_GL_DOUBLEBUFFER, 1, "doublebuffer");
-      setGlAttribute(SDL_GL_DEPTH_SIZE, 0, "depth");
-      setGlAttribute(SDL_GL_STENCIL_SIZE, 0, "stencil");
-
-      // ALLOW_HIGHDPI makes SDL render at the Retina backing scale (2x on Mac),
-      // i.e. 4x the pixels. --no-hidpi drops it so we render at logical resolution
-      // for a big performance win (the shaders are resolution-independent).
-      Uint32 winFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE;
-      if (!noHidpi) winFlags |= SDL_WINDOW_ALLOW_HIGHDPI;
-      win_ = SDL_CreateWindow("NovaScene", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                              1280, 720, winFlags);
-      if (!win_) throw std::runtime_error(std::string("SDL_CreateWindow: ") + SDL_GetError());
-
-      gl_ = SDL_GL_CreateContext(win_);
-      if (!gl_) throw std::runtime_error(std::string("SDL_GL_CreateContext: ") + SDL_GetError());
-      if (SDL_GL_MakeCurrent(win_, gl_) != 0)
-        throw std::runtime_error(std::string("SDL_GL_MakeCurrent: ") + SDL_GetError());
-      // vsync on by default (smooth, no tearing); --nosync disables it for max FPS.
-      const int swapInterval = noSync ? 0 : 1;
-      if (SDL_GL_SetSwapInterval(swapInterval) != 0)
-        std::cerr << "Warning: swap interval unavailable: " << SDL_GetError() << '\n';
-
-      std::cout << "Resources: " << resources << '\n'
-                << "OpenGL: " << reinterpret_cast<const char*>(glGetString(GL_VERSION)) << '\n'
-                << "GLSL: " << reinterpret_cast<const char*>(glGetString(GL_SHADING_LANGUAGE_VERSION)) << '\n';
+}
+int App::run(int argc,char**argv){
+  const auto res=resourceRoot();Options o;
+  try{
+    const std::vector<std::string>a(argv+1,argv+argc);
+    for(size_t i=0;i<a.size();++i){
+      auto value=[&]()->const std::string&{if(i+1>=a.size())throw std::invalid_argument(a[i]+" needs a value");return a[++i];};
+      if(a[i]=="-h"||a[i]=="--help"){usage();return 0;}
+      else if(a[i]=="--logo")o.logo=value();else if(a[i]=="--no-logo")o.noLogo=true;
+      else if(a[i]=="--capture")o.capture=value();else if(a[i]=="--chapter")o.chapter=std::clamp(std::stoi(value()),1,Timeline::kSceneCount);
+      else if(a[i]=="--size"){if(std::sscanf(value().c_str(),"%dx%d",&o.width,&o.height)!=2||o.width<64||o.height<64)throw std::invalid_argument("--size wants WxH");}
+      else if(a[i]=="--no-hidpi")o.noHidpi=true;else if(a[i]=="--nosync")o.noSync=true;else if(a[i]=="--gl")o.forceGL=true;
+      else if(a[i]=="--fullscreen")o.fullscreen=true;else if(a[i]=="--no-hud")o.noHud=true;
+      else if(a[i].rfind("--",0)==0)throw std::invalid_argument("unknown option "+a[i]);
+      else o.music=a[i];
     }
-
-    // Construct the chosen backend (Metal on macOS by default, GL otherwise).
-    renderer_ = makeRenderer(useMetal_);
-    renderer_->setDirect(direct);
-    renderer_->setSolid(solid);
-    renderer_->setText(text);
-    // --nosync: uncapped frame rate. On Metal this sets the MTKView's
-    // preferredFramesPerSecond to 0 (the default is a 60Hz cap so ProMotion
-    // 120Hz doesn't run at 2x the GL path's rate); on GL it's a no-op (vsync
-    // is already handled by SDL_GL_SetSwapInterval above).
-    renderer_->setFrameRate(noSync ? 0 : 60);
-    if (!solid && !renderer_->init(win_, resources / "shaders"))
-      throw std::runtime_error("renderer initialization failed");
-
-    // Optional pre-rendered UBER logo cards for the opener (best-effort). A
-    // directory loads the whole sequence (cycled by the opener); a file loads a
-    // single card.
-    if (!solid && !text && !logo.empty()) {
-      if (std::filesystem::is_directory(logo)) renderer_->loadLogoSequence(logo);
-      else renderer_->loadLogo(logo);
+  }catch(const std::exception&e){std::cerr<<e.what()<<'\n';usage();return 2;}
+  const bool cap=!o.capture.empty();if(cap){o.noSync=true;o.noHidpi=true;}
+  if(o.music.empty())o.music=res/"assets/music.s3m";
+  if(o.logo.empty())o.logo=res/"UBER_Fullscreen_Logo_Pack";
+  if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_TIMER)!=0){std::cerr<<"SDL_Init: "<<SDL_GetError()<<'\n';return 1;}
+  int rc=0;
+  try{
+    open(o,res);
+    std::random_device rd;builder_=std::make_unique<FrameBuilder>(cap?.0f:float(rd()%1024)/1024.f);builder_->setHud(!o.noHud);
+    if(!o.noLogo&&std::filesystem::exists(o.logo)){const LogoSet l=loadLogos(o.logo);renderer_->setLogos(l);builder_->setLogo(int(l.rgba.size()),l.h?float(l.w)/float(l.h):16.f/9.f);}
+    if(o.fullscreen)SDL_SetWindowFullscreen(win_,SDL_WINDOW_FULLSCREEN_DESKTOP);
+    if(cap)capture(o);
+    else{
+      if(auto a=Analyzer::inspect(o.music)){Analyzer::writeReport(std::filesystem::temp_directory_path()/"NovaScene-S3M-ANALYSIS.md",*a);std::cout<<"Loaded "<<a->title<<", "<<a->duration<<" s, "<<a->orders<<" orders\n";}
+      if(SDL_InitSubSystem(SDL_INIT_AUDIO)!=0||!audio_.open(o.music))std::cerr<<"No music: running the built-in beat. Pass a module path to play one.\n";
+      loop(o);
     }
-
-    if (auto a = Analyzer::inspect(music)) {
-      const auto report = std::filesystem::temp_directory_path() / "NovaScene-S3M-ANALYSIS.md";
-      Analyzer::writeReport(report, *a);
-      std::cout << "Loaded " << a->title << " duration=" << a->duration << " orders=" << a->orders << '\n';
-    }
-    if (!audio_.open(music)) std::cerr << "Running visual-only; pass path to an S3M file.\n";
-
-    bool quit = false;
-    auto last = std::chrono::steady_clock::now();
-    double avg = .016;
-    double visualTime = 0.0;
-    while (!quit) {
-      SDL_Event e;
-      while (SDL_PollEvent(&e)) {
-        if (e.type == SDL_QUIT) quit = true;
-        if (e.type == SDL_KEYDOWN && e.key.repeat == 0) {
-          switch (e.key.keysym.sym) {
-            case SDLK_ESCAPE: quit = true; break;
-            case SDLK_SPACE: paused_ = !paused_; audio_.play(!paused_); break;
-            case SDLK_F1: debug_ = !debug_; if (!debug_) SDL_SetWindowTitle(win_, "NovaScene"); break;
-            case SDLK_LEFT: audio_.seek(std::max(0.0, audio_.snapshot().seconds - 10.0)); break;
-            case SDLK_RIGHT: audio_.seek(audio_.snapshot().seconds + 10.0); break;
-            case SDLK_HOME: audio_.seek(0.0); visualTime = 0.0; break;
-            case SDLK_n: skipScene_ = +1; break;   // next scene (skip forward)
-            case SDLK_p: skipScene_ = -1; break;   // previous scene (skip back)
-            case SDLK_f: {
-              const Uint32 flags = SDL_GetWindowFlags(win_);
-              SDL_SetWindowFullscreen(win_, (flags & SDL_WINDOW_FULLSCREEN_DESKTOP) ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
-              break;
-            }
-            default: break;
-          }
-        }
-      }
-
-      const auto now = std::chrono::steady_clock::now();
-      double dt = std::chrono::duration<double>(now - last).count();
-      last = now;
-      dt = std::clamp(dt, 0.0, .1);
-      avg = avg * .95 + dt * .05;
-      if (!paused_) visualTime += dt;
-
-      auto snap = audio_.snapshot();
-      // Scene-skip (N/P): jump the playback to the (next|previous) chapter.
-      // With a real module we seek by the chapter's START ORDER (seekOrder
-      // routes it through the audio thread and computes the exact second); in
-      // visual-only mode we just step the synthesized order so the scroller +
-      // scene advance. A brief flash confirms the skip.
-      if (skipScene_ != 0) {
-        const int dir = skipScene_;
-        const int cur = snap.order > 0
-            ? ss::Timeline::sceneIndexForOrder(snap.order)
-            : std::clamp(int(snap.seconds / 17.0), 0, ss::Timeline::kSceneCount - 1);
-        const int count = ss::Timeline::kSceneCount;
-        const int nxt = std::clamp(cur + dir, 0, count - 1);
-        if (audio_.valid()) {
-          audio_.seekOrder(ss::Timeline::startOrderFor(nxt));
-        } else {
-          visualTime = ss::Timeline::startOrderFor(nxt) * 18.0;   // 1 order ~18s in visual mode
-        }
-        flashScene_ = 0.5;                                        // 0.5s confirm flash
-        skipScene_ = 0;
-      }
-      if (flashScene_ > 0.0) flashScene_ -= dt;
-      AudioImpulse imp;
-      if (!audio_.valid()) {
-        snap.seconds = visualTime;
-        snap.order = int(visualTime / 18.0) * 4;
-        snap.row = int(std::fmod(visualTime, 18.0) / 18.0 * 64.0);
-        snap.serial++;
-        // Visual-only: synthesize a gentle pulse from the beat clock.
-        const float beat = std::pow(1.0f - std::fmod(float(visualTime), 0.5f) * 2.0f, 4.0f);
-        imp.kick = beat;
-        imp.hat = beat * 0.5f;
-        imp.bass = beat * 0.6f;
-        imp.melody = 0.3f + 0.2f * std::sin(float(visualTime) * 0.7f);
-        imp.low = imp.kick;
-        imp.mid = imp.melody;
-        imp.high = imp.hat;
-        imp.level = 0.4f;
-        imp.rowChanged = true;
-      } else {
-        imp = audio_.impulse();
-      }
-      auto c = sync_.update(snap, imp, dt);
-      // Publish the real FFT spectrum into the controls (the Waveform +
-      // Spectrum scenes read it). If audio is valid, copy the 64 bands from the
-      // audio thread (under its mutex); otherwise leave the spectrum at zero
-      // (the scenes fall back to their music-only modulation).
-       if (audio_.valid()) {
-         audio_.spectrum(c.spectrum);
-         c.pan = audio_.pan();   // stereo image (-1..1) for pan-reactive scenes
-       }
-        auto s = timeline_.evaluate(c);
-        int w = 1, h = 1;
-        // GL: the drawable is the SDL GL window (pixel size). Metal: pass the
-        // LOGICAL window size; MetalRenderer::resize() multiplies by the
-        // MTKView's contentScaleFactor to get the pixel drawable the display
-        // link renders into (offscreen targets must match that, not logical).
-        if (useMetal_) {
-          SDL_GetWindowSize(win_, &w, &h);
-        } else {
-          SDL_GL_GetDrawableSize(win_, &w, &h);
-        }
-        renderer_->resize(w, h);
-        // Scene-skip confirm: briefly boost the section pulse so the frame (and
-        // the scroller highlight) flashes bright on the skip.
-        if (flashScene_ > 0.0) s.sectionPulse = std::max(s.sectionPulse, float(flashScene_));
-        renderer_->draw(c, s);
-       if (useMetal_) {
-        // Metal: the MTKView presents its own drawable from the display link;
-        // there is no SDL_GL_SwapWindow. (presentDrawable is in renderFrame.)
-      } else {
-        SDL_GL_SwapWindow(win_);
-      }
-       title(c, s, 1.0 / std::max(avg, 1e-6));
-    }
-  } catch (const std::exception& e) {
-    std::cerr << "NovaScene: " << e.what() << '\n';
-    shutdown();
-    return 2;
-  }
-
-  shutdown();
-  return 0;
+  }catch(const std::exception&e){std::cerr<<"NovaScene: "<<e.what()<<'\n';rc=2;}
+  shutdown();return rc;
 }
 }

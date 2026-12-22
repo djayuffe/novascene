@@ -1,6 +1,6 @@
 # macOS port
 
-NovaScene 2.0 builds as a native macOS `.app` bundle on Apple Silicon and Intel Macs.
+NovaScene builds as a native macOS `.app` bundle on Apple Silicon and Intel Macs.
 
 ## Requirements
 
@@ -27,28 +27,24 @@ Output: `dist/NovaScene-macOS.zip` and SHA-256 sidecar.
 
 ## Bundle layout
 
-`NovaScene.app/Contents/MacOS/NovaScene` is the executable. GLSL lives in `Contents/Resources/shaders`. If `assets/music.s3m` exists at configure/build time it is embedded as `Contents/Resources/assets/music.s3m`.
+`NovaScene.app/Contents/MacOS/NovaScene` is the executable. Shaders live in `Contents/Resources/shaders` (GLSL) and `Contents/Resources/metal` (MSL). If `assets/music.s3m` exists at configure/build time it is embedded as `Contents/Resources/assets/music.s3m`.
 
 The runtime resolves resources relative to the application bundle, so Finder launching does not depend on the current working directory.
 
-## OpenGL
+## Graphics
 
-Apple's OpenGL implementation is deprecated but remains available. The port requests Apple's supported forward-compatible OpenGL 3.2 Core Profile. The demo shaders target GLSL 150-compatible functionality and do not require post-3.2 APIs.
+Metal is the default. `--gl` selects the OpenGL 4.1 backend, which is also used if Metal fails to start.
+
+With Xcode installed the build ships a precompiled `NovaScene.metallib`. With only the Command
+Line Tools there is no Metal compiler, so the app compiles the bundled MSL at launch: same
+picture, slower first start.
 
 ## Signing
 
 The script performs ad-hoc signing (`codesign -s -`) for local use. Public distribution outside the App Store requires your Developer ID Application identity plus notarization; replace the ad-hoc signing step with your certificate and notarization workflow.
 
-## v2.0 release
+## Packaging notes
 
-- Native Apple OpenGL 3.2 Core / GLSL 150 path.
-- Retina drawable-size rendering.
-- `F` toggles borderless desktop fullscreen; F1 toggles telemetry title.
-- Build fails with actionable SDL/OpenGL errors instead of silently continuing.
-- Tracker speed and tempo are sampled from libopenmpt every audio callback.
-- 512-frame audio callback reduces synchronization latency versus the previous 1024-frame buffer.
-- Packaging recursively copies non-system dylibs into `Contents/Frameworks` and rewrites install names to `@rpath`, removing normal Homebrew runtime dependencies from the distributed app.
-- `NOVA_ARCHS="arm64;x86_64" ./scripts/build_macos.sh` requests a Universal 2 build when all dependencies contain both slices. Native `arm64` is the default on Apple Silicon.
-- `NOVA_DEPLOYMENT_TARGET` can override the default running-macOS deployment target, but only when every linked dependency supports the requested lower version.
-
-For public distribution, replace ad-hoc signing with a Developer ID Application identity and notarize the final ZIP/app. The included scripts intentionally do not assume access to private signing credentials.
+- `NOVA_ARCHS="arm64;x86_64" ./scripts/build_macos.sh` builds Universal 2 if every dependency has both slices.
+- `NOVA_DEPLOYMENT_TARGET` overrides the default target (the running macOS).
+- Non-system dylibs are copied to `Contents/Frameworks` and rewritten to `@rpath`.

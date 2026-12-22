@@ -30,6 +30,9 @@ inline std::filesystem::path executableDir(){
   uint32_t n=0; _NSGetExecutablePath(nullptr,&n); std::string b(n,'\0');
   if(_NSGetExecutablePath(b.data(),&n)==0) return std::filesystem::weakly_canonical(std::filesystem::path(b.c_str())).parent_path();
 #endif
+#if defined(__linux__)
+  std::error_code ec; if(auto p=std::filesystem::read_symlink("/proc/self/exe",ec);!ec) return p.parent_path();
+#endif
   return std::filesystem::current_path();
 }
 inline std::filesystem::path resourceRoot(){
