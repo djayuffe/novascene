@@ -1,3 +1,59 @@
+# v5.3.0 - NovaScene
+
+## Added
+- A playlist of 16 scene modules (`assets/fetch_music.py`), folders and files on the command line, drag and drop.
+- Music list (M), next/previous track, automix, `--track`, `--list`, `--no-mix`.
+- Beat analysis, and beat-matched mixing between two decks: starts on the bar, tempo matched
+  without changing pitch, phase locked, bass swapped halfway.
+- HUD: track and BPM, mix progress with the measured offset.
+
+## Changed
+- Chapters follow the beats played instead of the song position. Seeking or changing track no
+  longer jumps the picture, and N/P no longer moves the music.
+- The beat used by the visuals comes from the analysis, not from "four rows".
+- `package_macos.sh` leaves the modules out unless `NOVA_BUNDLE_MUSIC=1`.
+
+## Removed
+- The module report file and `fetch_starshine.py`.
+
+# v5.2.0 - NovaScene
+
+Chapters that imitated their subject now compute it.
+
+## Changed
+- Fluid and Fire run a Navier-Stokes solver; they were warped sines and scrolling noise.
+- Interference solves the wave equation; it was two cosines.
+- Particles are 65536 simulated bodies; they were dots painted on spheres.
+- Starfield, Galaxy, Fireworks and embers are 3D bodies with real motion.
+- Prism traces refracted light by wavelength. Mirror ball reflects its lamps off its own facets.
+- Metaballs use an inverse-square field. Nebula marches absorption toward its star.
+- Orbits follow Kepler's third law. Glenz bounces on a parabola.
+
+## Added
+- Simulation and geometry passes in both backends, described once in `src/SceneGraph.hpp`.
+
+## Removed
+- The cell-pattern star, spark and streak code.
+
+# v5.1.0 - NovaScene
+
+## Added
+- Edge antialiasing, light shafts, beat shock waves and picture-lit bokeh for every chapter.
+- Thin-film iridescence on the chrome chapters.
+
+## Changed
+- Voxel is now a neon canyon over a wet street. Interference, Starfield, Fluid, Prism and
+  Lissajous are redrawn.
+- Richer light, colour or framing in most other chapters; Copper has vector balls, Orbits an
+  asteroid belt.
+
+## Fixed
+- Studio light boxes no longer appear on the mirror floor of Metaballs and Raymarch.
+- Starfield streaks were cut at cell edges; Spectrum terrain showed steps; Cavern walls blew out.
+
+## Removed
+- Superseded archives and the 4.x design document.
+
 # v5.0.0 - NovaScene
 
 ## Fixed

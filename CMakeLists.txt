@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(NovaScene VERSION 5.0.0 LANGUAGES CXX)
+project(NovaScene VERSION 5.3.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -58,7 +58,7 @@ if(APPLE AND NOVA_USE_METAL)
   set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
 endif()
 
-add_executable(nova ${NOVA_APP_TYPE} src/main.cpp src/App.cpp src/Audio.cpp src/Analyzer.cpp src/LogoCards.cpp
+add_executable(nova ${NOVA_APP_TYPE} src/main.cpp src/App.cpp src/Audio.cpp src/Mixer.cpp src/Library.cpp src/LogoCards.cpp
   src/Renderer.cpp src/RendererFactory.cpp ${NOVA_CORE})
 target_include_directories(nova PRIVATE src metal)
 target_compile_definitions(nova PRIVATE SDL_MAIN_HANDLED)
@@ -118,9 +118,12 @@ if(NOVA_LOGO_CARDS)
     COMMAND ${CMAKE_COMMAND} -E make_directory "${NOVA_RES}/UBER_Fullscreen_Logo_Pack"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${NOVA_LOGO_CARDS} "${NOVA_RES}/UBER_Fullscreen_Logo_Pack")
 endif()
-if(EXISTS "${CMAKE_SOURCE_DIR}/assets/music.s3m")
+file(GLOB NOVA_MUSIC CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/assets/music/*.*")
+list(FILTER NOVA_MUSIC EXCLUDE REGEX "\\.part$")
+if(NOVA_MUSIC)
   add_custom_command(TARGET nova_resources POST_BUILD VERBATIM
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/assets/music.s3m" "${NOVA_RES}/assets/music.s3m")
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${NOVA_RES}/assets/music"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${NOVA_MUSIC} "${NOVA_RES}/assets/music")
 endif()
 if(APPLE AND EXISTS "${CMAKE_SOURCE_DIR}/macos/NovaScene.icns")
   add_custom_command(TARGET nova_resources POST_BUILD VERBATIM
@@ -146,7 +149,7 @@ if(NOVA_BUILD_TESTS)
   target_link_libraries(core_tests PRIVATE Threads::Threads)
   add_test(NAME core_tests COMMAND core_tests)
   # Plays a generated S3M through the real SDL callback (dummy driver, no sound card needed).
-  add_executable(audio_tests tests/audio_tests.cpp src/Audio.cpp ${NOVA_CORE})
+  add_executable(audio_tests tests/audio_tests.cpp src/Audio.cpp src/Mixer.cpp src/Library.cpp ${NOVA_CORE})
   target_include_directories(audio_tests PRIVATE src)
   target_compile_definitions(audio_tests PRIVATE SDL_MAIN_HANDLED)
   target_compile_options(audio_tests PRIVATE ${NOVA_WARN})

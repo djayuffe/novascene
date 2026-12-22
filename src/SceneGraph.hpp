@@ -1,0 +1,71 @@
+#pragma once
+// What each chapter needs besides its fragment shader. Shared by both backends,
+// so the simulation and geometry passes cannot drift apart.
+#include "Timeline.hpp"
+namespace ss {
+enum Buf { kVel, kPrs, kDye, kWave, kPVel, kPPos, kBufCount };
+enum class Sim { None, Flow, Wave, Particles };
+inline constexpr int kSimH = 256, kDyeH = 512, kParticleSide = 256, kJacobi = 28, kWaveSteps = 4;
+// Variants of shaders/sim.frag; +16 selects the fire model.
+inline constexpr int kSimVariants[] = {0, 1, 2, 3, 4, 5, 6, 7, 16, 20};
+
+inline Sim simOf(int scene) {
+  switch (SceneId(scene)) {
+    case SceneId::Fire: case SceneId::Fluid: return Sim::Flow;
+    case SceneId::Interference: return Sim::Wave;
+    case SceneId::Particles: return Sim::Particles;
+    default: return Sim::None;
+  }
+}
+inline bool isFloat32(int b) { return b == kPVel || b == kPPos; }
+inline void bufSize(int b, float aspect, int& w, int& h) {
+  if (isFloat32(b)) { w = h = kParticleSide; return; }
+  h = b == kDye || b == kWave ? kDyeH : kSimH;
+  if (b == kWave) h = 384;
+  w = std::clamp(int(std::lround(float(h) * aspect)) & ~1, 16, 4 * h);
+}
+// Quads drawn by shaders/points.vert on top of the chapter image.
+inline int quadsOf(int scene) {
+  switch (SceneId(scene)) {
+    case SceneId::Particles: return kParticleSide * kParticleSide;
+    case SceneId::Prism: return 112 * 64 * 18;   // glass patches x wavelengths
+    case SceneId::Galaxy: return 62000;
+    case SceneId::Fireworks: return 10 * 1200 * 2;
+    case SceneId::Starfield: return 9000;
+    case SceneId::Credits: case SceneId::Finale: return 2600;
+    case SceneId::MirrorBall: return 22 * 44 * 4 * 2;
+    case SceneId::Fire: return 700;
+    default: return 0;
+  }
+}
+// run(variant, destination, {sources}) draws one pass and makes the destination current.
+template <class Run> void stepSim(int scene, Run&& run) {
+  const int f = SceneId(scene) == SceneId::Fire ? 16 : 0;
+  switch (simOf(scene)) {
+    case Sim::Flow:                       // stable fluids: advect + force, project, carry the dye
+      run(0 + f, kVel, {kVel, kDye}); run(1, kPrs, {kVel, kPrs});
+      for (int i = 0; i < kJacobi; ++i) run(2, kPrs, {kPrs});
+      run(3, kVel, {kVel, kPrs}); run(4 + f, kDye, {kDye, kVel}); break;
+    case Sim::Wave: for (int i = 0; i < kWaveSteps; ++i) run(5, kWave, {kWave}); break;
+    case Sim::Particles: run(6, kPVel, {kPPos, kPVel}); run(7, kPPos, {kPPos, kPVel}); break;
+    case Sim::None: break;
+  }
+}
+inline bool usesBuf(int scene, int b) {
+  switch (simOf(scene)) {
+    case Sim::Flow: return b == kVel || b == kPrs || b == kDye;
+    case Sim::Wave: return b == kWave;
+    case Sim::Particles: return isFloat32(b);
+    default: return false;
+  }
+}
+// The buffer scene.frag reads as uSim.
+inline int viewOf(int scene) { return simOf(scene) == Sim::Wave ? kWave : kDye; }
+// Fixed 60 Hz steps, independent of the display rate.
+class SimClock {
+public:
+  int steps(double dt) { acc_ = std::min(acc_ + dt, 3.0 / 60.0); const int n = int(acc_ * 60.0 + 1e-6); acc_ -= n / 60.0; return n; }
+private:
+  double acc_{};
+};
+}

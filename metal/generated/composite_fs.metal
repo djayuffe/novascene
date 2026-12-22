@@ -61,6 +61,8 @@ struct Frame
     float4 camR;
     float4 camU;
     float4 camF;
+    float4 menu;
+    float4 deck;
     float4 spec[16];
     float4 wave[32];
 };
@@ -68,9 +70,9 @@ struct Frame
 constant int kScene_tmp [[function_constant(0)]];
 constant int kScene = is_function_constant_defined(kScene_tmp) ? kScene_tmp : 0;
 
-constant spvUnsafeArray<float3, 8> _246 = spvUnsafeArray<float3, 8>({ float3(0.100000001490116119384765625, 0.0199999995529651641845703125, 0.3499999940395355224609375), float3(0.00999999977648258209228515625, 0.0500000007450580596923828125, 0.2199999988079071044921875), float3(0.180000007152557373046875, 0.00999999977648258209228515625, 0.0199999995529651641845703125), float3(0.0199999995529651641845703125, 0.100000001490116119384765625, 0.20000000298023223876953125), float3(0.119999997317790985107421875, 0.0199999995529651641845703125, 0.2800000011920928955078125), float3(0.00999999977648258209228515625, 0.100000001490116119384765625, 0.119999997317790985107421875), float3(0.100000001490116119384765625, 0.02999999932944774627685546875, 0.14000000059604644775390625), float3(0.02999999932944774627685546875, 0.039999999105930328369140625, 0.1599999964237213134765625) });
-constant spvUnsafeArray<float3, 8> _269 = spvUnsafeArray<float3, 8>({ float3(1.0, 0.07999999821186065673828125, 0.5), float3(0.039999999105930328369140625, 0.4000000059604644775390625, 1.0), float3(1.0, 0.14000000059604644775390625, 0.0199999995529651641845703125), float3(0.039999999105930328369140625, 0.89999997615814208984375, 0.519999980926513671875), float3(0.519999980926513671875, 0.119999997317790985107421875, 1.0), float3(0.449999988079071044921875, 1.0, 0.100000001490116119384765625), float3(1.0, 0.2800000011920928955078125, 0.4000000059604644775390625), float3(0.949999988079071044921875, 0.20000000298023223876953125, 0.800000011920928955078125) });
-constant spvUnsafeArray<float3, 8> _292 = spvUnsafeArray<float3, 8>({ float3(1.0, 0.60000002384185791015625, 0.1599999964237213134765625), float3(0.5, 0.939999997615814208984375, 1.0), float3(1.0, 0.7200000286102294921875, 0.2199999988079071044921875), float3(0.4199999868869781494140625, 0.3400000035762786865234375, 1.0), float3(1.0, 0.699999988079071044921875, 0.2800000011920928955078125), float3(0.0, 0.7200000286102294921875, 0.87999999523162841796875), float3(0.5, 0.7799999713897705078125, 1.0), float3(0.1500000059604644775390625, 0.800000011920928955078125, 1.0) });
+constant spvUnsafeArray<float3, 8> _252 = spvUnsafeArray<float3, 8>({ float3(0.100000001490116119384765625, 0.0199999995529651641845703125, 0.3499999940395355224609375), float3(0.00999999977648258209228515625, 0.0500000007450580596923828125, 0.2199999988079071044921875), float3(0.180000007152557373046875, 0.00999999977648258209228515625, 0.0199999995529651641845703125), float3(0.0199999995529651641845703125, 0.100000001490116119384765625, 0.20000000298023223876953125), float3(0.119999997317790985107421875, 0.0199999995529651641845703125, 0.2800000011920928955078125), float3(0.00999999977648258209228515625, 0.100000001490116119384765625, 0.119999997317790985107421875), float3(0.100000001490116119384765625, 0.02999999932944774627685546875, 0.14000000059604644775390625), float3(0.02999999932944774627685546875, 0.039999999105930328369140625, 0.1599999964237213134765625) });
+constant spvUnsafeArray<float3, 8> _275 = spvUnsafeArray<float3, 8>({ float3(1.0, 0.07999999821186065673828125, 0.5), float3(0.039999999105930328369140625, 0.4000000059604644775390625, 1.0), float3(1.0, 0.14000000059604644775390625, 0.0199999995529651641845703125), float3(0.039999999105930328369140625, 0.89999997615814208984375, 0.519999980926513671875), float3(0.519999980926513671875, 0.119999997317790985107421875, 1.0), float3(0.449999988079071044921875, 1.0, 0.100000001490116119384765625), float3(1.0, 0.2800000011920928955078125, 0.4000000059604644775390625), float3(0.949999988079071044921875, 0.20000000298023223876953125, 0.800000011920928955078125) });
+constant spvUnsafeArray<float3, 8> _298 = spvUnsafeArray<float3, 8>({ float3(1.0, 0.60000002384185791015625, 0.1599999964237213134765625), float3(0.5, 0.939999997615814208984375, 1.0), float3(1.0, 0.7200000286102294921875, 0.2199999988079071044921875), float3(0.4199999868869781494140625, 0.3400000035762786865234375, 1.0), float3(1.0, 0.699999988079071044921875, 0.2800000011920928955078125), float3(0.0, 0.7200000286102294921875, 0.87999999523162841796875), float3(0.5, 0.7799999713897705078125, 1.0), float3(0.1500000059604644775390625, 0.800000011920928955078125, 1.0) });
 
 struct composite_fs_out
 {
@@ -102,6 +104,50 @@ float3 A(thread const float2& q, texture2d<float> uA, sampler uASmplr)
 }
 
 static inline __attribute__((always_inline))
+float3 C(thread const float2& q, texture2d<float> uA, sampler uASmplr)
+{
+    float2 param = q;
+    float3 c = A(param, uA, uASmplr);
+    return c / float3(1.0 + fast::max(c.x, fast::max(c.y, c.z)));
+}
+
+static inline __attribute__((always_inline))
+float3 AA(thread const float2& q, constant Frame& F, texture2d<float> uA, sampler uASmplr)
+{
+    float2 t = float2(1.0) / F.res.xy;
+    float2 param = q;
+    float3 m = C(param, uA, uASmplr);
+    float2 u = t * 0.5;
+    float2 param_1 = q + (u * float2(-1.0, 1.0));
+    float a = dot(C(param_1, uA, uASmplr), float3(0.2989999949932098388671875, 0.58700001239776611328125, 0.114000000059604644775390625));
+    float2 param_2 = q + u;
+    float b = dot(C(param_2, uA, uASmplr), float3(0.2989999949932098388671875, 0.58700001239776611328125, 0.114000000059604644775390625));
+    float2 param_3 = q - u;
+    float c = dot(C(param_3, uA, uASmplr), float3(0.2989999949932098388671875, 0.58700001239776611328125, 0.114000000059604644775390625));
+    float2 param_4 = q + (u * float2(1.0, -1.0));
+    float d = dot(C(param_4, uA, uASmplr), float3(0.2989999949932098388671875, 0.58700001239776611328125, 0.114000000059604644775390625));
+    float e = dot(m, float3(0.2989999949932098388671875, 0.58700001239776611328125, 0.114000000059604644775390625));
+    float lo = fast::min(e, fast::min(fast::min(a, b), fast::min(c, d)));
+    float hi = fast::max(e, fast::max(fast::max(a, b), fast::max(c, d)));
+    if ((hi - lo) < fast::max(0.02999999932944774627685546875, hi * 0.119999997317790985107421875))
+    {
+        float2 param_5 = q;
+        return A(param_5, uA, uASmplr);
+    }
+    float2 g = float2(-((a + b) - (c + d)), (a + c) - (b + d));
+    g = fast::clamp(g / float2(fast::min(abs(g.x), abs(g.y)) + fast::max((((a + b) + c) + d) * 0.02999999932944774627685546875, 0.008000000379979610443115234375)), float2(-8.0), float2(8.0)) * t;
+    float2 param_6 = q - (g * 0.16670000553131103515625);
+    float2 param_7 = q + (g * 0.16670000553131103515625);
+    float3 x = (C(param_6, uA, uASmplr) + C(param_7, uA, uASmplr)) * 0.5;
+    float2 param_8 = q - (g * 0.5);
+    float2 param_9 = q + (g * 0.5);
+    float3 y = (x * 0.5) + ((C(param_8, uA, uASmplr) + C(param_9, uA, uASmplr)) * 0.25);
+    float l = dot(y, float3(0.2989999949932098388671875, 0.58700001239776611328125, 0.114000000059604644775390625));
+    float3 o = select(y, x, bool3((l < lo) || (l > hi)));
+    return o / float3(fast::max(1.0 - fast::max(o.x, fast::max(o.y, o.z)), 0.0199999995529651641845703125));
+}
+
+static inline __attribute__((always_inline))
 int look(thread const int& s, constant Frame& F)
 {
     return ((s * 5) + int(F.clock.w * 8.0)) % 8;
@@ -111,29 +157,29 @@ static inline __attribute__((always_inline))
 float3 palL(thread const int& l, thread const float& t)
 {
     float x = fract(t) * 3.0;
-    float3 a = _246[l];
-    float3 b = _269[l];
-    float3 c = _292[l];
+    float3 a = _252[l];
+    float3 b = _275[l];
+    float3 c = _298[l];
     float f = smoothstep(0.0, 1.0, fract(x));
-    float3 _304;
+    float3 _310;
     if (x < 1.0)
     {
-        _304 = mix(a, b, float3(f));
+        _310 = mix(a, b, float3(f));
     }
     else
     {
-        float3 _315;
+        float3 _321;
         if (x < 2.0)
         {
-            _315 = mix(b, c, float3(f));
+            _321 = mix(b, c, float3(f));
         }
         else
         {
-            _315 = mix(c, a, float3(f));
+            _321 = mix(c, a, float3(f));
         }
-        _304 = _315;
+        _310 = _321;
     }
-    return _304;
+    return _310;
 }
 
 static inline __attribute__((always_inline))
@@ -194,17 +240,9 @@ float trail(thread const int& s)
     {
         return 0.89999997615814208984375;
     }
-    if (s == 4)
-    {
-        return 0.800000011920928955078125;
-    }
-    if (((s == 15) || (s == 8)) || (s == 14))
+    if (s == 8)
     {
         return 0.7200000286102294921875;
-    }
-    if (s == 26)
-    {
-        return 0.550000011920928955078125;
     }
     return 0.0;
 }
@@ -223,11 +261,15 @@ fragment composite_fs_out composite_fs(composite_fs_in in [[stage_in]], constant
     float param = F.show.x;
     float m = sat(param);
     int s = int(F.ids.x);
+    float R0 = length(p);
+    float k0 = R0 - (F.clock.z * 2.599999904632568359375);
+    float k1 = R0 - ((1.0 - F.show.y) * 2.400000095367431640625);
+    float2 bend = (p / float2(fast::max(R0, 0.0500000007450580596923828125))) * (((0.0199999995529651641845703125 * F.hit.x) * exp(((-k0) * k0) * 60.0)) + (((0.04500000178813934326171875 * F.show.y) * step(0.001000000047497451305389404296875, F.show.y)) * exp(((-k1) * k1) * 45.0)));
     float3 c;
     if (m >= 0.999000012874603271484375)
     {
-        float2 param_1 = in.uv;
-        c = A(param_1, uA, uASmplr);
+        float2 param_1 = in.uv - ((bend / float2(asp, 1.0)) * 0.5);
+        c = AA(param_1, F, uA, uASmplr);
     }
     else
     {
@@ -282,12 +324,12 @@ fragment composite_fs_out composite_fs(composite_fs_in in [[stage_in]], constant
                     {
                         float b = floor(in.uv.y * 28.0);
                         float param_16 = b + floor(F.clock.x * 18.0);
-                        float _651 = h11(param_16);
-                        float j = ((_651 - 0.5) * bump) * 0.3499999940395355224609375;
+                        float _908 = h11(param_16);
+                        float j = ((_908 - 0.5) * bump) * 0.3499999940395355224609375;
                         float2 q_1 = float2(fract(in.uv.x + j), in.uv.y);
                         float param_17 = (b * 1.7000000476837158203125) + 3.0;
-                        float _671 = h11(param_17);
-                        float w = step(_671, e);
+                        float _928 = h11(param_17);
+                        float w = step(_928, e);
                         float2 param_18 = q_1;
                         float2 param_19 = q_1;
                         float3 x = mix(B(param_18, uB, uBSmplr), A(param_19, uA, uASmplr), float3(w));

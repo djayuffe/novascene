@@ -4,11 +4,20 @@ TEX(3) uniform sampler2D uB;        // previous chapter (valid while mixing)
 TEX(4) uniform sampler2D uPrev;     // last composite, for trails
 vec3 A(vec2 q){return texture(uA,rt(clamp(q,0.001,.999))).rgb;}
 vec3 B(vec2 q){return texture(uB,rt(clamp(q,0.001,.999))).rgb;}
+// Edge antialiasing (FXAA) on the chapter image, in a tone-compressed space so HDR edges resolve too.
+vec3 C(vec2 q){vec3 c=A(q);return c/(1.+max(c.r,max(c.g,c.b)));}
+vec3 AA(vec2 q){vec2 t=1./F.res.xy;const vec3 L=vec3(.299,.587,.114);vec3 m=C(q);
+  vec2 u=t*.5;float a=dot(C(q+u*vec2(-1,1)),L),b=dot(C(q+u),L),c=dot(C(q-u),L),d=dot(C(q+u*vec2(1,-1)),L),e=dot(m,L),lo=min(e,min(min(a,b),min(c,d))),hi=max(e,max(max(a,b),max(c,d)));
+  if(hi-lo<max(.03,hi*.12))return A(q);
+  vec2 g=vec2(-((a+b)-(c+d)),(a+c)-(b+d));g=clamp(g/(min(abs(g.x),abs(g.y))+max((a+b+c+d)*.03,.008)),-8.,8.)*t;
+  vec3 x=.5*(C(q-g*.1667)+C(q+g*.1667)),y=x*.5+.25*(C(q-g*.5)+C(q+g*.5));float l=dot(y,L);vec3 o=(l<lo||l>hi)?x:y;return o/max(1.-max(o.r,max(o.g,o.b)),.02);}
 float trail(int s){                 // how much light each chapter leaves behind, per 1/60 s
-  if(s==12||s==20)return .90;if(s==4)return .80;if(s==15||s==8||s==14)return .72;if(s==26)return .55;return 0.;}
+  if(s==12||s==20)return .90;if(s==8)return .72;return 0.;}
 void main(){
   float asp=F.res.z/F.res.w;vec2 p=(uv*2.-1.)*vec2(asp,1.);vec3 c;float m=sat(F.show.x);int s=int(F.ids.x);
-  if(m>=.999)c=A(uv);
+  // Shock waves: every kick bends the picture outward, every new section harder.
+  float R0=length(p),k0=R0-uPhase*2.6,k1=R0-(1.-F.show.y)*2.4;vec2 bend=p/max(R0,.05)*(.020*uKick*exp(-k0*k0*60.)+.045*F.show.y*step(.001,F.show.y)*exp(-k1*k1*45.));
+  if(m>=.999)c=AA(uv-bend/vec2(asp,1.)*.5);
   else{
     int k=int(F.ids.w);float e=smoothstep(0.,1.,m),bump=4.*m*(1.-m);vec3 edge=palL(look(s),.45)*2.2;
     if(k==0){vec2 n=normalize(vec2(1.,.35));float d=dot(p,n)/(asp+.35)+.10*noise(p*6.)-(e*2.5-1.25);c=mix(A(uv),B(uv),smoothstep(-.03,.03,d))+edge*glow(d,.02);}

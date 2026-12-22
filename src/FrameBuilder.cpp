@@ -24,8 +24,20 @@ void FrameBuilder::writeText(int scene) {
   std::fill_n(text_ + 9 * kTextW + 8 * 16, 16, uint8_t(0)); put(8 * 16, 9, n.substr(0, 15)); text_[9 * kTextW + 8 * 16 + 15] = uint8_t(std::min<size_t>(n.size(), 15));
   textScene_ = scene; in_.textDirty = true;
 }
+void FrameBuilder::slot(int x, int y, int cells, const std::string& s) {
+  uint8_t* d = text_ + y * kTextW + x; const int n = std::min(int(s.size()), cells - 1);
+  for (int i = 0; i < cells - 1; ++i) { const int ch = i < n ? std::toupper(static_cast<unsigned char>(s[size_t(i)])) - 32 : 0; d[i] = uint8_t(ch > 0 && ch < 64 ? ch : 0); }
+  d[cells - 1] = uint8_t(n); uiDirty_ = true;
+}
+void FrameBuilder::setUi(const Ui& u) {
+  for (int i = 0; i < 12; ++i) if (u.line[size_t(i)] != ui_.line[size_t(i)]) slot(i * 42, 12, 42, u.line[size_t(i)]);
+  if (u.now != ui_.now) slot(0, 13, 64, u.now);
+  if (u.help != ui_.help) slot(64, 13, 64, u.help);
+  if (u.status != ui_.status) slot(128, 13, 64, u.status);
+  ui_ = u;
+}
 const FrameInput& FrameBuilder::build(const MusicalControls& c, const SceneState& s, double dt, int sw, int sh, int ow, int oh, float q) {
-  in_.textDirty = textScene_ != int(s.current) || in_.text == nullptr;
+  in_.textDirty = textScene_ != int(s.current) || in_.text == nullptr || uiDirty_; uiDirty_ = false;
   if (textScene_ != int(s.current)) writeText(int(s.current));
   // Phases are integrated, never "time * speed": a changing speed must not teleport the picture.
   eSmooth_ += (c.energy - eSmooth_) * float(1.0 - std::exp(-dt * 4.0));
@@ -47,6 +59,7 @@ const FrameInput& FrameBuilder::build(const MusicalControls& c, const SceneState
   const float a = float(spin_) * .4f, R = 3.2f - .5f * c.drop, roll = .05f * std::sin(float(energy_) * .23f) + .05f * c.kick * std::exp(-5.f * c.beatPhase) + .04f * c.pan;
   const V3 ro{std::sin(a) * R, 1.f + .3f * std::sin(float(energy_) * .17f), std::cos(a) * R}, f = norm(sub({0, .1f, 0}, ro)), r = norm(cross(f, {0, 1, 0})), u = cross(r, f);
   b.camP = {ro.x, ro.y, ro.z, roll}; b.camR = {r.x, r.y, r.z, float(std::clamp(dt, 0.0, .1))}; b.camU = {u.x, u.y, u.z, s.transitionSpeed}; b.camF = {f.x, f.y, f.z, 1.5f + .1f * c.kick};
+  b.menu = {ui_.open, float(ui_.selected), float(ui_.lines), ui_.nowShown}; b.deck = {ui_.bpmA, ui_.bpmB, ui_.fade, float(ui_.state)};
   std::copy_n(c.spectrum, 64, b.spec); std::copy_n(c.wave, 128, b.wave);
   histAcc_ += dt;
   if (histAcc_ > 1.0 / 30.0) {
@@ -54,6 +67,7 @@ const FrameInput& FrameBuilder::build(const MusicalControls& c, const SceneState
     std::memmove(hist_ + kHistW, hist_, sizeof(uint16_t) * kHistW * (kHistH - 1));
     for (int i = 0; i < kHistW; ++i) { const float v = (c.spectrum[std::max(0, i - 1)] + 2.f * c.spectrum[i] + c.spectrum[std::min(63, i + 1)]) * .25f; hist_[i] = uint16_t(clamp01(v) * 65535.f); }
   }
+  in_.dt = dt; in_.simOnly = false;
   in_.text = text_; in_.history = hist_;
   return in_;
 }

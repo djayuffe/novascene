@@ -2,7 +2,7 @@
 namespace ss::demo {
 Frame at(double t,double dt){
   Frame f;const long rows=long(t/kRow);
-  f.snap={t,int(rows/64),int(rows/64),int(rows%64),6,125,uint64_t(rows)+1};
+  f.snap={t,int(rows/64),int(rows/64),int(rows%64),6,125,uint64_t(rows)+1};f.snap.rowSeconds=kRow;f.snap.rowStart=double(rows)*kRow;f.snap.rowsPlayed=rows;
   const double beat=t/(4*kRow),bar=beat/4;const float ph=float(beat-std::floor(beat));const int b=int(std::floor(beat))&3;
   auto crossed=[&](double period,double off){return std::floor((t-off)/period)!=std::floor((t-dt-off)/period);};
   AudioImpulse&i=f.imp;

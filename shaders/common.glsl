@@ -25,6 +25,8 @@ BLOCK(0) uniform Frame{
   vec4 camR;   // right, dt
   vec4 camU;   // up, wipe
   vec4 camF;   // forward, focal length
+  vec4 menu;   // list open 0..1, selected line, lines, now-playing 0..1
+  vec4 deck;   // bpm out, bpm in, crossfade 0..1, state
   vec4 spec[16];
   vec4 wave[32];
 }F;
@@ -62,6 +64,8 @@ vec2 rt(vec2 q){
   return q;
 #endif
 }
+#endif
+
 float spec(int i){i=clamp(i,0,63);return F.spec[i>>2][i&3];}
 float specAt(float x){x=clamp(x,0.,1.)*63.;int i=int(x);return mix(spec(i),spec(i+1),fract(x));}
 float waveAt(float x){x=clamp(x,0.,1.)*126.99;int i=int(x);
@@ -84,7 +88,6 @@ const mat2 M2=mat2(1.6,1.2,-1.2,1.6);
 float fbm(vec2 p,int n){float v=0.,a=.5;for(int i=0;i<n;i++){v+=a*noise(p);p=M2*p+7.3;a*=.5;}return v;}
 float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
 float beatPulse(){return exp(-5.*uPhase);}
-float line(float d,float w){return 1.-smoothstep(w,w+max(fwidth(d),1e-4)*1.5,d);}
 float seg(vec2 p,vec2 a,vec2 b){vec2 e=b-a;return length(p-a-e*sat(dot(p-a,e)/max(dot(e,e),1e-6)));}
 float glow(float d,float w){return w*w/(d*d+w*w);}
 
@@ -99,6 +102,22 @@ vec3 pal(float t){return palL(look(kScene),t);}
 vec3 hot(float t){int l=look(kScene);return mix(LB[l],LC[l],.5+.5*sin(TAU*t));}  // never dark
 vec3 rainbow(float t){return .5+.5*cos(TAU*(t+vec3(0,.33,.67)));}
 
+// ---- geometry shared by the image and the bodies drawn over it ----
+void basis(vec3 ro,vec3 ta,out vec3 r,out vec3 u,out vec3 f){f=normalize(ta-ro);r=normalize(cross(f,vec3(0,1,0)));u=cross(r,f);}
+vec2 proj3(vec3 x,vec3 ro,vec3 ta,float fl,float roll,out float z){vec3 r,u,f;basis(ro,ta,r,u,f);x-=ro;z=dot(x,f);return vec2(dot(x,r),dot(x,u))*(fl+.12*uKick)/max(z,.05)*rot(F.camP.w)*rot(roll);}
+void galaxyCam(out vec3 ro,out vec3 ta){ro=vec3(sin(uSpin*.25)*2.7,1.75+.5*sin(uFlow*.1),cos(uSpin*.25)*2.7);ta=vec3(0);}
+void shell(int b,out vec2 o,out float u,out float id,out float hue){float f=float(b),T=uFlow*.33+f/10.;id=floor(T);u=fract(T);vec2 h=h22(vec2(id,f)*3.7+1.);o=vec2((h.x-.5)*2.7,.05+h.y*.62);hue=h.x;}
+// Mirror ball room: camera at z=3.2 looking down -z.
+const vec3 BALL=vec3(0.,.12,0.),ROOM=vec3(3.4,2.,3.2);const float BALLR=.62;
+vec2 ballProj(vec3 x){return x.xy*3.2/max(3.2-x.z,.1);}
+vec3 lamp(int k){return k==0?vec3(-2.6,1.7,2.4):k==1?vec3(2.7,1.5,2.0):k==2?vec3(-2.2,-1.2,2.6):vec3(1.6,1.8,-1.4);}
+vec3 lampCol(int k){return k==0?LB[0]*1.5:k==1?LC[1]*1.3:k==2?LC[0]*1.2:vec3(1.2,1.1,1.);}
+float lampLevel(int k){return .45+1.3*spec(k*11+2)+.5*uKick;}
+// Facet (ix,iy) of a row with n tiles: outward position "at" and its slightly misaligned mirror normal.
+vec3 facet(float ix,float iy,float n,out vec3 at){float la=(iy+.5)/22.*PI,lo=(ix+.5)/n*TAU;at=vec3(cos(la)*cos(lo),sin(la),cos(la)*sin(lo));
+  vec2 h=h22(vec2(ix,iy)+60.)-.5;vec3 m=normalize(at+vec3(h.x,h.y,h.x*h.y)*.10);at.xz*=rot(uSpin*1.2);at.yz*=rot(-.32);m.xz*=rot(uSpin*1.2);m.yz*=rot(-.32);return m;}
+
+#ifndef VERTEX_STAGE
 // ---- text: uText row 0 greetings, 1 ticker, 2-8 font rows, 9 = 16-char strings ----
 TEX(1) uniform usampler2D uText;
 int chr(int x,int y){return int(texelFetch(uText,ivec2(x,y),0).r);}

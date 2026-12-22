@@ -1,56 +1,43 @@
 #include "Audio.hpp"
 namespace ss {
-bool AudioPlayer::open(const std::filesystem::path&p){
-  close();
-  std::ifstream f(p,std::ios::binary);
-  if(!f){std::cerr<<"Missing music: "<<p<<'\n';return false;}
-  const std::vector<char>d((std::istreambuf_iterator<char>(f)),{});
-  if(d.size()<48||std::memcmp(d.data()+44,"SCRM",4)!=0)std::cerr<<"Note: not an S3M module: "<<p<<'\n';
-  mod_=openmpt_module_create_from_memory2(d.data(),d.size(),nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr);
-  if(!mod_){std::cerr<<"libopenmpt rejected: "<<p<<'\n';return false;}
-  duration_=openmpt_module_get_duration_seconds(mod_);orders_=int(openmpt_module_get_num_orders(mod_));
-  openmpt_module_set_repeat_count(mod_,-1);   // the show loops with the song
-  SDL_AudioSpec want{},got{};
-  want.freq=48000;want.format=AUDIO_F32SYS;want.channels=2;want.samples=512;want.callback=&AudioPlayer::callback;want.userdata=this;
-  dev_=SDL_OpenAudioDevice(nullptr,0,&want,&got,SDL_AUDIO_ALLOW_FREQUENCY_CHANGE);
-  if(!dev_){std::cerr<<"SDL_OpenAudioDevice: "<<SDL_GetError()<<'\n';close();return false;}
-  rate_=got.freq;analyzer_.reset(rate_);
-  seekSec_=-1.0;seekPos_=-1;kick_=snare_=hat_=0.f;
-  SDL_PauseAudioDevice(dev_,0);
+AudioPlayer::Loaded AudioPlayer::load(std::filesystem::path p, std::optional<TrackInfo> known) {
+  Loaded l; l.info = known ? known : analyze(p); if (l.info) l.m = loadModule(p); return l;
+}
+bool AudioPlayer::open(Library& lib, int track) {
+  close(); lib_ = &lib; if (track < 0 || track >= lib.size()) return false;
+  const Track& t = lib.tracks()[size_t(track)]; Loaded l = load(t.path, t.info);
+  if (!l.m) { std::cerr << "Cannot play " << t.path << '\n'; return false; }
+  lib.setInfo(track, *l.info);
+  SDL_AudioSpec want{}, got{}; want.freq = 48000; want.format = AUDIO_F32SYS; want.channels = 2; want.samples = 512; want.userdata = this;
+  want.callback = [](void* u, Uint8* s, int len) { static_cast<AudioPlayer*>(u)->mix_->render(reinterpret_cast<float*>(s), len / int(2 * sizeof(float))); };
+  mix_ = std::make_unique<Mixer>();
+  dev_ = SDL_OpenAudioDevice(nullptr, 0, &want, &got, SDL_AUDIO_ALLOW_FREQUENCY_CHANGE);
+  if (!dev_) { std::cerr << "SDL_OpenAudioDevice: " << SDL_GetError() << '\n'; openmpt_module_destroy(l.m); mix_.reset(); return false; }
+  mix_->setRate(got.freq); mix_->play(l.m, *l.info, track, Mixer::Mode::Cut); SDL_PauseAudioDevice(dev_, 0);
   return true;
 }
-void AudioPlayer::close(){
-  if(dev_){SDL_CloseAudioDevice(dev_);dev_=0;}   // returns after the last callback has finished
-  if(mod_){openmpt_module_destroy(mod_);mod_=nullptr;}
-  duration_=0.0;orders_=0;
+void AudioPlayer::close() {
+  if (job_.valid()) { Loaded l = job_.get(); if (l.m) openmpt_module_destroy(l.m); }
+  if (dev_) { SDL_CloseAudioDevice(dev_); dev_ = 0; }   // returns after the last callback has finished
+  mix_.reset(); loading_ = queued_ = asked_ = -1;
 }
-void AudioPlayer::play(bool yes){if(dev_)SDL_PauseAudioDevice(dev_,yes?0:1);}
-void AudioPlayer::seek(double s){if(mod_)seekSec_=std::clamp(s,0.0,std::max(0.0,duration_-0.05));}
-void AudioPlayer::seekOrder(int o,int r){if(mod_)seekPos_=std::clamp(o,0,std::max(0,orders_-1))*64+std::clamp(r,0,63);}
-TrackerSnapshot AudioPlayer::snapshot()const{return {seconds_,order_,pattern_,row_,speed_,tempo_,serial_};}
-AudioImpulse AudioPlayer::impulse(){
-  const AudioFeatures&f=out_.latest();AudioImpulse i;
-  i.kick=kick_.exchange(0.f);i.snare=snare_.exchange(0.f);i.hat=hat_.exchange(0.f);
-  i.low=f.low;i.mid=f.mid;i.high=f.high;i.level=f.level;i.bass=f.low;i.melody=f.mid;
-  return i;
+void AudioPlayer::choose(int track, Mixer::Mode mode) {
+  if (!dev_ || track < 0 || track >= lib_->size()) return;
+  if (job_.valid()) { queued_ = track; queuedMode_ = mode; return; }
+  const Track& t = lib_->tracks()[size_t(track)]; loading_ = track; mode_ = mode;
+  job_ = std::async(std::launch::async, &AudioPlayer::load, t.path, t.info);
 }
-void AudioPlayer::callback(void*u,Uint8*s,int len){
-  static_cast<AudioPlayer*>(u)->render(reinterpret_cast<float*>(s),std::max(0,len)/int(2*sizeof(float)));
-}
-void AudioPlayer::render(float*out,int frames){
-  if(frames<=0)return;
-  // exchange, not load + store: a seek that lands in between must not be lost.
-  if(const double t=seekSec_.exchange(-1.0);t>=0.0)openmpt_module_set_position_seconds(mod_,t);
-  if(const int p=seekPos_.exchange(-1);p>=0)openmpt_module_set_position_order_row(mod_,p/64,p%64);
-  const size_t n=openmpt_module_read_interleaved_float_stereo(mod_,rate_,size_t(frames),out);
-  std::fill(out+n*2,out+size_t(frames)*2,0.f);
-  const auto o=analyzer_.process(out,frames);
-  auto raise=[](std::atomic<float>&a,float v){if(v>0.f){float c=a.load(std::memory_order_relaxed);while(c<v&&!a.compare_exchange_weak(c,v)){}}};
-  raise(kick_,o.kick);raise(snare_,o.snare);raise(hat_,o.hat);
-  out_.publish(analyzer_.features());
-  seconds_=openmpt_module_get_position_seconds(mod_);order_=int(openmpt_module_get_current_order(mod_));
-  pattern_=int(openmpt_module_get_current_pattern(mod_));row_=int(openmpt_module_get_current_row(mod_));
-  speed_=int(openmpt_module_get_current_speed(mod_));tempo_=int(std::lround(openmpt_module_get_current_tempo2(mod_)));
-  serial_.fetch_add(1);
+void AudioPlayer::poll(bool autoMix) {
+  if (!dev_) return;
+  mix_->collect();
+  if (job_.valid() && job_.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+    Loaded l = job_.get(); const int t = loading_; loading_ = -1;
+    if (l.m) { lib_->setInfo(t, *l.info); if (queued_ < 0) mix_->play(l.m, *l.info, t, mode_); else openmpt_module_destroy(l.m); }
+    else std::cerr << "Cannot play " << lib_->tracks()[size_t(t)].path << '\n';
+    if (queued_ >= 0) { const int q = queued_; queued_ = -1; choose(q, queuedMode_); }
+  }
+  const MixStatus s = mix_->status();
+  if (!s.wantNext) asked_ = -1;
+  else if (autoMix && lib_->size() > 1 && loading_ < 0 && asked_ != s.track) { asked_ = s.track; choose((s.track + 1) % lib_->size(), Mixer::Mode::Mix); }
 }
 }

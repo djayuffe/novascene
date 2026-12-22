@@ -1,31 +1,24 @@
 #pragma once
-#include "Spectrum.hpp"
+#include "Mixer.hpp"
 #include <SDL.h>
-#include <libopenmpt/libopenmpt.h>
+#include <future>
 namespace ss {
-class AudioPlayer{
+// SDL output for the mixer, plus the background loading that feeds it.
+class AudioPlayer {
 public:
-  ~AudioPlayer(){close();}
-  bool open(const std::filesystem::path&p);
+  ~AudioPlayer() { close(); }
+  bool open(Library& lib, int track);              // analyses and starts one track
   void close();
-  void play(bool yes);
-  // Seeks are requests: only the audio thread touches the module once it plays.
-  void seek(double sec);
-  void seekOrder(int order,int row=0);
-  TrackerSnapshot snapshot()const;
-  AudioImpulse impulse();                 // consumes pending onsets; one reader
-  const AudioFeatures& features(){return out_.latest();}
-  double duration()const{return duration_;}
-  int orders()const{return orders_;}
-  bool valid()const{return mod_!=nullptr;}
+  void play(bool yes) { if (dev_) SDL_PauseAudioDevice(dev_, yes ? 0 : 1); }
+  void choose(int track, Mixer::Mode mode);        // loads and analyses on a worker, then hands over
+  void poll(bool autoMix);                         // call once per frame
+  int loading() const { return loading_; }
+  Mixer& mixer() { return *mix_; }
+  bool valid() const { return dev_ != 0; }
 private:
-  static void callback(void*,Uint8*,int);
-  void render(float*out,int frames);
-  openmpt_module*mod_{};SDL_AudioDeviceID dev_{};int rate_{48000};double duration_{};int orders_{};
-  std::atomic<double>seconds_{};std::atomic<int>order_{},pattern_{},row_{},speed_{6},tempo_{125};
-  std::atomic<uint64_t>serial_{};
-  std::atomic<double>seekSec_{-1.0};std::atomic<int>seekPos_{-1};
-  std::atomic<float>kick_{},snare_{},hat_{};
-  SpectrumAnalyzer analyzer_;TripleBuffer<AudioFeatures>out_;
+  struct Loaded { openmpt_module* m{}; std::optional<TrackInfo> info; };
+  static Loaded load(std::filesystem::path p, std::optional<TrackInfo> known);
+  Library* lib_{}; std::unique_ptr<Mixer> mix_; SDL_AudioDeviceID dev_{};
+  std::future<Loaded> job_; int loading_{-1}, queued_{-1}, asked_{-1}; Mixer::Mode mode_{}, queuedMode_{};
 };
 }

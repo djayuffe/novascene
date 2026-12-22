@@ -5,6 +5,11 @@
 #include "FrameBlock.hpp"
 #include "Timeline.hpp"
 namespace ss {
+struct Ui {                                       // what the HUD shows about the music
+  float open{}, nowShown{}; int selected{}, lines{};
+  std::array<std::string, 12> line; std::string now, help, status;
+  float bpmA{}, bpmB{}, fade{}; int state{};
+};
 class FrameBuilder {
 public:
   explicit FrameBuilder(float seed);
@@ -12,9 +17,12 @@ public:
   const FrameInput& build(const MusicalControls& c, const SceneState& s, double dt, int sceneW, int sceneH, int outW, int outH, float quality);
   void setLogo(int cards, float aspect) { cards_ = cards; aspect_ = aspect; }
   void setHud(bool on) { hud_ = on; }
+  void setUi(const Ui& u);
   bool hud() const { return hud_; }
 private:
   void writeText(int scene);
+  void slot(int x, int y, int cells, const std::string& s);   // text plus its length in the last cell
+  Ui ui_; bool uiDirty_{};
   FrameInput in_; float seed_; bool hud_{true}; int cards_{0}; float aspect_{16.f / 9.f};
   double energy_{}, bass_{}, kick_{}, spin_{}, histAcc_{}; float eSmooth_{}; int textScene_{-1};
   int greetLen_{}, tickLen_{}, curStart_{}, curLen_{};

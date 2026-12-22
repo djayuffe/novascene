@@ -65,6 +65,8 @@ struct Frame
     float4 camR;
     float4 camU;
     float4 camF;
+    float4 menu;
+    float4 deck;
     float4 spec[16];
     float4 wave[32];
 };

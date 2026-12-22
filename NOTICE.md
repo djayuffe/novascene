@@ -6,5 +6,5 @@ This repository contains the NovaScene macOS/OpenGL demo engine, shaders,
 documentation, build scripts and validation material. Third-party dependencies
 remain under their own licenses.
 
-The intended Starshine S3M module is not relicensed by this repository. Use
-`assets/fetch_starshine.py` or provide your own compatible module at runtime.
+No music is part of this repository. `assets/fetch_music.py` downloads modules that
+belong to their authors, for playback. Ask them before you redistribute any.

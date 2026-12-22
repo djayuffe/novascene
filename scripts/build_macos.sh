@@ -4,10 +4,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 command -v xcrun >/dev/null || { echo "Xcode Command Line Tools required: xcode-select --install" >&2; exit 2; }
 command -v brew >/dev/null || { echo "Homebrew required: https://brew.sh" >&2; exit 2; }
 for p in cmake ninja pkg-config sdl2 libopenmpt; do brew list --versions "$p" >/dev/null 2>&1 || brew install "$p"; done
-if [[ ! -f assets/music.s3m ]]; then
-  echo "assets/music.s3m absent; attempting Starshine fetch..."
-  python3 assets/fetch_starshine.py || echo "Fetch unavailable; visual-only build will still be produced."
-fi
+python3 assets/fetch_music.py || echo "No music fetched; the show runs on its built-in beat until you add some."
 ./scripts/make_macos_icon.sh
 ARCHS="${NOVA_ARCHS:-$(uname -m)}"
 # Homebrew bottles are built against the current supported macOS SDK baseline.

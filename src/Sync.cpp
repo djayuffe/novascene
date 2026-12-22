@@ -18,18 +18,13 @@ MusicalControls SyncEngine::update(const TrackerSnapshot&s,const AudioImpulse&im
   kick_=std::max(kick_,imp.kick);snare_=std::max(snare_,imp.snare);hat_=std::max(hat_,imp.hat);
   bass_=std::max(bass_,imp.bass*0.85f);melody_=std::max(melody_,imp.melody);
   level_+=(clamp01(imp.level)-level_)*float(1.0-std::exp(-dt*3.0));
-  if(first_){first_=false;rowStart_=s.seconds;}
-  else{
-    if(s.pattern!=prev_.pattern||s.order!=prev_.order)drop_=1.f;
-    if(s.row!=prev_.row||s.order!=prev_.order||s.seconds<rowStart_)rowStart_=s.seconds;
-  }
-  prev_=s;
-  // Four rows per beat, interpolated inside the row so the phase is a ramp, not four steps.
-  const double rowSeconds=2.5*std::max(1,s.speed)/std::max(32,s.tempo);
-  const float inRow=std::min(0.999f,clamp01(float((s.seconds-rowStart_)/rowSeconds)));
+  if(!first_&&(s.pattern!=prev_.pattern||s.order!=prev_.order||s.deck!=prev_.deck))drop_=1.f;
+  first_=false;prev_=s;
+  const float inRow=std::min(0.999f,clamp01(float((s.seconds-s.rowStart)/std::max(1e-3,s.rowSeconds))));
+  const int beat=std::max(1,s.beatRows),inBeat=((s.row-s.beatOffset)%beat+beat)%beat;
   MusicalControls c;
   c.seconds=s.seconds;c.order=s.order;c.pattern=s.pattern;c.row=s.row;
-  c.beatPhase=(float(s.row&3)+inRow)*0.25f;
+  c.beatPhase=std::min(0.9999f,(float(inBeat)+inRow)/float(beat));c.inRow=inRow;
   c.beat=std::pow(1.0f-c.beatPhase,6.0f);
   c.kick=kick_;c.snare=snare_;c.hat=hat_;c.bass=bass_;c.melody=melody_;c.drop=drop_;
   c.low=low_;c.mid=mid_;c.high=high_;c.stereo=clamp01(imp.level);

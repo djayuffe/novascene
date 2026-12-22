@@ -17,7 +17,9 @@ gen() { # file stage name
     spirv-cross "$T/x.spv" --msl --msl-version 20100 --msl-decoration-binding --rename-entry-point main "$3" "$2"; } > "$DST/$3.metal"
 }
 gen fullscreen.vert vert fullscreen_vs
-for f in scene composite bloom_down bloom_up post; do gen $f.frag frag ${f}_fs; done
+gen points.vert vert points_vs
+gen points.frag frag points_fs
+for f in scene sim composite bloom_down bloom_up post; do gen $f.frag frag ${f}_fs; done
 if [[ $CHECK == 1 ]]; then
   # Comments and temporaries differ between tool versions; the interface must not.
   for f in "$DST"/*.metal; do b="$(basename "$f")"; for x in "$f" "$OUT/$b"; do grep -oE '\[\[(buffer|texture|sampler|function_constant)\([0-9]+\)\]\]' "$x" | sort -u || true; done | sort | uniq -c | awk '$1!=2{bad=1} END{exit bad}' || { echo "stale: $b" >&2; exit 1; }; done
