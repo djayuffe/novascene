@@ -41,10 +41,10 @@ int main() {
     if (!a.open(path)) return fail("open", 0);
     if (a.orders() != 24) return fail("orders", a.orders());
     tl.setSongOrders(a.orders());
-    int kicks = 0, snares = 0, hats = 0, drops = 0; float peak = 0, lit = 0; const double from = a.snapshot().seconds;
+    int kicks = 0, snares = 0, hats = 0; float peak = 0, lit = 0; const double from = a.snapshot().seconds;
     for (int f = 0; f < 420; ++f) {
       const auto i = a.impulse(); kicks += i.kick > 0; snares += i.snare > 0; hats += i.hat > 0;
-      const auto c = sync.update(a.snapshot(), i, 1.0 / 60); peak = std::max(peak, c.kick); drops += c.drop > .99f;
+      const auto c = sync.update(a.snapshot(), i, 1.0 / 60); peak = std::max(peak, c.kick);
       for (float v : a.features().spectrum) lit = std::max(lit, v);
       std::this_thread::sleep_for(std::chrono::microseconds(16667));
     }
