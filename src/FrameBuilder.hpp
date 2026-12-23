@@ -16,6 +16,7 @@ public:
   // sceneW/H = scene target, outW/H = drawable. dt = 0 while paused.
   const FrameInput& build(const MusicalControls& c, const SceneState& s, double dt, int sceneW, int sceneH, int outW, int outH, float quality);
   void setLogo(int cards, float aspect) { cards_ = cards; aspect_ = aspect; }
+  void setScroll(std::string text);                           // every scroller shows this
   void setHud(bool on) { hud_ = on; }
   void setUi(const Ui& u);
   bool hud() const { return hud_; }
@@ -25,7 +26,7 @@ private:
   Ui ui_; bool uiDirty_{};
   FrameInput in_; float seed_; bool hud_{true}; int cards_{0}; float aspect_{16.f / 9.f};
   double energy_{}, bass_{}, kick_{}, spin_{}, histAcc_{}; float eSmooth_{}; int textScene_{-1};
-  int greetLen_{}, tickLen_{}, curStart_{}, curLen_{};
+  int scrollLen_{};
   uint8_t text_[kTextW * kTextH]{}; uint16_t hist_[kHistW * kHistH]{};
 };
 // Follows the audio clock without its 10 ms callback steps, so motion does not judder.

@@ -17,7 +17,7 @@ struct MetalRenderer::Impl {
   id<MTLSamplerState> smp = nil; NSMutableDictionary<NSString*, id<MTLLibrary>>* libs = nil;
   std::array<PSO, size_t(Timeline::kSceneCount)> scene{};
   std::array<PSO, size_t(Timeline::kSceneCount)> points{}; std::array<PSO, 32> sim{};
-  struct State { Tex t[2] = {nil, nil}; int cur = 0; bool live = false; } buf[kBufCount]; SimClock clock; int flowOwner = -1;
+  struct State { Tex t[2] = {nil, nil}; int cur = 0; bool live = false; } buf[kBufCount]; SimClock clock; int owner[kBufCount]{};
   PSO comp = nil, down0 = nil, down = nil, up = nil, post = nil;
   Tex a = nil, b = nil, mix[2] = {nil, nil}, bloom[kLevels] = {}, logo = nil, shot = nil;
   Tex text[kInFlight] = {}, hist[kInFlight] = {}; bool textStale[kInFlight] = {true, true, true};
@@ -76,14 +76,12 @@ struct MetalRenderer::Impl {
   }
   void simulate(id<MTLCommandBuffer> cb, int id, int steps, const FrameBlock& blk) {
     if (simOf(id) == Sim::None) return;
-    const bool flow = simOf(id) == Sim::Flow;
     for (int i = 0; i < kBufCount; ++i) if (usesBuf(id, i)) {
-      int w = 0, h = 0; bufSize(i, blk.res.z / blk.res.w, w, h); bool wipe = !buf[i].live || (flow && flowOwner != id);
+      int w = 0, h = 0; bufSize(i, blk.res.z / blk.res.w, w, h); bool wipe = !buf[i].live || owner[i] != id;
       for (int k = 0; k < 2; ++k) wipe |= fit(buf[i].t[k], isFloat32(i) ? MTLPixelFormatRGBA32Float : MTLPixelFormatRGBA16Float, w, h);
       if (wipe) for (int k = 0; k < 2; ++k) clear(cb, buf[i].t[k]);
-      buf[i].live = true;
+      buf[i].live = true; owner[i] = id;
     }
-    if (flow) flowOwner = id;
     while (steps-- > 0) stepSim(id, [&](int variant, int dst, std::initializer_list<int> src) {
       Tex in[2] = {nil, nil}; int n = 0; for (int i : src) in[n++] = now(i);
       pass(cb, sim[size_t(variant)], buf[dst].t[buf[dst].cur ^ 1], blk, {in[0], in[1] ? in[1] : in[0]}); buf[dst].cur ^= 1; });
@@ -110,7 +108,7 @@ bool MetalRenderer::init(SDL_Window* win, const std::filesystem::path& res, bool
     d.comp = d.pipeline("composite_fs", 0, hdr); d.down0 = d.pipeline("bloom_down_fs", 1, blm); d.down = d.pipeline("bloom_down_fs", 0, blm);
     d.up = d.pipeline("bloom_up_fs", 0, blm, true); d.post = d.pipeline("post_fs", 0, MTLPixelFormatBGRA8Unorm);
     if (!d.comp || !d.down0 || !d.down || !d.up || !d.post || !d.library("scene_fs") || !d.library("points_vs") || !d.library("points_fs")) return false;
-    for (int v : kSimVariants) if (!(d.sim[size_t(v)] = d.pipeline("sim_fs", v, v == 6 || v == 7 ? MTLPixelFormatRGBA32Float : hdr))) return false;
+    for (int v : kSimVariants) if (!(d.sim[size_t(v)] = d.pipeline("sim_fs", v, isFloat32Pass(v) ? MTLPixelFormatRGBA32Float : hdr))) return false;
     // One specialised pipeline per chapter, built on all cores.
     Impl* pd = d_.get(); __block std::atomic<int>* bad = new std::atomic<int>(0);
     dispatch_apply(size_t(Timeline::kSceneCount), dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^(size_t i) { @autoreleasepool { PSO p = pd->pipeline("scene_fs", int(i), hdr); pd->scene[i] = p; if (!p) bad->fetch_add(1);

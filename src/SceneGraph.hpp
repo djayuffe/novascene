@@ -3,25 +3,33 @@
 // so the simulation and geometry passes cannot drift apart.
 #include "Timeline.hpp"
 namespace ss {
-enum Buf { kVel, kPrs, kDye, kWave, kPVel, kPPos, kBufCount };
-enum class Sim { None, Flow, Wave, Particles };
-inline constexpr int kSimH = 256, kDyeH = 512, kParticleSide = 256, kJacobi = 28, kWaveSteps = 4;
+enum Buf { kVel, kPrs, kDye, kWave, kPVel, kPPos, kState, kBufCount };
+enum class Sim { None, Flow, Wave, Particles, React, Schrodinger, Pendulum, Ice, Condensate, Spark };
+inline constexpr int kSimH = 256, kDyeH = 512, kParticleSide = 256, kJacobi = 28, kWaveSteps = 4, kStateH = 480, kReactSteps = 10, kPsiSteps = 12, kIceSteps = 9, kSparkSteps = 18;
 // Variants of shaders/sim.frag; +16 selects the fire model.
-inline constexpr int kSimVariants[] = {0, 1, 2, 3, 4, 5, 6, 7, 16, 20};
+inline constexpr int kSimVariants[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 20};
 
 inline Sim simOf(int scene) {
   switch (SceneId(scene)) {
     case SceneId::Fire: case SceneId::Fluid: return Sim::Flow;
     case SceneId::Interference: return Sim::Wave;
     case SceneId::Particles: return Sim::Particles;
+    case SceneId::Turing: return Sim::React;
+    case SceneId::WaveFunction: return Sim::Schrodinger;
+    case SceneId::Pendula: return Sim::Pendulum;
+    case SceneId::Dendrite: return Sim::Ice;
+    case SceneId::Superfluid: return Sim::Condensate;
+    case SceneId::Lichtenberg: return Sim::Spark;
     default: return Sim::None;
   }
 }
-inline bool isFloat32(int b) { return b == kPVel || b == kPPos; }
+inline bool isFloat32(int b) { return b == kPVel || b == kPPos || b == kState; }
+inline bool isFloat32Pass(int variant) { return variant >= 6 && variant <= 15; }   // what those passes write
 inline void bufSize(int b, float aspect, int& w, int& h) {
-  if (isFloat32(b)) { w = h = kParticleSide; return; }
+  if (b == kPVel || b == kPPos) { w = h = kParticleSide; return; }
   h = b == kDye || b == kWave ? kDyeH : kSimH;
   if (b == kWave) h = 384;
+  if (b == kState) h = kStateH;
   w = std::clamp(int(std::lround(float(h) * aspect)) & ~1, 16, 4 * h);
 }
 // Quads drawn by shaders/points.vert on top of the chapter image.
@@ -48,6 +56,12 @@ template <class Run> void stepSim(int scene, Run&& run) {
       run(3, kVel, {kVel, kPrs}); run(4 + f, kDye, {kDye, kVel}); break;
     case Sim::Wave: for (int i = 0; i < kWaveSteps; ++i) run(5, kWave, {kWave}); break;
     case Sim::Particles: run(6, kPVel, {kPPos, kPVel}); run(7, kPPos, {kPPos, kPVel}); break;
+    case Sim::React: for (int i = 0; i < kReactSteps; ++i) run(8, kState, {kState}); break;
+    case Sim::Schrodinger: for (int i = 0; i < kPsiSteps; ++i) { run(9, kState, {kState}); run(10, kState, {kState}); } break;
+    case Sim::Ice: for (int i = 0; i < kIceSteps; ++i) run(12, kState, {kState}); break;
+    case Sim::Condensate: for (int i = 0; i < kPsiSteps; ++i) { run(13, kState, {kState}); run(14, kState, {kState}); } break;
+    case Sim::Spark: for (int i = 0; i < kSparkSteps; ++i) run(15, kState, {kState}); break;
+    case Sim::Pendulum: run(11, kState, {kState}); break;
     case Sim::None: break;
   }
 }
@@ -55,12 +69,13 @@ inline bool usesBuf(int scene, int b) {
   switch (simOf(scene)) {
     case Sim::Flow: return b == kVel || b == kPrs || b == kDye;
     case Sim::Wave: return b == kWave;
-    case Sim::Particles: return isFloat32(b);
+    case Sim::Particles: return b == kPVel || b == kPPos;
+    case Sim::React: case Sim::Schrodinger: case Sim::Pendulum: case Sim::Ice: case Sim::Condensate: case Sim::Spark: return b == kState;
     default: return false;
   }
 }
 // The buffer scene.frag reads as uSim.
-inline int viewOf(int scene) { return simOf(scene) == Sim::Wave ? kWave : kDye; }
+inline int viewOf(int scene) { return usesBuf(scene, kState) ? kState : simOf(scene) == Sim::Wave ? kWave : kDye; }
 // Fixed 60 Hz steps, independent of the display rate.
 class SimClock {
 public:

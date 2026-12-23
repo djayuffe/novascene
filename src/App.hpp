@@ -4,7 +4,7 @@
 #include "IRenderer.hpp"
 namespace ss {
 struct Options{
-  std::vector<std::filesystem::path> music;std::filesystem::path logo,capture;
+  std::vector<std::filesystem::path> music;std::filesystem::path logo,capture;std::string scroll;
   bool noLogo{},noHidpi{},noSync{},forceGL{},fullscreen{},noHud{},noMix{},list{};
   int width{1280},height{720},chapter{-1},track{-1};
 };

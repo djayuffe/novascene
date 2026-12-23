@@ -1,3 +1,22 @@
+# v5.5.0 - NovaScene
+
+## Added
+- Seven chapters (45-51): Wormhole, Dendrite, Lightspeed, Superfluid, Sol geometry, Lichtenberg, Hydrogen.
+- Solvers for phase-field solidification, the Gross-Pitaevskii equation and dielectric breakdown. All three
+  use the scroll text as seed, obstacle or electrode.
+
+# v5.4.0 - NovaScene
+
+## Added
+- Eight chapters (37-44): Turing, Hyperbolic, Wave function, Hopf fibres, Double pendula, Phason,
+  120-cell, Honeycomb. Three run new solvers: reaction-diffusion, the Schrodinger equation and
+  Runge-Kutta pendula, all in 32-bit float.
+- `--scroll TEXT` sets the scroll text.
+
+## Changed
+- Every scroller says UBER, including the ticker, which used to list the chapters.
+- In Turing and Wave function the scroll text is part of the simulation.
+
 # v5.3.0 - NovaScene
 
 ## Added

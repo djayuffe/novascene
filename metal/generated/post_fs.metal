@@ -447,17 +447,16 @@ fragment post_fs_out post_fs(post_fs_in in [[stage_in]], constant Frame& F [[buf
         float adv = (6.0 * H) / 7.0;
         float a = smoothstep(-0.8849999904632568359375, -0.930000007152557373046875, p.y);
         c *= (1.0 - (0.550000011920928955078125 * a));
-        float L = F.txt.y;
+        float L = F.txt.x;
         float x = mod(p.x + (F.clock.x * 0.1599999964237213134765625), L * adv);
         float2 param_12 = float2(x, p.y - y);
         int param_13 = 0;
-        int param_14 = 1;
+        int param_14 = 0;
         int param_15 = int(L);
         float param_16 = H;
         float param_17 = px;
         float t = textRow(param_12, param_13, param_14, param_15, param_16, param_17, uText, uTextSmplr);
-        float cell = floor(x / adv);
-        float on = step(F.txt.z, cell) * step(cell, (F.txt.z + F.txt.w) - 1.0);
+        float on = exp((-6.0) * fract(F.clock.z));
         int param_18 = int(F.ids.x);
         int param_19 = look(param_18, F);
         float param_20 = 0.5;
@@ -468,35 +467,35 @@ fragment post_fs_out post_fs(post_fs_in in [[stage_in]], constant Frame& F [[buf
         c = mix(c, mix(float3(0.119999997317790985107421875), hc, float3(step((in.uv.x * 2.0) - 1.0, pr))), float3(bar));
         float u = F.show.z;
         float s = smoothstep(0.014999999664723873138427734375, 0.0500000007450580596923828125, u) * (1.0 - smoothstep(0.17000000178813934326171875, 0.20999999344348907470703125, u));
-        bool _1284 = s > 0.0;
-        bool _1291;
-        if (_1284)
+        bool _1272 = s > 0.0;
+        bool _1279;
+        if (_1272)
         {
-            _1291 = int(F.ids.x) != 0;
+            _1279 = int(F.ids.x) != 0;
         }
         else
         {
-            _1291 = _1284;
+            _1279 = _1272;
         }
-        bool _1298;
-        if (_1291)
+        bool _1286;
+        if (_1279)
         {
-            _1298 = int(F.ids.x) != 13;
+            _1286 = int(F.ids.x) != 13;
         }
         else
         {
-            _1298 = _1291;
+            _1286 = _1279;
         }
-        bool _1305;
-        if (_1298)
+        bool _1293;
+        if (_1286)
         {
-            _1305 = int(F.ids.x) != 14;
+            _1293 = int(F.ids.x) != 14;
         }
         else
         {
-            _1305 = _1298;
+            _1293 = _1286;
         }
-        if (_1305)
+        if (_1293)
         {
             float2 q_1 = p - float2(((-asp) + 0.10999999940395355224609375) - ((1.0 - s) * 0.119999997317790985107421875), -0.7599999904632568359375);
             int param_21 = 8;
@@ -525,17 +524,17 @@ fragment post_fs_out post_fs(post_fs_in in [[stage_in]], constant Frame& F [[buf
     int param_35 = look(param_34, F);
     float param_36 = 0.5;
     float3 ac = (palL(param_35, param_36) * 0.60000002384185791015625) + float3(0.449999988079071044921875);
-    bool _1409 = F.menu.w > 0.0;
-    bool _1415;
-    if (_1409)
+    bool _1397 = F.menu.w > 0.0;
+    bool _1403;
+    if (_1397)
     {
-        _1415 = F.menu.x < 0.5;
+        _1403 = F.menu.x < 0.5;
     }
     else
     {
-        _1415 = _1409;
+        _1403 = _1397;
     }
-    if (_1415)
+    if (_1403)
     {
         float2 q_2 = p - float2((-asp) + 0.10999999940395355224609375, 0.89999997615814208984375);
         int param_37 = 63;
@@ -569,17 +568,17 @@ fragment post_fs_out post_fs(post_fs_in in [[stage_in]], constant Frame& F [[buf
         float2 param_51 = in.uv;
         c = mix(c, ((c * 0.1599999964237213134765625) + (uBloom.sample(uBloomSmplr, rt(param_51)).xyz * 0.0500000007450580596923828125)) + float3(0.006000000052154064178466796875, 0.008000000379979610443115234375, 0.01600000075995922088623046875), float3(box));
         int i_4 = int(floor(((-m.y) / P) + 0.5));
-        bool _1557 = i_4 >= 0;
-        bool _1564;
-        if (_1557)
+        bool _1545 = i_4 >= 0;
+        bool _1552;
+        if (_1545)
         {
-            _1564 = i_4 < int(L_1);
+            _1552 = i_4 < int(L_1);
         }
         else
         {
-            _1564 = _1557;
+            _1552 = _1545;
         }
-        if (_1564)
+        if (_1552)
         {
             float2 q_3 = float2(m.x, m.y + (float(i_4) * P));
             bool on_1 = i_4 == int(F.menu.y);

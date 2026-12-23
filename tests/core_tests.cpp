@@ -126,6 +126,15 @@ int main(int argc, char** argv) {
     CHECK((passes > 0) == (ss::simOf(id) != ss::Sim::None));
     for (int b = 0; b < ss::kBufCount; ++b) CHECK(wrote[b] == ss::usesBuf(id, b));
   }
+  for (int id = 0; id < ss::Timeline::kSceneCount; ++id) CHECK(!(ss::usesBuf(id, ss::kState) && ss::usesBuf((id + 1) % ss::Timeline::kSceneCount, ss::kState)));   // neighbours cross-fade
+  // --- Scroll text ---
+  {
+    ss::FrameBuilder b(0); ss::MusicalControls c; ss::SceneState s; const auto& in = b.build(c, s, 0, 64, 36, 64, 36, 1.f);
+    CHECK(in.text[0] == 'U' - 32 && in.text[3] == 'R' - 32 && int(in.block.txt.x) == 7);
+    b.setScroll(""); CHECK(int(b.build(c, s, 0, 64, 36, 64, 36, 1.f).block.txt.x) == 7);
+    b.setScroll("hi"); CHECK(b.build(c, s, 0, 64, 36, 64, 36, 1.f).textDirty && in.text[0] == 'H' - 32 && int(in.block.txt.x) == 5);
+    b.setScroll(std::string(4000, 'x')); CHECK(int(b.build(c, s, 0, 64, 36, 64, 36, 1.f).block.txt.x) <= ss::kTextW && in.text[2 * ss::kTextW + 'A' - 32] != 0);
+  }
   // --- Phases stay continuous when the energy jumps late in the show ---
   {
     ss::FrameBuilder b(.5f); ss::MusicalControls c; ss::SceneState s; float prev = 0;

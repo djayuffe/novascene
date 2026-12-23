@@ -103,13 +103,11 @@ void Renderer::pass(GLuint prog, const Target* dst, int w, int h, std::initializ
 }
 void Renderer::simulate(int scene, int steps, float aspect) {
   if (simOf(scene) == Sim::None) return;
-  const bool flow = simOf(scene) == Sim::Flow;
   for (int i = 0; i < kBufCount; ++i) if (usesBuf(scene, i)) {
-    int w = 0, h = 0; bufSize(i, aspect, w, h); const bool fresh = !simLive_[i] || buf_[i].t[0].w != w || (flow && flowOwner_ != scene);
+    int w = 0, h = 0; bufSize(i, aspect, w, h); const bool fresh = !simLive_[i] || buf_[i].t[0].w != w || owner_[i] != scene;
     for (auto& t : buf_[i].t) { resize(t, w, h, isFloat32(i) ? GL_RGBA32F : GL_RGBA16F); if (fresh) { glBindFramebuffer(GL_FRAMEBUFFER, t.fbo); glClearColor(0, 0, 0, 0); glClear(GL_COLOR_BUFFER_BIT); } }
-    simLive_[i] = true;
+    simLive_[i] = true; owner_[i] = scene;
   }
-  if (flow) flowOwner_ = scene;
   while (steps-- > 0) stepSim(scene, [&](int variant, int dst, std::initializer_list<int> src) {
     GLuint tex[2]{}; size_t n = 0; for (int b : src) tex[n++] = buf_[b].t[buf_[b].cur].tex;
     Target& t = buf_[dst].t[buf_[dst].cur ^ 1]; pass(sim_[size_t(variant)], &t, t.w, t.h, {tex[0], tex[1]}); buf_[dst].cur ^= 1; });
@@ -129,6 +127,8 @@ void Renderer::draw(const FrameInput& in, std::vector<uint8_t>* capture) {
   FrameBlock b = in.block;
   const int sw = int(b.res.x), sh = int(b.res.y), ow = int(b.res.z), oh = int(b.res.w);
   auto upload = [&] { glBindBuffer(GL_UNIFORM_BUFFER, ubo_); glBufferData(GL_UNIFORM_BUFFER, sizeof b, nullptr, GL_STREAM_DRAW); glBufferSubData(GL_UNIFORM_BUFFER, 0, sizeof b, &b); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo_); };
+  glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, text_);
+  if (in.textDirty) glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, kTextW, kTextH, GL_RED_INTEGER, GL_UNSIGNED_BYTE, in.text);
   const bool mixing = b.show.x < .999f && b.ids.x != b.ids.y;
   const int cur = int(b.ids.x), old = int(b.ids.y), steps = clock_.steps(in.dt);
   if (simOf(cur) != Sim::None || (mixing && simOf(old) != Sim::None)) { upload(); if (mixing) simulate(old, steps, b.res.z / b.res.w); simulate(cur, steps, b.res.z / b.res.w); }
@@ -138,8 +138,6 @@ void Renderer::draw(const FrameInput& in, std::vector<uint8_t>* capture) {
   resize(a_, sw, sh, GL_RGBA16F); resize(mix_[0], ow, oh, GL_RGBA16F); resize(mix_[1], ow, oh, GL_RGBA16F);
   for (int i = 0; i < kLevels; ++i) resize(bloom_[i], std::max(1, ow >> (i + 1)), std::max(1, oh >> (i + 1)), GL_R11F_G11F_B10F);
   if (!histValid_) { for (auto& m : mix_) { glBindFramebuffer(GL_FRAMEBUFFER, m.fbo); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT); } histValid_ = true; }
-  glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, text_);
-  if (in.textDirty) glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, kTextW, kTextH, GL_RED_INTEGER, GL_UNSIGNED_BYTE, in.text);
   glActiveTexture(GL_TEXTURE3); glBindTexture(GL_TEXTURE_2D, hist_);
   glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, kHistW, kHistH, GL_RED, GL_UNSIGNED_SHORT, in.history);
   if (mixing) {                                   // the outgoing chapter holds its final state

@@ -6,21 +6,22 @@ struct V3 { float x, y, z; };
 V3 sub(V3 a, V3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
 V3 cross(V3 a, V3 b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
 V3 norm(V3 a) { const float l = std::sqrt(a.x * a.x + a.y * a.y + a.z * a.z); return {a.x / l, a.y / l, a.z / l}; }
-constexpr const char* kGreets = "GREETS TO AGA  RUNAR  STIAN  HAVARD  THOMAS   *   NOVASCENE SHOCK SCENE GLORIOUS   *   CODE BY ULF BERTILSSON   *   ";
 constexpr const char* kStrings[8] = {"NOVASCENE", "GLORIOUS", "UBER", "AGA", "RUNAR", "STIAN", "HAVARD", "THOMAS"};
 }
-FrameBuilder::FrameBuilder(float seed) : seed_(seed) { writeText(0); }
+FrameBuilder::FrameBuilder(float seed) : seed_(seed) { writeText(0); setScroll("UBER"); }
+void FrameBuilder::setScroll(std::string s) {
+  if (s.empty()) return;
+  s.resize(std::min(s.size(), size_t(kTextW - 5))); s += " * "; scrollLen_ = int(s.size());
+  for (int i = 0; i < scrollLen_; ++i) { const int ch = std::toupper(static_cast<unsigned char>(s[size_t(i)])) - 32; text_[i] = uint8_t(ch > 0 && ch < 64 ? ch : 0); }
+  uiDirty_ = true;
+}
 void FrameBuilder::writeText(int scene) {
   auto put = [&](int x, int y, std::string_view s) { for (size_t i = 0; i < s.size() && x + int(i) < kTextW; ++i) { const int ch = s[i] - 32; text_[y * kTextW + x + int(i)] = uint8_t(ch >= 0 && ch < 64 ? ch : 0); } };
   if (textScene_ < 0) {
-    put(0, 0, kGreets); greetLen_ = int(std::strlen(kGreets));
     for (int c = 0; c < 64; ++c) for (int r = 0; r < 7; ++r) text_[(2 + r) * kTextW + c] = kFont[c][r];
-    int x = 0; for (int i = 0; i < Timeline::kSceneCount; ++i) { const std::string n = std::string(Timeline::name(SceneId(i))) + "  *  "; put(x, 1, n); x += int(n.size()); }
-    tickLen_ = std::min(x, kTextW);
     for (int i = 0; i < 8; ++i) { put(i * 16, 9, kStrings[i]); text_[9 * kTextW + i * 16 + 15] = uint8_t(std::strlen(kStrings[i])); }
   }
-  curStart_ = 0; for (int i = 0; i < scene; ++i) curStart_ += int(std::strlen(Timeline::name(SceneId(i)))) + 5;
-  const std::string_view n = Timeline::name(SceneId(scene)); curLen_ = int(n.size());
+  const std::string_view n = Timeline::name(SceneId(scene));
   std::fill_n(text_ + 9 * kTextW + 8 * 16, 16, uint8_t(0)); put(8 * 16, 9, n.substr(0, 15)); text_[9 * kTextW + 8 * 16 + 15] = uint8_t(std::min<size_t>(n.size(), 15));
   textScene_ = scene; in_.textDirty = true;
 }
@@ -55,7 +56,7 @@ const FrameInput& FrameBuilder::build(const MusicalControls& c, const SceneState
   b.ids = {float(int(s.current)), float(int(s.previous)), float(Timeline::kSceneCount), float((int(s.current) * 5 + 1) % 6)};
   b.logo = {float(cards_), aspect_, cards_ > 0 ? 1.f : 0.f, hud_ ? 1.f : 0.f};
   b.flow = {float(energy_), float(bass_), float(kick_), float(spin_)};
-  b.txt = {float(greetLen_), float(tickLen_), float(curStart_), float(curLen_)};
+  b.txt = {float(scrollLen_), 0.f, 0.f, 0.f};
   const float a = float(spin_) * .4f, R = 3.2f - .5f * c.drop, roll = .05f * std::sin(float(energy_) * .23f) + .05f * c.kick * std::exp(-5.f * c.beatPhase) + .04f * c.pan;
   const V3 ro{std::sin(a) * R, 1.f + .3f * std::sin(float(energy_) * .17f), std::cos(a) * R}, f = norm(sub({0, .1f, 0}, ro)), r = norm(cross(f, {0, 1, 0})), u = cross(r, f);
   b.camP = {ro.x, ro.y, ro.z, roll}; b.camR = {r.x, r.y, r.z, float(std::clamp(dt, 0.0, .1))}; b.camU = {u.x, u.y, u.z, s.transitionSpeed}; b.camF = {f.x, f.y, f.z, 1.5f + .1f * c.kick};

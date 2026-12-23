@@ -59,6 +59,9 @@ contains one effect. `ResolutionGovernor` lowers only the chapter resolution und
   Dye and heat ride on a 512-row grid.
 - **Interference:** the 2D wave equation, 4 substeps per step, nine-point Laplacian, absorbing border.
 - **Particles:** 65536 bodies with position and velocity in float textures.
+- **State:** one 32-bit float buffer shared by Gray-Scott, the Schrodinger equation (real and imaginary
+  part leapfrogged, absorbing border), the double pendula, ice growth, the superfluid and the sparks. It is cleared when its owner changes, so two
+  neighbouring chapters must not both use it.
 - **Prism:** beam tracing. Glass patches are refracted by Snell's law at 18 wavelengths; brightness
   is patch area over landing area.
 - **Mirror ball:** lamp to facet to wall, for every facet and four lamps.

@@ -1,4 +1,4 @@
-// The 36 chapters. Compiled once per chapter with kScene constant, so every
+// The 51 chapters. Compiled once per chapter with kScene constant, so every
 // branch on kScene folds away and each program carries only its own effect.
 TEX(2) uniform sampler2DArray uLogo;
 TEX(3) uniform sampler2D uHist;     // 64 bands x 64 frames of spectrum, row = age
@@ -491,6 +491,205 @@ vec3 glenz(vec2 p){
     c=i==0?glenzBody(ro,rd,c,.34,hot(.75),LC[0]):glenzBody(ro,rd,c,.92+.06*uKick,LB[0]*1.2,mix(LB[1],vec3(1),.35));}
   return c;}
 
+// ---- chapters 37-44: other geometries, other physics ----
+// Cubic B-spline of a float state texture: value and exact gradient (per texel) from the same 16 fetches.
+vec4 state(vec2 q,out vec4 gx,out vec4 gy){
+  ivec2 S=textureSize(uSim,0);vec2 f=rt(q)*vec2(S)-.5,i=floor(f);f-=i;vec4 v=vec4(0);gx=gy=vec4(0);
+  vec2 g=1.-f,f2=f*f;vec2 w[4]=vec2[4](g*g*g/6.,(4.-6.*f2+3.*f2*f)/6.,(4.-6.*g*g+3.*g*g*g)/6.,f2*f/6.);vec2 d[4]=vec2[4](-g*g*.5,(-4.*f+3.*f2)*.5,(4.*g-3.*g*g)*.5,f2*.5);
+  for(int y=0;y<4;y++)for(int x=0;x<4;x++){vec4 s=texelFetch(uSim,clamp(ivec2(i)+ivec2(x-1,y-1),ivec2(0),S-1),0);v+=s*w[x].x*w[y].y;gx+=s*d[x].x*w[y].y;gy+=s*w[x].x*d[y].y;}
+  gy*=rt(vec2(0.,1.)).y-rt(vec2(0.)).y;return v;}
+
+vec3 turing(vec2 p){                                               // Gray-Scott chemistry fed by the scroller, lit as wet relief
+  vec4 gx,gy,s=state(uv,gx,gy);float ink=scrollInk(p,.02),v=s.y;vec3 n=normalize(vec3(-gx.y,-gy.y,.055)),r=reflect(vec3(0,0,-1),n);
+  float h=smoothstep(.05,.32,v),df=sat(dot(n,normalize(vec3(-.5,.65,.55))));vec3 base=mix(pal(.02)*.55+pal(.36)*.10*s.x*(1.-.5*length(p)),mix(pal(.36+.10*p.x),pal(.66+.1*p.y),h),h);
+  base=mix(base,hot(.15+v)*1.25,ink*h);vec3 c=base*(.12+1.05*df)*mix(.45,1.,h);
+  c+=env(r)*(.05+.30*pow(1.-n.z,2.))*mix(vec3(1),film(n.z,1.6+2.*v)*1.7,.7)*(.3+h);c+=vec3(1.4,1.3,1.2)*pow(sat(dot(r,normalize(vec3(-.45,.6,.62)))),36.)*(.4+.9*uKick)*h;
+  float front=s.x*v*v*28.;return c+hot(.6)*front*(.12+.5*uKick)*(1.+ink);}      // where the reaction runs right now
+
+// Hyperbolic plane in the band model: moving along the screen is an exact isometry, so tiles and text keep their size.
+vec3 hyperbolic(vec2 p){
+  const float D=2.89815,C=2.0121922,R2=1.7461149*1.7461149;float s=uTime*.45;vec2 w=vec2(p.x,p.y)*PI*.5;float cs=max(cos(w.y),.004),x=mod(w.x+s+D*.5,D)-D*.5;
+  // z = tanh(w/2)
+  float den=cosh(x)+cos(w.y);vec2 z=vec2(sinh(x),sin(w.y))/den;float k=0.;const vec2 M=vec2(-.43388374,.90096887);
+  for(int i=0;i<40;i++){bool m=false;if(z.y<0.){z.y=-z.y;k+=1.;m=true;}float a=dot(z,M);if(a>0.){z-=2.*a*M;k+=1.;m=true;}
+    vec2 o=z-vec2(C,0);float q=dot(o,o);if(q<R2){z=vec2(C,0)+o*R2/q;k+=1.;m=true;}if(!m)break;}
+  float cf=2./max(1.-dot(z,z),1e-3),px=PX*PI*.5/cs;                                                          // metric, and a pixel measured in it
+  float de=abs(length(z-vec2(C,0))-1.7461149)*cf,da=abs(z.y)*cf,db=abs(dot(z,M))*cf,ch=mod(k,2.),far=smoothstep(.10,.45,px);
+  float r=2.*atanh(min(length(z),.999)),lv=specAt(abs(p.x)/1.8);ch=mix(ch,.5,smoothstep(.02,.2,px));
+  vec3 c=mix(pal(.03)*.35,pal(.36+.05*sin(s))*.60,smoothstep(.60,.05,r)*(.25+.9*lv));c*=.55+.75*ch;c+=pal(.68)*.16*smoothstep(.10+px,.10,abs(r-.30-.10*uKick))*(1.-far);
+  c+=hot(.2+p.x*.1)*(glow(max(de-.012,0.),.018+px*.4)*.75+.10*glow(min(da,db),.008+px*.4)*(1.-far));c+=hot(.7)*glow(min(r,1.),.05)*(.4+3.*uBeat*uKick);
+  c=mix(c,pal(.36)*.28,far);
+  float H=1.15,adv=6.*H/7.;int L=int(F.txt.x);vec2 g=vec2(mod(w.x+s,float(L)*adv),w.y);float t=textRow(g,0,0,L,H,PX*PI*.5),sh=textRow(g+vec2(-.05,.06),0,0,L,H,.05),ha=textRow(g,0,0,L,H,.09);
+  c*=1.-.80*max(sh,ha);vec3 cr=mix(hot(.0)*.8,vec3(1.5,1.45,1.35),smoothstep(-.5,.45,w.y/H));cr=mix(cr,cr*(film(.6,1.5+w.y+uTime*.1)*1.6),.45);
+  return mix(c,cr,t)+hot(.3)*max(ha-t,0.)*(.5+1.5*uKick);}
+
+vec3 waveFunction(vec2 p){                                         // Schrodinger equation; hue = phase, light = probability
+  vec4 gx,gy,s=state(uv,gx,gy);vec2 q=s.xy;float P=dot(q,q),a=atan(q.y,q.x)/TAU,m=sqrt(P);
+  vec3 ph=mix(rainbow(a),mix(LB[0],LC[7],.5+.5*cos(TAU*a)),.30);vec3 c=pal(.02)*.12+ph*ph*(m*.75+P*.9)+vec3(1.2,1.15,1.1)*smoothstep(1.0,3.0,m)*.6;
+  float t=scrollInk(p,PX),e=scrollInk(p,.035),in2=scrollInk(p+vec2(.012,-.014),PX);
+  c=mix(c,c*1.15+pal(.70)*.07,t);c+=hot(.3)*max(e-t,0.)*(.45+1.4*uKick+1.2*sat(P*2.))+vec3(1.1)*sat(t-in2)*.35;return c;}
+
+// Stereographic projection of the 3-sphere: x -> unit quaternion; lengths there are 2/(1+|x|^2) of ours.
+vec3 eye;float taper(vec3 x){return smoothstep(.15,1.5,length(x-eye));}                                    // tubes thin out before they reach the lens
+vec4 toS3(vec3 x){float r=dot(x,x);return vec4(2.*x,r-1.)/(1.+r);}
+float hopfHue;vec2 hopfAt;
+float hopfDE(vec3 x){                                              // great circles over three rings of base points
+  vec4 q=toS3(x);vec3 h=vec3(2.*(q.x*q.z+q.y*q.w),2.*(q.y*q.z-q.x*q.w),q.x*q.x+q.y*q.y-q.z*q.z-q.w*q.w);float ti=.38*sin(uFlow*.23);h.yz*=rot(ti);h.xz*=rot(.30*sin(uFlow*.17));
+  float best=9.,lo=atan(h.y,h.x),tp=taper(x);for(int k=0;k<3;k++){float f=float(k),la=k==0?.70:k==1?.05:-.52,n=k==1?14.:9.,sp=uFlow*.12*(k==1?-1.:1.)+f;
+    float id=floor((lo-sp)/TAU*n+.5),b=id/n*TAU+sp;vec3 c=vec3(cos(la)*vec2(cos(b),sin(b)),sin(la));float a=2.*asin(min(length(h-c)*.5,1.))*.5-(k==1?.050:.062)*(1.+.25*uKick)*tp;if(a<best){best=a;hopfHue=mod(id,n)/n+f*.31;}}
+  hopfAt=vec2(atan(q.y,q.x),atan(q.w,q.z));return best*(1.+dot(x,x))*.5;}
+// 120-cell: fold into one of the 14400 chambers of H4, measure to the edge there.
+float cellNode;
+float cell120(vec3 x){
+  vec4 q=toS3(x);float a=uFlow*.21,b=uFlow*.13;q.xw*=rot(a);q.yz*=rot(a);q.xy*=rot(b);q.zw*=rot(-b*.7);
+  const vec4 n2=vec4(-.80901699,.58778525,0,0),n3=vec4(0,-.85065081,.52573111,0),n4=vec4(0,0,-.95105652,.30901699),v=vec4(.13504538,.18587402,.30075048,.92561479),u=vec4(.99083941,-.02533350,-.04099046,-.12615566);
+  for(int i=0;i<12;i++){vec4 o=q;q.x=abs(q.x);q-=2.*min(0.,dot(q,n2))*n2;q-=2.*min(0.,dot(q,n3))*n3;q-=2.*min(0.,dot(q,n4))*n4;if(dot(q,o)>.999999)break;}
+  float A=dot(q,v),B=dot(q,u),e=length(q-v*A-u*B),s=length(q-v);cellNode=s;float m=(1.+dot(x,x))*.5,w=min(m,2.4)*taper(x);return min(asin(min(e,1.))*m-.0125*w,2.*asin(min(s*.5,1.))*m-.034*w*(1.+.35*uKick));}   // tubes stop growing far out, or they would swallow the camera
+float mapS3(vec3 x){return kScene==39?hopfDE(x):cell120(x);}
+vec3 s3Scene(vec2 p){
+  bool H=kScene==39;float an=uSpin*(H?.35:.22);vec3 ro=(H?vec3(sin(an)*4.6,1.9*sin(uFlow*.13)+.8,cos(an)*4.6):vec3(sin(an)*3.3,.9*sin(uFlow*.11),cos(an)*3.3)),rd;eye=ro;look3(ro,vec3(0),p,H?1.55:1.35,rd);
+  vec3 bg=backdrop(rd)*.55+stars(rd.xy*2.+rd.z,16.,.10)*.5,L=normalize(vec3(.5,.8,.35));float t=.35,g=0.;bool hit=false;int N=int(70.+50.*uQ);
+  for(int i=0;i<N;i++){float d=mapS3(ro+rd*t);g+=exp(-max(d,0.)*(H?9.:14.));if(d<.0006*t+.0002){hit=true;break;}t+=d*(H?.62:.80);if(t>11.)break;}
+  vec3 gl=hot(.25)*g*(H?.007:.012)*(1.+2.*uKick);if(!hit)return bg+gl;
+  vec3 x=ro+rd*t;float d0=mapS3(x),hu=H?hopfHue:.5*length(x),nd=cellNode;vec2 at=hopfAt;float e=.0012*t;vec3 n=normalize(vec3(mapS3(x+vec3(e,0,0))-d0,mapS3(x+vec3(0,e,0))-d0,mapS3(x+vec3(0,0,e))-d0));
+  float occ=1.,k=1.;for(int i=1;i<4;i++){float s=.07*float(i);occ-=k*max(s-mapS3(x+n*s),0.)*2.2;k*=.6;}occ=sat(occ);
+  float df=sat(dot(n,L)),fr=pow(1.-sat(dot(n,-rd)),4.);vec3 r=reflect(rd,n),al=H?mix(palL(int(mod(hu*7.99,8.)),.40),pal(hu),.35):mix(pal(.36),pal(.72),sat(hu*.7));
+  vec3 c=al*al*(.10+1.3*df)*occ+env(r)*(H?.35:.5)*mix(al*1.3,film(sat(dot(n,-rd)),1.8)*1.4,.4)*(.25+.75*fr+.25)*occ;
+  if(H){float pu=pow(.5+.5*cos(at.x+at.y-uFlow*2.2+hu*TAU),24.);c+=hot(hu)*pu*(1.1+3.*uKick);}                                    // light running round each circle
+  else{c+=hot(.65)*smoothstep(.05,.03,nd)*(.9+2.6*uKick);}
+  return mix(bg,c,exp(-max(t-(H?2.4:1.6),0.)*(H?.16:.30)))+gl;}
+
+vec3 angleHue(vec2 a){return mix(pal(.36+.16*sin(a.y)),mix(LC[0],LB[1],.5+.5*cos(a.y)),.5)*(.10+.95*pow(.5+.5*cos(a.x-a.y),1.6))+vec3(1.1,1.05,1.)*pow(.5+.5*cos(a.y),14.)*.40;}
+vec3 pendula(vec2 p){                                              // every texel is a double pendulum; its start angles are its place
+  ivec2 S=textureSize(uSim,0);vec2 f=rt(uv)*vec2(S)-.5;ivec2 i=ivec2(floor(f));f=fract(f);vec3 k[4];
+  for(int j=0;j<4;j++){vec4 s=texelFetch(uSim,clamp(i+ivec2(j&1,j>>1),ivec2(0),S-1),0);k[j]=angleHue(s.xy);}vec3 c=mix(mix(k[0],k[1],f.x),mix(k[2],k[3],f.x),f.y);c*=.55+.45*uEnergy+.5*uKick;
+  float asp=F.res.x/F.res.y;vec2 G=vec2(5,3),cell=vec2(2.*asp/G.x,2./G.y),id=clamp(floor((p+vec2(asp,1.))/cell),vec2(0),G-1.),o=(id+.5)*cell-vec2(asp,1.);     // fifteen of them, drawn at their place in the map
+  vec4 s=texelFetch(uSim,ivec2(rt((id+.5)/G)*vec2(S)),0);vec2 q=p-o-vec2(0,.02),a=.118*vec2(sin(s.x),-cos(s.x)),b=a+.118*vec2(sin(s.y),-cos(s.y));
+  float dk=smoothstep(.29,.235,length(q));c=mix(c,c*.16,dk);float rim=glow(length(q)-.262,.004);c+=hot(id.x*.2+id.y*.33)*rim*(.7+uKick);
+  float rod=min(seg(q,vec2(0),a),seg(q,a,b));c=mix(c,vec3(1.1,1.12,1.2),smoothstep(PX,-PX,rod-.0055));vec2 dd=length(q-a)<length(q-b)?q-a:q-b;float R=.030,l=length(dd)/R;
+  if(l<1.){vec3 n=vec3(dd/R,sqrt(1.-l*l));vec3 m=hot(id.x*.2+id.y*.33);c=mix(c,m*(.15+1.1*sat(dot(n,normalize(vec3(-.5,.6,.6)))))+vec3(1.6)*pow(sat(dot(n,normalize(vec3(-.35,.45,.8)))),40.),smoothstep(1.,.92,l));}
+  return c+vec3(1.2)*glow(length(q),.006);}
+
+vec3 phason(vec2 p){                                               // Penrose rhombs from de Bruijn's five grids; sliding the grids flips real tiles
+  float Z=5.2-.5*uKick;vec2 z=rot(uSpin*.12)*p*Z+vec2(3.*sin(uFlow*.11),2.*cos(uFlow*.09)),e[5];float g[5];vec2 G=vec2(0);
+  for(int i=0;i<5;i++){float a=float(i)*TAU/5.;e[i]=vec2(cos(a),sin(a));g[i]=.2+.42*sin(uFlow*.10*(1.+.23*float(i))+float(i)*2.4);}
+  float m=(g[0]+g[1]+g[2]+g[3]+g[4])/5.;for(int i=0;i<5;i++){g[i]-=m-.2;G+=g[i]*e[i];}vec2 X=(z+G)/2.5;vec3 c=vec3(0);                                    // the offsets keep a constant sum: always Penrose
+  for(int i=0;i<4;i++)for(int j=i+1;j<5;j++){float dt=e[i].x*e[j].y-e[i].y*e[j].x;vec2 k0=floor(vec2(dot(X,e[i])-g[i],dot(X,e[j])-g[j])+.5);
+    for(int n=0;n<9;n++){vec2 k=k0+vec2(n%3-1,n/3-1),h=k+vec2(g[i],g[j]);vec2 x=vec2(h.x*e[j].y-h.y*e[i].y,h.y*e[i].x-h.x*e[j].x)/dt;vec2 V=k.x*e[i]+k.y*e[j];float near=1.;
+      for(int l=0;l<5;l++)if(l!=i&&l!=j){float y=dot(x,e[l])-g[l];V+=ceil(y)*e[l];near=min(near,abs(y-floor(y+.5)));}
+      vec2 d=z-V,ab=vec2(d.x*e[j].y-d.y*e[j].x,d.y*e[i].x-d.x*e[i].y)/dt;if(ab.x<0.||ab.y<0.||ab.x>1.||ab.y>1.)continue;
+      bool thick=j-i==1||j-i==4;float sn=abs(dt),w=PX*Z;vec2 E=min(ab,1.-ab)*sn;float ed=min(E.x,E.y);
+      vec2 nu=E.x<E.y?(ab.x<.5?-1.:1.)*vec2(e[j].y,-e[j].x)*sign(dt):(ab.y<.5?-1.:1.)*vec2(-e[i].y,e[i].x)*sign(dt);float bv=smoothstep(.21,.12,ed);vec3 N=normalize(vec3(nu*bv*.8,1.));N.xy=rot(-uSpin*.12)*N.xy;
+      float id=h21(k+vec2(i,j)*17.),lv=specAt(fract(float(i*2+j)*.13+id*.4)),df=sat(dot(N,normalize(vec3(-.45,.65,.6))));vec3 al=thick?pal(.34+.08*id):pal(.66+.08*id);
+      c=al*(.12+.85*df)*(.45+1.1*lv)+env(reflect(vec3(0,0,-1),N))*.16*(1.+bv);vec2 dg=ab-.5;float s=length(dg.x*e[i]+dg.y*e[j]);
+      c+=hot(.2+id*.3)*glow(s-(thick?.22:.10),.012+w*.4)*(.35+1.2*lv+uKick);                                                                 // inlay ring
+      float fl=exp(-near*38.);c+=hot(.75)*fl*(1.2+2.*uKick);c*=smoothstep(.012-w,.022+w,ed);return c;}}                                   // about to flip
+  return c;}
+
+// Order-4 dodecahedral honeycomb {5,3,4}: rays are geodesics of hyperbolic space on the hyperboloid,
+// folded by the reflections of its symmetry group. Eight dodecahedra meet at every corner.
+float lor(vec4 a,vec4 b){return dot(a.xyz,b.xyz)-a.w*b.w;}
+float honeyNode,honeyCell;
+float honey(vec4 q){
+  const vec4 n2=vec4(-.80901699,.58778525,0,0),n3=vec4(0,-.85065081,.52573111,0),n4=vec4(0,0,-1.34499702,-.89945372),v=vec4(.55589297,.76512103,1.23799184,1.85122959),u=vec4(1.14412281,.37174803,.60150096,.89945372);honeyCell=0.;
+  for(int i=0;i<24;i++){q.x=abs(q.x);q-=2.*min(0.,dot(q,n2))*n2;q-=2.*min(0.,dot(q,n3))*n3;q.x=abs(q.x);q-=2.*min(0.,dot(q,n2))*n2;q-=2.*min(0.,dot(q,n3))*n3;float a=lor(q,n4);if(a>=-1e-5&&q.x>=0.&&dot(q,n2)>=-1e-5)break;if(a<0.){q-=2.*a*n4;honeyCell+=1.;}}
+  float A=lor(q,v),B=lor(q,u);honeyNode=acosh(max(-A,1.));return min(acosh(max(sqrt(max(A*A-B*B,1.)),1.))-.040,honeyNode-.105*(1.+.4*uKick));}
+vec3 honeycomb(vec2 p){
+  const float A4=3.2338;float s=mod(uFlow*.42,A4);vec4 P=vec4(0,0,sinh(s),cosh(s)),T=vec4(0,0,cosh(s),sinh(s));p=rot(uSpin*.16)*p;                       // two mirrors across the flight path: an exact loop
+  vec2 yw=vec2(.42*sin(uFlow*.19),.30*sin(uFlow*.27));vec3 r=normalize(vec3(p,1.05));r.yz*=rot(yw.y);r.xz*=rot(yw.x);vec4 d=vec4(r.xy,0,0)+r.z*T;
+  vec3 a=normalize(cross(r,abs(r.y)<.9?vec3(0,1,0):vec3(1,0,0))),b=cross(a,r);vec4 U=vec4(a.xy,0,0)+a.z*T,W=vec4(b.xy,0,0)+b.z*T;                         // carried along the ray unchanged
+  float t=.10,g=0.;bool hit=false;int N=int(64.+40.*uQ);for(int i=0;i<N;i++){float h=honey(P*cosh(t)+d*sinh(t));g+=exp(-max(h,0.)*16.)*exp(-t*.5);if(h<.0010+.0008*t){hit=true;break;}t+=h*.9;if(t>4.6)break;}
+  vec3 fog=mix(pal(.36)*.10,hot(.2)*.42,exp(-2.6*length(p)));vec3 gl=hot(.3)*g*.020*(1.+2.*uKick);if(!hit)return fog+gl;
+  vec4 X=P*cosh(t)+d*sinh(t),R=P*sinh(t)+d*cosh(t);float h0=honey(X),nd=honeyNode,cl=honeyCell,e=.003+.003*t;
+  #define HS(D) honey(X*cosh(e)+(D)*sinh(e))-h0
+  vec3 n=normalize(vec3(HS(U),HS(W),HS(R))+vec3(0,0,-1e-5));float df=sat(dot(n,normalize(vec3(.4,.6,-.7)))),fr=pow(1.-sat(-n.z),3.);vec3 al=mix(pal(.36),pal(.70),.5+.5*sin(t*2.2-uFlow*1.4));bool node=nd<.16;
+  vec3 c=al*(.08+1.05*df)+env(reflect(vec3(0,0,1),n).xyz)*(.22+.8*fr)*mix(vec3(1),film(sat(-n.z),1.8)*1.6,.6);if(node)c=c*.6+hot(.7)*(.35+.9*df)*(1.+2.2*uKick);
+  c+=hot(.5)*exp(-pow(fract(t*.35-uKickFlow*.8)-.5,2.)*260.)*(.25+2.*uKick);return mix(fog,c,exp(-max(t-.4,0.)*.52))+gl;}
+
+// ---- chapters 45-51: curved spacetime, growth, quantum matter ----
+vec3 skyText(vec3 d,float m,vec3 c,vec3 k){float a=m*atan(d.z,d.x)/TAU+uTime*.012;int L=int(F.txt.x);float n=ceil(18./float(L)),H=1./(n*float(L)*6./7.),W=TAU*H;             // the scroll text, once round the horizon
+  vec2 g=vec2(fract(a*n)*float(L)*6./7.*W,asin(clamp(d.y,-1.,1.))-.02);float t=textRow(g,0,0,L,W,.004),h=textRow(g,0,0,L,W,W*.09);return mix(c,k,t)+k*max(h-t,0.)*.4*(1.+uKick);}
+vec3 skyA(vec3 d){vec2 s=vec2(atan(d.z,d.x)*2.,d.y*2.4);float n=fbm(d.xy*2.3+d.z*1.7+4.,5),m=fbm(d.zy*3.1-d.x*1.3,4);vec3 c=LA[4]*.18+mix(LB[0],LB[1],smoothstep(.3,.7,m))*pow(n,3.2)*2.2+LC[0]*pow(sat(n*m*3.-.75),2.)*1.4+stars(s,14.,.30)*1.8+stars(s+7.,31.,.25);
+  vec3 P=normalize(vec3(.7,.28,.62));float r=length(d-P),R=.30;if(dot(d,P)>0.&&r<R){vec3 e=normalize(cross(P,vec3(0,1,0))),f=cross(e,P);vec3 N=vec3(dot(d,e)/R,dot(d,f)/R,0.);N.z=sqrt(max(1.-dot(N.xy,N.xy),0.));float l=sat(dot(N,normalize(vec3(-.7,.5,.4))));float b=fbm(vec2(N.x*1.4+uTime*.02,N.y*7.+fbm(N.xy*4.,3)*1.6),4);c=mix(LC[0],LB[2],b)*(.02+1.2*l)+LC[1]*pow(1.-N.z,3.)*l*1.3;}
+  return skyText(d,-1.,c,LC[1]*1.25);}
+vec3 skyB(vec3 d){vec3 S=normalize(vec3(-.8,.12,.35));float w=0.;vec3 q=d;if(d.y<0.){q.y=-d.y;float z=1./(q.y+.02);q=normalize(q+vec3(.05,.10,.05)*vec3(noise(d.xz*z*3.+uTime),noise(d.zx*z*4.-uTime)-.3,noise(d.xz*z*3.7))*smoothstep(0.,.1,q.y));w=1.;}
+  vec3 c=dusk(q,S)*mix(1.,.55,w)+vec3(0.,.02,.035)*w;return w>0.?c:skyText(d,1.,c,vec3(1.8,1.5,1.1));}
+vec3 wormhole(vec2 p){                                             // Ellis wormhole: null geodesics of dl^2 + (1+l^2) dOmega^2, one sky at each end
+  float T=uFlow*.085+.12,k=floor(T+.5),l=3.6*cos(T*PI),yaw=PI*(k-1.+smoothstep(-.32,.32,T-k)),ph=uFlow*.03;p=rot(.12*sin(uFlow*.2))*p;
+  vec3 r0=normalize(vec3(p,1.05));r0.xz*=rot(yaw);vec3 er=vec3(cos(ph),0,sin(ph)),et=vec3(-sin(ph),0,cos(ph)),v=et*r0.x+vec3(0,1,0)*r0.y;float pl=-r0.z,s=length(v);vec3 e2=v/max(s,1e-5);
+  float r2=1.+l*l,b=s*sqrt(r2),f=0.,mn=1e3;int N=int(70.+40.*uQ);
+  for(int i=0;i<N;i++){r2=1.+l*l;float dt=.10*sqrt(r2)*(1.+.12*abs(l));float a=b*b*l/(r2*r2);float lm=l+pl*dt*.5,pm=pl+a*dt*.5,q=1.+lm*lm;l+=pm*dt;pl+=b*b*lm/(q*q)*dt;f+=b/q*dt;mn=min(mn,abs(l));if(abs(l)>40.)break;}
+  vec3 n=er*cos(f)+e2*sin(f),t=e2*cos(f)-er*sin(f);float br=b/sqrt(1.+l*l);vec3 d=normalize(n*(l>0.?pl:-pl)+t*br);vec3 c=l>0.?skyA(d):skyB(d);
+  float ring=exp(-abs(b-1.)*34.);c+=mix(LC[1],LC[0],.5+.5*sin(uFlow))*ring*(.35+1.6*uKick);return c;}       // light that circles the throat
+
+vec3 dendrite(vec2 p){                                             // Kobayashi phase field: ice grown from the scroll text
+  vec4 gx,gy,s=state(uv,gx,gy);float ice=smoothstep(.25,.75,s.x);vec3 n=normalize(vec3(-gx.x-gx.y*.8,-gy.x-gy.y*.8,.16)),r=refract(vec3(0,0,-1),n,.76);
+  vec2 q=p+r.xy*.35;vec3 bg=mix(vec3(.010,.022,.07),vec3(.02,.10,.20),fbm(q*1.5+uTime*.03,4))+LC[1]*.10*smoothstep(.0,.8,s.y)*(1.-ice)+stars(q,14.,.12)*.7;
+  float df=sat(dot(n,normalize(vec3(-.5,.65,.55)))),age=s.z;vec3 fi=film(n.z,1.3+1.8*fract(age*.35));vec3 c=bg*1.6*vec3(.55,.85,1.05)+vec3(.05,.15,.24)*(.4+df)+env(reflect(vec3(0,0,-1),n))*.20*fi*1.5+pow(sat(dot(reflect(vec3(0,0,-1),n),normalize(vec3(-.4,.6,.65)))),44.)*vec3(1.5,1.6,1.8)*(.8+uKick);
+  c+=mix(LC[1],LB[4],.5+.5*sin(age*2.2))*exp(-pow(fract(age*.5-uFlow*.35)-.5,2.)*90.)*.55*(.4+1.6*uKick);float t=staticInk(p,PX*2.);c+=vec3(.55,.9,1.2)*t*.35;                // growth rings
+  float e=length(vec2(gx.x,gy.x));c=mix(bg,c,ice);return c+LC[1]*sat(e*6.)*(1.-ice*.6)*(.55+1.2*uKick);}
+
+vec3 heat(float T){                                                // Planck colour, T in units of 6500 K, fit good from 1000 K up
+  float t=clamp(T,.12,6.)*65.;vec3 c=t<=66.?vec3(1.,sat(.39008*log(t)-.63184),t<19.?0.:sat(.54321*log(t-10.)-1.19625)):vec3(sat(1.2929*pow(t-60.,-.13320)),sat(1.12989*pow(t-60.,-.07551)),1.);return c*c;}
+vec3 lightspeed(vec2 p){                                           // exact special relativity: aberration, Doppler, beaming
+  float be=clamp(.62+.34*sin(uFlow*.31)+.10*uKick,.05,.975),g=1./sqrt(1.-be*be),z=uFlow*3.1;vec3 n=normalize(vec3(rot(.2*sin(uFlow*.17))*p,.62));                  // direction seen on board
+  float D=1./(g*(1.-be*n.z));vec3 d=normalize(vec3(n.xy/(g*(1.-be*n.z)),(n.z-be)/(1.-be*n.z)));                                               // and in the frame of the lattice
+  vec3 ro=vec3(1.5+.35*sin(uFlow*.23),1.5+.3*cos(uFlow*.29),z);float t=.05;bool hit=false;vec3 c=vec3(0);int N=int(64.+40.*uQ);float gl=0.;
+  #define LAT(x) min(min(length(x.xy),min(length(x.yz),length(x.xz)))-.075,length(x)-.20*(1.+.4*uKick))
+  for(int i=0;i<N;i++){vec3 x=ro+d*t;x=x-3.*floor(x/3.+.5);float h=LAT(x);gl+=exp(-h*7.)*exp(-t*.06);if(h<.0012*t+.0005){hit=true;break;}t+=h*.95;if(t>46.)break;}
+  float I=D*D*D;I=I/(1.+.34*I);vec3 warm=heat(.62*D);
+  if(hit){vec3 x=ro+d*t,o=floor(x/3.+.5);vec3 y=x-3.*o;float h0=LAT(y),e=.0015*t+.0005;vec3 q=y+vec3(e,0,0),r=y+vec3(0,e,0),w=y+vec3(0,0,e);vec3 nn=normalize(vec3(LAT(q),LAT(r),LAT(w))-h0+1e-7);
+    bool node=length(y)<.24;float k=.10+.75*sat(dot(nn,normalize(vec3(.4,.7,-.6))))+.35*pow(1.-sat(dot(nn,-d)),3.);float T=node?.95:.42+.10*h31(o);float pu=exp(-pow(fract(x.z*.055-uBeat*.25)-.5,2.)*200.);
+    c=heat(T*D)*(k*(node?1.8:.7)+pu*1.6)*I*exp(-t*.055);}
+  c+=warm*gl*.006*I;
+  for(int i=0;i<9;i++){float zk=(floor(z/9.)+(d.z>0.?float(i)+1.:-float(i)))*9.,tt=(zk-z)/d.z;if(tt<.3||(hit&&tt>t))continue;vec3 x=ro+d*tt;int L=int(F.txt.x);int j=int(mod(zk/9.,float(L)));float w=PX*tt*1.5;
+    vec2 q=(x.xy-1.5);float a=glyph(vec2(q.x,-q.y)*3.3+vec2(2.5,3.5),chr(j,0),clamp(w*3.3,.03,.5)),h=glyph(vec2(q.x,-q.y)*3.3+vec2(2.5,3.5),chr(j,0),.5);c+=heat(.80*D)*(a*1.5+h*.35)*I*exp(-tt*.045)*smoothstep(.3,3.,tt);}                    // gates: one letter each
+  return min(c,9.)+stars(d.xy/max(abs(d.z),.2)*1.5,16.,.14)*heat(.9*D)*I*.35*float(!hit);}
+
+vec3 superfluid(vec2 p){                                           // Gross-Pitaevskii: the letters are dragged through a condensate and shed quantised vortices
+  vec4 gx,gy,s=state(uv,gx,gy);float n=dot(s.xy,s.xy),a=atan(s.y,s.x)/TAU,t=scrollInk(p,PX),e=scrollInk(p,.05);
+  vec2 dn=2.*vec2(dot(s.xy,gx.xy),dot(s.xy,gy.xy)),j=vec2(s.x*gx.y-s.y*gx.x,s.x*gy.y-s.y*gy.x)/max(n,.05);vec3 N=normalize(vec3(-dn*1.5,.42));                              // density slope, superfluid velocity
+  float sp=length(j),df=sat(dot(N,normalize(vec3(-.5,.6,.6))));vec3 h=mix(pal(.36+.30*cos(TAU*a)),rainbow(a),.30);vec3 c=h*h*(.08+.62*df)*smoothstep(0.,1.,n)+env(reflect(vec3(0,0,-1),N))*.10*sat(n)+hot(.3)*sat(sp*2.4-.35)*.8*(1.+uKick);
+  float ln=pow(.5+.5*cos(TAU*a*4.),24.);c+=vec3(1.)*ln*.10*n;float co=smoothstep(.55,.02,n)*(1.-smoothstep(.0,.3,e));c+=mix(LC[1],vec3(1.6),.5)*co*(1.0+2.6*uKick);
+  float in2=scrollInk(p+vec2(.012,-.014),PX);c=mix(c,vec3(.012,.012,.03)+pal(.05)*.12,t*.92);return c+hot(.6)*max(scrollInk(p,.03)-t,0.)*1.1+vec3(1.1)*sat(t-in2)*.5;}
+
+// Sol, the strangest of Thurston's eight geometries: ds^2 = e^2z dx^2 + e^-2z dy^2 + dz^2.
+// The solid lattice comes from the matrix (2 1;1 1): climbing one storey stretches the floor plan onto itself.
+const float SOLH=.96242365;const mat2 SOLR=mat2(.85065081,-.52573111,.52573111,.85065081);
+vec3 solId;float solNode;
+float solDE(vec3 x){float k=floor(x.z/SOLH+.5);x.z-=k*SOLH;x.xy*=vec2(exp(k*SOLH),exp(-k*SOLH));vec2 m=x.xy*SOLR,c=floor(m+.5);solId=vec3(c,k);vec2 q=SOLR*(m-c);q*=vec2(exp(x.z),exp(-x.z));
+  float rod=length(q)-.050,b=length(vec3(q,x.z));solNode=b-.17*(1.+.30*uKick);float ring=length(vec2(length(q)-.30,x.z))-.022;return min(min(rod,solNode),ring);}
+vec3 solScene(vec2 p){
+  float z=mod(uFlow*.24,SOLH*3.);vec3 x=vec3(SOLR*vec2(.5,.5),z),v;vec3 r=normalize(vec3(p,.95));r.yz*=rot(-.55+.75*sin(uFlow*.13));r.xy*=rot(uSpin*.12);r.xz*=rot(.5*sin(uFlow*.09));v=vec3(r.x,r.z,r.y);
+  float t=0.,g=0.;bool hit=false;int N=int(110.+60.*uQ);
+  for(int i=0;i<N;i++){float d=solDE(x);g+=exp(-max(d,0.)*13.)*exp(-t*.35);if(d<.0010+.0012*t){hit=true;break;}float h=clamp(d*.55,.004,.14);                              // geodesic flow, midpoint rule
+    vec3 a=vec3(-v.x*v.z,v.y*v.z,v.x*v.x-v.y*v.y),w=v+a*h*.5;float zm=x.z+v.z*h*.5;v=normalize(v+vec3(-w.x*w.z,w.y*w.z,w.x*w.x-w.y*w.y)*h);x+=vec3(exp(-zm)*w.x,exp(zm)*w.y,w.z)*h;t+=h;if(t>7.)break;}
+  vec3 fog=mix(pal(.03)*.30,hot(.3)*.40,.5+.5*v.z);vec3 gl=hot(.55)*g*.016*(1.+2.*uKick);if(!hit)return fog*.6+gl;
+  float d0=solDE(x),nd=solNode,e=.0015+.0015*t;vec3 id=solId,E=vec3(exp(-x.z),exp(x.z),1.);vec3 n=normalize(vec3(solDE(x+vec3(e*E.x,0,0)),solDE(x+vec3(0,e*E.y,0)),solDE(x+vec3(0,0,e)))-d0+1e-7);if(dot(n,v)>0.)n=-n;
+  float df=sat(dot(n,normalize(vec3(.4,.3,.8)))),fr=pow(1.-sat(dot(n,-v)),3.);bool node=nd<.012;vec3 al=node?hot(h21(id.xy)*.7):mix(pal(.36),pal(.70),.5+.5*sin(x.z*TAU/SOLH-uFlow));
+  vec3 c=al*al*(.12+1.05*df)+env(reflect(v,n))*(.25+.75*fr)*mix(vec3(1),film(sat(dot(n,-v)),1.9)*1.6,.6);if(node)c+=hot(.7)*.30*(1.+3.*uKick);return mix(fog*.6,c,exp(-t*t*.11))+gl;}
+
+vec3 lichtenberg(vec2 p){                                          // dielectric breakdown: sparks grow where the solved field is strongest
+  vec4 gx,gy,s=state(uv,gx,gy);float E=length(vec2(gx.x,gy.x)),cd=s.y,ht=s.z,t=staticInk(p,PX*1.5);vec3 c=mix(vec3(.006,.008,.03),LB[4]*.22,sat(s.x*1.1));
+  float iso=abs(fract(s.x*14.-uTime*.25)-.5);c+=LB[1]*.12*smoothstep(.5-.03-E*7.,.5,iso)*(1.-cd);c+=mix(LB[4],LC[1],sat(E*14.))*sat(E*9.)*.55*(1.+uSnare);                 // equipotentials and field strength
+  vec3 hotc=mix(LB[4]*.8,vec3(1.7,1.8,2.2),sat(ht*1.3));c+=hotc*sat(cd*1.9)*(.40+1.9*ht*ht+1.0*uKick);c+=LC[1]*.6*sat(cd)*exp(-ht*3.)*.35;c=mix(c,vec3(1.5,1.6,1.9)*(.55+.8*uKick)+LC[1]*.25,t);return c;}
+
+// Hydrogen eigenstates (a0 = 1), normalised; phases turn at their true relative frequencies.
+vec2 cm(vec2 a,vec2 b){return vec2(a.x*b.x-a.y*b.y,a.x*b.y+a.y*b.x);}
+vec2 orb(int k,vec3 x,float r){vec2 z1=x.xy,z2=cm(z1,z1);
+  if(k==0)return vec2(3.*x.z*x.z-r*r,0)*exp(-r/3.)*.002844;if(k==1)return vec2(x.z,0)*exp(-r*.5)*.09974;if(k==2)return z2*x.z*exp(-r*.25)*.0002249;if(k==3)return z1*x.z*exp(-r/3.)*.006965;
+  if(k==4)return cm(z2,z2)*exp(-r*.2)*1.512e-6;if(k==5)return vec2(x.z*(80.-20.*r+r*r),0)*exp(-r*.25)*.0004929;if(k==6)return vec2(x.z*(5.*x.z*x.z-3.*r*r),0)*exp(-r*.25)*8.214e-5;return z2*(12.-r)*exp(-r*.25)*.000225;}
+float lev(int k){float n=k==1?2.:(k==0||k==3)?3.:k==4?5.:4.;return -.5/(n*n);}
+vec3 hydrogen(vec2 p){                                             // two states at a time, so the cloud really sloshes
+  const int A[6]=int[6](0,2,6,7,4,5),B[6]=int[6](6,3,7,3,2,0);const float Rm[6]=float[6](30.9,27.4,33.3,30.9,39.8,35.0);const float G[6]=float[6](7488.,10151.,35147.,13910.,53357.,11423.);
+  float u=uTime/6.5,f=fract(u);int i0=int(floor(u))%6;float w=PI*.5*(.5-.38*cos(TAU*f)),env1=smoothstep(0.,.10,f)*smoothstep(1.,.90,f),S=Rm[i0];
+  float an=uSpin*.5;vec3 ro=vec3(sin(an)*3.,1.1*sin(uFlow*.21),cos(an)*3.),rd;look3(ro,vec3(0),p,2.5,rd);ro=ro.xzy;rd=rd.xzy;float b=dot(ro,rd),h=b*b-dot(ro,ro)+1.45;vec3 bg=mix(LA[0],LA[3],.5+.5*p.x)*.16*(1.2-.5*length(p))+stars(p,18.,.10)*.6;if(h<0.)return bg;
+  h=sqrt(h);int N=int(56.+40.*uQ);float dt=2.*h/float(N),t=-b-h+dt*h21(gl_FragCoord.xy+fract(uTime)*61.);vec3 c=vec3(0);float T=1.;float w0=uTime*62.,pa=w0*lev(A[i0]),pb=w0*lev(B[i0]);vec2 ea=vec2(cos(pa),-sin(pa))*cos(w),eb=vec2(cos(pb),-sin(pb))*sin(w);
+  for(int i=0;i<N;i++){vec3 x=(ro+rd*t)*S;x*=1.-.06*uKick;float r=length(x);vec2 q=cm(orb(A[i0],x,r),ea)+cm(orb(B[i0],x,r),eb);float P=dot(q,q)*G[i0]*env1;
+    if(P>.004){float a=atan(q.y,q.x);vec3 k=mix(rainbow(a/TAU+.05),mix(LB[0],LC[7],.5+.5*cos(a)),.45);float sh=pow(.5+.5*cos(log2(P)*TAU*.8-uFlow*1.5),10.);float d=min(P,1.6);                  // shells of equal probability
+      float o=1.-exp(-d*dt*9.);c+=T*(k*(d*dt*4.5+sh*smoothstep(.01,.12,P)*dt*2.4*(1.+1.5*uKick))+vec3(1.1)*pow(d,3.)*dt*.5);T*=1.-o*.75;if(T<.03)break;}t+=dt;}
+  return bg*T+c;}
+
 void main(){
   vec2 p=(uv*2.-1.)*vec2(F.res.x/F.res.y,1.);PX=2./F.res.y;vec3 c=vec3(0);
   switch(kScene){
@@ -500,6 +699,8 @@ void main(){
     case 18:c=warpScene(p);break;case 19:c=prism(p);break;case 20:c=lissajous(p);break;case 21:c=orbits(p);break;case 22:c=datastream(p);break;case 23:c=quantum(p);break;
     case 24:c=mirrorBall(p);break;case 25:c=galaxy(p);break;case 26:c=fireworks(p);break;case 27:c=waveform(p);break;case 28:c=spectrum3d(p);break;case 29:c=nebula(p);break;
     case 30:c=copper(p);break;case 31:c=twister(p);break;case 32:c=blackhole(p);break;case 33:c=cavern(p);break;case 34:c=ocean(p);break;case 35:c=glenz(p);break;
+    case 36:c=turing(p);break;case 37:c=hyperbolic(p);break;case 38:c=waveFunction(p);break;case 39:case 42:c=s3Scene(p);break;case 40:c=pendula(p);break;case 41:c=phason(p);break;case 43:c=honeycomb(p);break;
+    case 44:c=wormhole(p);break;case 45:c=dendrite(p);break;case 46:c=lightspeed(p);break;case 47:c=superfluid(p);break;case 48:c=solScene(p);break;case 49:c=lichtenberg(p);break;case 50:c=hydrogen(p);break;
   }
   fragColor=vec4(clamp(c,0.,48.),1.);   // clamp also turns a stray NaN into 0 before it can reach bloom/feedback
 }

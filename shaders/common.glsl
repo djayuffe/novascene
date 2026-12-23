@@ -20,7 +20,7 @@ BLOCK(0) uniform Frame{
   vec4 ids;    // current, previous, count, transition kind
   vec4 logo;   // cards, aspect, valid, hud
   vec4 flow;   // integrated phases: energy, bass, kick, spin
-  vec4 txt;    // greet length, ticker length, current start, current length
+  vec4 txt;    // scroll text length, unused
   vec4 camP;   // position, roll
   vec4 camR;   // right, dt
   vec4 camU;   // up, wipe
@@ -118,7 +118,7 @@ vec3 facet(float ix,float iy,float n,out vec3 at){float la=(iy+.5)/22.*PI,lo=(ix
   vec2 h=h22(vec2(ix,iy)+60.)-.5;vec3 m=normalize(at+vec3(h.x,h.y,h.x*h.y)*.10);at.xz*=rot(uSpin*1.2);at.yz*=rot(-.32);m.xz*=rot(uSpin*1.2);m.yz*=rot(-.32);return m;}
 
 #ifndef VERTEX_STAGE
-// ---- text: uText row 0 greetings, 1 ticker, 2-8 font rows, 9 = 16-char strings ----
+// ---- text: uText row 0 scroll text, 2-8 font rows, 9 = 16-char strings ----
 TEX(1) uniform usampler2D uText;
 int chr(int x,int y){return int(texelFetch(uText,ivec2(x,y),0).r);}
 float gbit(ivec2 c,int ch){if(c.x<0||c.x>4||c.y<0||c.y>6)return 0.;return float((chr(ch,2+c.y)>>(4-c.x))&1);}
@@ -132,6 +132,10 @@ float textRow(vec2 p,int x0,int y0,int n,float h,float px){
   float s=7./h;vec2 q=vec2(p.x,-p.y)*s+vec2(0.,3.5);
   int c=int(floor(q.x/6.));if(c<0||c>=n||q.y<-1.||q.y>8.)return 0.;
   return glyph(vec2(q.x-float(c)*6.,q.y),chr(x0+c,y0),clamp(px*s,.02,.5));}
+// The big scroller that chapters 37, 39 and 48 use as matter. Same place in the solver and on screen.
+float scrollInk(vec2 p,float px){const float H=.86,adv=6.*H/7.;int L=int(F.txt.x);return textRow(vec2(mod(p.x+1.4+uTime*.24,float(L)*adv),p.y-.02),0,0,L,H,px);}
+// The scroll text standing still and centred, as large as fits: seeds for chapters 46 and 50.
+float staticInk(vec2 p,float px){int n=int(F.txt.x)-3;float h=min(.62,3.0*7./(6.*float(n)));return textRow(p+vec2(float(n)*3.*h/7.-.5*h/7.,0.),0,0,n,h,px);}
 int slen(int s){return chr(s*16+15,9);}
 float label(vec2 p,int s,float h,float px){int n=slen(s);
   return textRow(p+vec2(float(n)*3.*h/7.-.5*h/7.,0.),s*16,9,n,h,px);}

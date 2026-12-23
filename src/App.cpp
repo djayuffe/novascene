@@ -8,7 +8,7 @@ void usage(){
   std::cout<<"Usage: NovaScene [module or directory ...] [options]\n"
     "  --track N        start with track N of the list\n  --list           print the track list with BPM, exit\n  --no-mix         stay on the chosen track, do not mix on by itself\n"
     "  --logo PATH      UBER card image, or a directory of cards\n  --no-logo        use the shader-drawn wordmark\n"
-    "  --chapter N      start at chapter 1..36\n  --fullscreen     start fullscreen\n  --size WxH       window size\n"
+    "  --chapter N      start at chapter 1..51\n  --scroll TEXT    scroll text (default UBER)\n  --fullscreen     start fullscreen\n  --size WxH       window size\n"
     "  --no-hud         hide the ticker and chapter cards\n  --no-hidpi       render at logical resolution\n  --nosync         no vsync\n"
     "  --gl             OpenGL instead of Metal (macOS)\n  --capture DIR    render every chapter to DIR/NN_NAME.ppm, print timings, exit\n"
     "Keys: M music list (UP/DOWN, ENTER mix in, SHIFT+ENTER cut)  [ ] previous/next track  A automix\n"
@@ -159,6 +159,7 @@ int App::run(int argc,char**argv){
       auto value=[&]()->const std::string&{if(i+1>=a.size())throw std::invalid_argument(a[i]+" needs a value");return a[++i];};
       if(a[i]=="-h"||a[i]=="--help"){usage();return 0;}
       else if(a[i]=="--logo")o.logo=value();else if(a[i]=="--no-logo")o.noLogo=true;
+      else if(a[i]=="--scroll")o.scroll=value();
       else if(a[i]=="--capture")o.capture=value();else if(a[i]=="--chapter")o.chapter=std::clamp(std::stoi(value()),1,Timeline::kSceneCount);
       else if(a[i]=="--size"){if(std::sscanf(value().c_str(),"%dx%d",&o.width,&o.height)!=2||o.width<64||o.height<64)throw std::invalid_argument("--size wants WxH");}
       else if(a[i]=="--no-hidpi")o.noHidpi=true;else if(a[i]=="--nosync")o.noSync=true;else if(a[i]=="--gl")o.forceGL=true;
@@ -181,7 +182,7 @@ int App::run(int argc,char**argv){
   int rc=0;
   try{
     open(o,res);
-    std::random_device rd;builder_=std::make_unique<FrameBuilder>(cap?.0f:float(rd()%1024)/1024.f);builder_->setHud(!o.noHud);
+    std::random_device rd;builder_=std::make_unique<FrameBuilder>(cap?.0f:float(rd()%1024)/1024.f);builder_->setHud(!o.noHud);builder_->setScroll(o.scroll);
     if(!o.noLogo&&std::filesystem::exists(o.logo)){const LogoSet l=loadLogos(o.logo);renderer_->setLogos(l);builder_->setLogo(int(l.rgba.size()),l.h?float(l.w)/float(l.h):16.f/9.f);}
     if(o.fullscreen)SDL_SetWindowFullscreen(win_,SDL_WINDOW_FULLSCREEN_DESKTOP);
     if(cap)capture(o);

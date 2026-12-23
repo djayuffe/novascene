@@ -76,34 +76,40 @@ struct Frame
 
 constant int kScene_tmp [[function_constant(0)]];
 constant int kScene = is_function_constant_defined(kScene_tmp) ? kScene_tmp : 0;
-constant bool _1988 = (kScene == 2);
-constant bool _2095 = (kScene == 5);
-constant bool _2108 = (kScene == 7);
-constant bool _2225 = (kScene == 17);
-constant bool _2436 = (kScene == 23);
-constant bool _2513 = (kScene == 33);
-constant bool _2787 = (kScene == 2);
-constant bool _2794 = (kScene == 7);
-constant bool _2843 = (kScene == 2);
-constant bool _2844 = (kScene == 7);
-constant bool _2845 = (_2843 || _2844);
-constant bool _2918 = (kScene == 7);
-constant bool _2920 = (kScene == 2);
-constant bool _3081 = (kScene == 17);
-constant float _3082 = _3081 ? 0.3499999940395355224609375 : 0.550000011920928955078125;
-constant bool _3101 = (kScene == 7);
-constant bool _3102 = (kScene == 17);
-constant bool _3103 = (_3101 || _3102);
-constant bool _3129 = (kScene == 17);
-constant bool _5214 = (kScene == 5);
-constant bool3 _5215 = bool3(_5214, _5214, _5214);
-constant float3 _5216 = float3(_5215.x ? float3(1.0, 0.7200000286102294921875, 0.2199999988079071044921875).x : float3(1.0, 0.60000002384185791015625, 0.1599999964237213134765625).x, _5215.y ? float3(1.0, 0.7200000286102294921875, 0.2199999988079071044921875).y : float3(1.0, 0.60000002384185791015625, 0.1599999964237213134765625).y, _5215.z ? float3(1.0, 0.7200000286102294921875, 0.2199999988079071044921875).z : float3(1.0, 0.60000002384185791015625, 0.1599999964237213134765625).z);
+constant bool _2177 = (kScene == 2);
+constant bool _2284 = (kScene == 5);
+constant bool _2297 = (kScene == 7);
+constant bool _2414 = (kScene == 17);
+constant bool _2624 = (kScene == 23);
+constant bool _2701 = (kScene == 33);
+constant bool _2975 = (kScene == 2);
+constant bool _2982 = (kScene == 7);
+constant bool _3031 = (kScene == 2);
+constant bool _3032 = (kScene == 7);
+constant bool _3033 = (_3031 || _3032);
+constant bool _3106 = (kScene == 7);
+constant bool _3108 = (kScene == 2);
+constant bool _3269 = (kScene == 17);
+constant float _3270 = _3269 ? 0.3499999940395355224609375 : 0.550000011920928955078125;
+constant bool _3289 = (kScene == 7);
+constant bool _3290 = (kScene == 17);
+constant bool _3291 = (_3289 || _3290);
+constant bool _3317 = (kScene == 17);
+constant bool _5401 = (kScene == 5);
+constant bool3 _5402 = bool3(_5401, _5401, _5401);
+constant float3 _5403 = float3(_5402.x ? float3(1.0, 0.7200000286102294921875, 0.2199999988079071044921875).x : float3(1.0, 0.60000002384185791015625, 0.1599999964237213134765625).x, _5402.y ? float3(1.0, 0.7200000286102294921875, 0.2199999988079071044921875).y : float3(1.0, 0.60000002384185791015625, 0.1599999964237213134765625).y, _5402.z ? float3(1.0, 0.7200000286102294921875, 0.2199999988079071044921875).z : float3(1.0, 0.60000002384185791015625, 0.1599999964237213134765625).z);
+constant bool _14563 = (kScene == 39);
+constant bool _14578 = (kScene == 39);
 
-constant spvUnsafeArray<float3, 8> _898 = spvUnsafeArray<float3, 8>({ float3(0.100000001490116119384765625, 0.0199999995529651641845703125, 0.3499999940395355224609375), float3(0.00999999977648258209228515625, 0.0500000007450580596923828125, 0.2199999988079071044921875), float3(0.180000007152557373046875, 0.00999999977648258209228515625, 0.0199999995529651641845703125), float3(0.0199999995529651641845703125, 0.100000001490116119384765625, 0.20000000298023223876953125), float3(0.119999997317790985107421875, 0.0199999995529651641845703125, 0.2800000011920928955078125), float3(0.00999999977648258209228515625, 0.100000001490116119384765625, 0.119999997317790985107421875), float3(0.100000001490116119384765625, 0.02999999932944774627685546875, 0.14000000059604644775390625), float3(0.02999999932944774627685546875, 0.039999999105930328369140625, 0.1599999964237213134765625) });
-constant spvUnsafeArray<float3, 8> _920 = spvUnsafeArray<float3, 8>({ float3(1.0, 0.07999999821186065673828125, 0.5), float3(0.039999999105930328369140625, 0.4000000059604644775390625, 1.0), float3(1.0, 0.14000000059604644775390625, 0.0199999995529651641845703125), float3(0.039999999105930328369140625, 0.89999997615814208984375, 0.519999980926513671875), float3(0.519999980926513671875, 0.119999997317790985107421875, 1.0), float3(0.449999988079071044921875, 1.0, 0.100000001490116119384765625), float3(1.0, 0.2800000011920928955078125, 0.4000000059604644775390625), float3(0.949999988079071044921875, 0.20000000298023223876953125, 0.800000011920928955078125) });
-constant spvUnsafeArray<float3, 8> _943 = spvUnsafeArray<float3, 8>({ float3(1.0, 0.60000002384185791015625, 0.1599999964237213134765625), float3(0.5, 0.939999997615814208984375, 1.0), float3(1.0, 0.7200000286102294921875, 0.2199999988079071044921875), float3(0.4199999868869781494140625, 0.3400000035762786865234375, 1.0), float3(1.0, 0.699999988079071044921875, 0.2800000011920928955078125), float3(0.0, 0.7200000286102294921875, 0.87999999523162841796875), float3(0.5, 0.7799999713897705078125, 1.0), float3(0.1500000059604644775390625, 0.800000011920928955078125, 1.0) });
-constant spvUnsafeArray<float3, 12> _6676 = spvUnsafeArray<float3, 12>({ float3(0.0, 0.52569997310638427734375, 0.85070002079010009765625), float3(0.0, -0.52569997310638427734375, 0.85070002079010009765625), float3(0.0, 0.52569997310638427734375, -0.85070002079010009765625), float3(0.0, -0.52569997310638427734375, -0.85070002079010009765625), float3(0.52569997310638427734375, 0.85070002079010009765625, 0.0), float3(-0.52569997310638427734375, 0.85070002079010009765625, 0.0), float3(0.52569997310638427734375, -0.85070002079010009765625, 0.0), float3(-0.52569997310638427734375, -0.85070002079010009765625, 0.0), float3(0.85070002079010009765625, 0.0, 0.52569997310638427734375), float3(0.85070002079010009765625, 0.0, -0.52569997310638427734375), float3(-0.85070002079010009765625, 0.0, 0.52569997310638427734375), float3(-0.85070002079010009765625, 0.0, -0.52569997310638427734375) });
-constant spvUnsafeArray<float3, 10> _12613 = spvUnsafeArray<float3, 10>({ float3(0.57735002040863037109375), float3(-0.57735002040863037109375, 0.57735002040863037109375, 0.57735002040863037109375), float3(0.57735002040863037109375, -0.57735002040863037109375, 0.57735002040863037109375), float3(0.57735002040863037109375, 0.57735002040863037109375, -0.57735002040863037109375), float3(0.0, 0.35681998729705810546875, 0.9341700077056884765625), float3(0.0, -0.35681998729705810546875, 0.9341700077056884765625), float3(0.9341700077056884765625, 0.0, 0.35681998729705810546875), float3(0.9341700077056884765625, 0.0, -0.35681998729705810546875), float3(0.35681998729705810546875, 0.9341700077056884765625, 0.0), float3(-0.35681998729705810546875, 0.9341700077056884765625, 0.0) });
+constant spvUnsafeArray<float3, 8> _1017 = spvUnsafeArray<float3, 8>({ float3(0.100000001490116119384765625, 0.0199999995529651641845703125, 0.3499999940395355224609375), float3(0.00999999977648258209228515625, 0.0500000007450580596923828125, 0.2199999988079071044921875), float3(0.180000007152557373046875, 0.00999999977648258209228515625, 0.0199999995529651641845703125), float3(0.0199999995529651641845703125, 0.100000001490116119384765625, 0.20000000298023223876953125), float3(0.119999997317790985107421875, 0.0199999995529651641845703125, 0.2800000011920928955078125), float3(0.00999999977648258209228515625, 0.100000001490116119384765625, 0.119999997317790985107421875), float3(0.100000001490116119384765625, 0.02999999932944774627685546875, 0.14000000059604644775390625), float3(0.02999999932944774627685546875, 0.039999999105930328369140625, 0.1599999964237213134765625) });
+constant spvUnsafeArray<float3, 8> _1039 = spvUnsafeArray<float3, 8>({ float3(1.0, 0.07999999821186065673828125, 0.5), float3(0.039999999105930328369140625, 0.4000000059604644775390625, 1.0), float3(1.0, 0.14000000059604644775390625, 0.0199999995529651641845703125), float3(0.039999999105930328369140625, 0.89999997615814208984375, 0.519999980926513671875), float3(0.519999980926513671875, 0.119999997317790985107421875, 1.0), float3(0.449999988079071044921875, 1.0, 0.100000001490116119384765625), float3(1.0, 0.2800000011920928955078125, 0.4000000059604644775390625), float3(0.949999988079071044921875, 0.20000000298023223876953125, 0.800000011920928955078125) });
+constant spvUnsafeArray<float3, 8> _1062 = spvUnsafeArray<float3, 8>({ float3(1.0, 0.60000002384185791015625, 0.1599999964237213134765625), float3(0.5, 0.939999997615814208984375, 1.0), float3(1.0, 0.7200000286102294921875, 0.2199999988079071044921875), float3(0.4199999868869781494140625, 0.3400000035762786865234375, 1.0), float3(1.0, 0.699999988079071044921875, 0.2800000011920928955078125), float3(0.0, 0.7200000286102294921875, 0.87999999523162841796875), float3(0.5, 0.7799999713897705078125, 1.0), float3(0.1500000059604644775390625, 0.800000011920928955078125, 1.0) });
+constant spvUnsafeArray<float3, 12> _6863 = spvUnsafeArray<float3, 12>({ float3(0.0, 0.52569997310638427734375, 0.85070002079010009765625), float3(0.0, -0.52569997310638427734375, 0.85070002079010009765625), float3(0.0, 0.52569997310638427734375, -0.85070002079010009765625), float3(0.0, -0.52569997310638427734375, -0.85070002079010009765625), float3(0.52569997310638427734375, 0.85070002079010009765625, 0.0), float3(-0.52569997310638427734375, 0.85070002079010009765625, 0.0), float3(0.52569997310638427734375, -0.85070002079010009765625, 0.0), float3(-0.52569997310638427734375, -0.85070002079010009765625, 0.0), float3(0.85070002079010009765625, 0.0, 0.52569997310638427734375), float3(0.85070002079010009765625, 0.0, -0.52569997310638427734375), float3(-0.85070002079010009765625, 0.0, 0.52569997310638427734375), float3(-0.85070002079010009765625, 0.0, -0.52569997310638427734375) });
+constant spvUnsafeArray<float3, 10> _12799 = spvUnsafeArray<float3, 10>({ float3(0.57735002040863037109375), float3(-0.57735002040863037109375, 0.57735002040863037109375, 0.57735002040863037109375), float3(0.57735002040863037109375, -0.57735002040863037109375, 0.57735002040863037109375), float3(0.57735002040863037109375, 0.57735002040863037109375, -0.57735002040863037109375), float3(0.0, 0.35681998729705810546875, 0.9341700077056884765625), float3(0.0, -0.35681998729705810546875, 0.9341700077056884765625), float3(0.9341700077056884765625, 0.0, 0.35681998729705810546875), float3(0.9341700077056884765625, 0.0, -0.35681998729705810546875), float3(0.35681998729705810546875, 0.9341700077056884765625, 0.0), float3(-0.35681998729705810546875, 0.9341700077056884765625, 0.0) });
+constant spvUnsafeArray<float, 6> _19088 = spvUnsafeArray<float, 6>({ 30.8999996185302734375, 27.3999996185302734375, 33.299999237060546875, 30.8999996185302734375, 39.799999237060546875, 35.0 });
+constant spvUnsafeArray<int, 6> _19207 = spvUnsafeArray<int, 6>({ 0, 2, 6, 7, 4, 5 });
+constant spvUnsafeArray<int, 6> _19218 = spvUnsafeArray<int, 6>({ 6, 3, 7, 3, 2, 0 });
+constant spvUnsafeArray<float, 6> _19312 = spvUnsafeArray<float, 6>({ 7488.0, 10151.0, 35147.0, 13910.0, 53357.0, 11423.0 });
 
 struct scene_fs_out
 {
@@ -125,29 +131,29 @@ static inline __attribute__((always_inline))
 float3 palL(thread const int& l, thread const float& t)
 {
     float x = fract(t) * 3.0;
-    float3 a = _898[l];
-    float3 b = _920[l];
-    float3 c = _943[l];
+    float3 a = _1017[l];
+    float3 b = _1039[l];
+    float3 c = _1062[l];
     float f = smoothstep(0.0, 1.0, fract(x));
-    float3 _954;
+    float3 _1073;
     if (x < 1.0)
     {
-        _954 = mix(a, b, float3(f));
+        _1073 = mix(a, b, float3(f));
     }
     else
     {
-        float3 _965;
+        float3 _1084;
         if (x < 2.0)
         {
-            _965 = mix(b, c, float3(f));
+            _1084 = mix(b, c, float3(f));
         }
         else
         {
-            _965 = mix(c, a, float3(f));
+            _1084 = mix(c, a, float3(f));
         }
-        _954 = _965;
+        _1073 = _1084;
     }
-    return _954;
+    return _1073;
 }
 
 static inline __attribute__((always_inline))
@@ -164,7 +170,7 @@ float3 hot(thread const float& t, constant Frame& F)
 {
     int param = kScene;
     int l = look(param, F);
-    return mix(_920[l], _943[l], float3(0.5 + (0.5 * sin(6.283185482025146484375 * t))));
+    return mix(_1039[l], _1062[l], float3(0.5 + (0.5 * sin(6.283185482025146484375 * t))));
 }
 
 static inline __attribute__((always_inline))
@@ -212,10 +218,10 @@ static inline __attribute__((always_inline))
 float3 cardAt(thread const float2& q, thread const float& layer, thread const float& ca, texture2d_array<float> uLogo, sampler uLogoSmplr)
 {
     float2 u = float2((q.x * 0.5) + 0.5, 0.5 - (q.y * 0.5));
-    float3 _3186 = float3(u + float2(ca, 0.0), layer);
-    float3 _3194 = float3(u, layer);
-    float3 _3205 = float3(u - float2(ca, 0.0), layer);
-    return float3(uLogo.sample(uLogoSmplr, _3186.xy, uint(round(_3186.z))).x, uLogo.sample(uLogoSmplr, _3194.xy, uint(round(_3194.z))).y, uLogo.sample(uLogoSmplr, _3205.xy, uint(round(_3205.z))).z);
+    float3 _3374 = float3(u + float2(ca, 0.0), layer);
+    float3 _3382 = float3(u, layer);
+    float3 _3393 = float3(u - float2(ca, 0.0), layer);
+    return float3(uLogo.sample(uLogoSmplr, _3374.xy, uint(round(_3374.z))).x, uLogo.sample(uLogoSmplr, _3382.xy, uint(round(_3382.z))).y, uLogo.sample(uLogoSmplr, _3393.xy, uint(round(_3393.z))).z);
 }
 
 static inline __attribute__((always_inline))
@@ -235,35 +241,35 @@ int slen(thread const int& s, texture2d<uint> uText, sampler uTextSmplr)
 static inline __attribute__((always_inline))
 float gbit(thread const int2& c, thread const int& ch, texture2d<uint> uText, sampler uTextSmplr)
 {
-    bool _1299 = c.x < 0;
-    bool _1307;
-    if (!_1299)
+    bool _1418 = c.x < 0;
+    bool _1426;
+    if (!_1418)
     {
-        _1307 = c.x > 4;
+        _1426 = c.x > 4;
     }
     else
     {
-        _1307 = _1299;
+        _1426 = _1418;
     }
-    bool _1314;
-    if (!_1307)
+    bool _1433;
+    if (!_1426)
     {
-        _1314 = c.y < 0;
+        _1433 = c.y < 0;
     }
     else
     {
-        _1314 = _1307;
+        _1433 = _1426;
     }
-    bool _1322;
-    if (!_1314)
+    bool _1441;
+    if (!_1433)
     {
-        _1322 = c.y > 6;
+        _1441 = c.y > 6;
     }
     else
     {
-        _1322 = _1314;
+        _1441 = _1433;
     }
-    if (_1322)
+    if (_1441)
     {
         return 0.0;
     }
@@ -275,44 +281,44 @@ float gbit(thread const int2& c, thread const int& ch, texture2d<uint> uText, sa
 static inline __attribute__((always_inline))
 float glyph(thread const float2& q, thread const int& ch, thread const float& w, texture2d<uint> uText, sampler uTextSmplr)
 {
-    bool _1342 = ch == 0;
-    bool _1350;
-    if (!_1342)
+    bool _1461 = ch == 0;
+    bool _1469;
+    if (!_1461)
     {
-        _1350 = q.x < (-1.0);
+        _1469 = q.x < (-1.0);
     }
     else
     {
-        _1350 = _1342;
+        _1469 = _1461;
     }
-    bool _1358;
-    if (!_1350)
+    bool _1477;
+    if (!_1469)
     {
-        _1358 = q.x > 6.0;
+        _1477 = q.x > 6.0;
     }
     else
     {
-        _1358 = _1350;
+        _1477 = _1469;
     }
-    bool _1365;
-    if (!_1358)
+    bool _1484;
+    if (!_1477)
     {
-        _1365 = q.y < (-1.0);
+        _1484 = q.y < (-1.0);
     }
     else
     {
-        _1365 = _1358;
+        _1484 = _1477;
     }
-    bool _1372;
-    if (!_1365)
+    bool _1491;
+    if (!_1484)
     {
-        _1372 = q.y > 8.0;
+        _1491 = q.y > 8.0;
     }
     else
     {
-        _1372 = _1365;
+        _1491 = _1484;
     }
-    if (_1372)
+    if (_1491)
     {
         return 0.0;
     }
@@ -336,26 +342,26 @@ float textRow(thread const float2& p, thread const int& x0, thread const int& y0
     float s = 7.0 / h;
     float2 q = (float2(p.x, -p.y) * s) + float2(0.0, 3.5);
     int c = int(floor(q.x / 6.0));
-    bool _1458 = (c < 0) || (c >= n);
-    bool _1465;
-    if (!_1458)
+    bool _1577 = (c < 0) || (c >= n);
+    bool _1584;
+    if (!_1577)
     {
-        _1465 = q.y < (-1.0);
+        _1584 = q.y < (-1.0);
     }
     else
     {
-        _1465 = _1458;
+        _1584 = _1577;
     }
-    bool _1472;
-    if (!_1465)
+    bool _1591;
+    if (!_1584)
     {
-        _1472 = q.y > 8.0;
+        _1591 = q.y > 8.0;
     }
     else
     {
-        _1472 = _1465;
+        _1591 = _1584;
     }
-    if (_1472)
+    if (_1591)
     {
         return 0.0;
     }
@@ -429,8 +435,8 @@ float3 plasma(thread const float2& p, constant Frame& F, texture2d<uint> uText, 
                     else
                     {
                         float param_2 = floor(q.y * 26.0) + L;
-                        float _3495 = h11(param_2);
-                        q.x += ((((_3495 - 0.5) * a) * 0.699999988079071044921875) * (1.0 - a));
+                        float _3683 = h11(param_2);
+                        q.x += ((((_3683 - 0.5) * a) * 0.699999988079071044921875) * (1.0 - a));
                         m = step(0.5, a);
                     }
                 }
@@ -469,7 +475,7 @@ float3 plasma(thread const float2& p, constant Frame& F, texture2d<uint> uText, 
         }
         c *= (1.0 - (0.449999988079071044921875 * hold));
         int param_17 = 0;
-        c = mix(c, (_898[look(param_17, F)] * 0.60000002384185791015625) * ex, float3(step(0.0500000007450580596923828125, ex) * hold));
+        c = mix(c, (_1017[look(param_17, F)] * 0.60000002384185791015625) * ex, float3(step(0.0500000007450580596923828125, ex) * hold));
         float param_18 = 0.100000001490116119384765625;
         float3 chrome = mix(hot(param_18, F), float3(1.2000000476837158203125), float3(smoothstep(-0.4000000059604644775390625, 0.4000000059604644775390625, sin((q_1.y * 9.0) + F.clock.x)))) * (1.0 + (2.0 * exp((-40.0) * pow((q_1.x - mod(F.clock.x * 1.39999997615814208984375, 5.0)) + 2.5, 2.0))));
         c = mix(c, chrome, float3(a_1 * hold));
@@ -524,19 +530,19 @@ float3 tunnel(thread const float2& p, constant Frame& F, thread float& PX)
     float param_2 = fast::max((z * PX) * 4.0, 0.0199999995529651641845703125);
     float w = sat(param_2);
     float panel = 1.0 - smoothstep(0.4000000059604644775390625 - w, 0.4000000059604644775390625, fast::max(f.x, f.y));
-    float _3825;
+    float _4012;
     if (id.x < 8.0)
     {
-        _3825 = id.x;
+        _4012 = id.x;
     }
     else
     {
-        _3825 = 15.0 - id.x;
+        _4012 = 15.0 - id.x;
     }
     float2 param_3 = id;
-    int param_4 = (int(_3825) * 6) + int(h21(param_3) * 6.0);
-    float _3845 = spec(param_4, F);
-    float lv = _3845;
+    int param_4 = (int(_4012) * 6) + int(h21(param_3) * 6.0);
+    float _4032 = spec(param_4, F);
+    float lv = _4032;
     float2 param_5 = id + float2(3.0);
     float lit = smoothstep(0.550000011920928955078125, 1.0, h21(param_5) + (lv * 0.89999997615814208984375));
     float2 sg = abs(fract(g * float2(3.0, 4.0)) - float2(0.5));
@@ -661,22 +667,22 @@ float vnoise(thread const float3& p)
     float3 f = fract(p);
     f = (f * f) * (float3(3.0) - (f * 2.0));
     float3 param = i;
-    float _703 = h31(param);
+    float _822 = h31(param);
     float3 param_1 = i + float3(1.0, 0.0, 0.0);
-    float _708 = h31(param_1);
+    float _827 = h31(param_1);
     float3 param_2 = i + float3(0.0, 1.0, 0.0);
-    float _716 = h31(param_2);
+    float _835 = h31(param_2);
     float3 param_3 = i + float3(1.0, 1.0, 0.0);
-    float _721 = h31(param_3);
+    float _840 = h31(param_3);
     float3 param_4 = i + float3(0.0, 0.0, 1.0);
-    float _732 = h31(param_4);
+    float _851 = h31(param_4);
     float3 param_5 = i + float3(1.0, 0.0, 1.0);
-    float _737 = h31(param_5);
+    float _856 = h31(param_5);
     float3 param_6 = i + float3(0.0, 1.0, 1.0);
-    float _745 = h31(param_6);
+    float _864 = h31(param_6);
     float3 param_7 = i + float3(1.0);
-    float _750 = h31(param_7);
-    return mix(mix(mix(_703, _708, f.x), mix(_716, _721, f.x), f.y), mix(mix(_732, _737, f.x), mix(_745, _750, f.x), f.y), f.z);
+    float _869 = h31(param_7);
+    return mix(mix(mix(_822, _827, f.x), mix(_835, _840, f.x), f.y), mix(mix(_851, _856, f.x), mix(_864, _869, f.x), f.y), f.z);
 }
 
 static inline __attribute__((always_inline))
@@ -690,7 +696,7 @@ static inline __attribute__((always_inline))
 float map(thread float3& p, constant Frame& F, thread float& matId)
 {
     matId = 0.0;
-    if (_1988)
+    if (_2177)
     {
         float S = 9.9999997473787516355514526367188e-06;
         for (int i = 0; i < 8; i++)
@@ -698,8 +704,8 @@ float map(thread float3& p, constant Frame& F, thread float& matId)
             float f = float(i);
             float3 c = p - ((float3(sin((F.flow.x * (0.5 + (f * 0.070000000298023223876953125))) + (f * 2.099999904632568359375)), 0.550000011920928955078125 * sin((F.flow.x * (0.430000007152557373046875 + (f * 0.0900000035762786865234375))) + (f * 1.2999999523162841796875)), cos((F.flow.x * (0.38999998569488525390625 + (f * 0.0500000007450580596923828125))) + (f * 2.7000000476837158203125))) * float3(1.35000002384185791015625, 1.0499999523162841796875, 1.14999997615814208984375)) * (1.0 + (0.25 * F.hit.x)));
             int param = i * 4;
-            float _2062 = spec(param, F);
-            float r = (0.3300000131130218505859375 + (0.07999999821186065673828125 * sin(f * 1.89999997615814208984375))) + (0.119999997317790985107421875 * _2062);
+            float _2251 = spec(param, F);
+            float r = (0.3300000131130218505859375 + (0.07999999821186065673828125 * sin(f * 1.89999997615814208984375))) + (0.119999997317790985107421875 * _2251);
             S += ((r * r) / fast::max(dot(c, c), 9.9999997473787516355514526367188e-05));
         }
         float d = ((1.0 / sqrt(S)) - 1.0) * 0.3400000035762786865234375;
@@ -711,37 +717,37 @@ float map(thread float3& p, constant Frame& F, thread float& matId)
         }
         return d;
     }
-    if (_2095)
+    if (_2284)
     {
         float3 param_1 = p;
         float param_2;
-        float _2103 = mapBulb(param_1, param_2, F);
+        float _2292 = mapBulb(param_1, param_2, F);
         float tr = param_2;
-        float d_1 = _2103;
+        float d_1 = _2292;
         matId = tr;
         return d_1;
     }
-    if (_2108)
+    if (_2297)
     {
         float3 q = p;
         float param_3 = F.flow.w * 0.5;
-        float3 _2118 = q;
-        float2 _2120 = _2118.xz * rot(param_3);
-        q.x = _2120.x;
-        q.z = _2120.y;
+        float3 _2307 = q;
+        float2 _2309 = _2307.xz * rot(param_3);
+        q.x = _2309.x;
+        q.z = _2309.y;
         float d_2 = 1000.0;
         for (int i_1 = 0; i_1 < 4; i_1++)
         {
             float param_4 = (F.flow.x * 0.20999999344348907470703125) + 0.60000002384185791015625;
-            float3 _2141 = q;
-            float2 _2143 = _2141.xy * rot(param_4);
-            q.x = _2143.x;
-            q.y = _2143.y;
+            float3 _2330 = q;
+            float2 _2332 = _2330.xy * rot(param_4);
+            q.x = _2332.x;
+            q.y = _2332.y;
             float param_5 = 0.89999997615814208984375;
-            float3 _2150 = q;
-            float2 _2152 = _2150.yz * rot(param_5);
-            q.y = _2152.x;
-            q.z = _2152.y;
+            float3 _2339 = q;
+            float2 _2341 = _2339.yz * rot(param_5);
+            q.y = _2341.x;
+            q.z = _2341.y;
             float R = 1.4500000476837158203125 - (0.2800000011920928955078125 * float(i_1));
             float2 k = float2(length(q.xz) - R, q.y);
             float a = precise::atan2(q.z, q.x);
@@ -761,19 +767,19 @@ float map(thread float3& p, constant Frame& F, thread float& matId)
         }
         return d_2;
     }
-    if (_2225)
+    if (_2414)
     {
         float3 q_1 = p;
         float param_6 = F.flow.x * 0.310000002384185791015625;
-        float3 _2236 = q_1;
-        float2 _2238 = _2236.xy * rot(param_6);
-        q_1.x = _2238.x;
-        q_1.y = _2238.y;
+        float3 _2425 = q_1;
+        float2 _2427 = _2425.xy * rot(param_6);
+        q_1.x = _2427.x;
+        q_1.y = _2427.y;
         float param_7 = F.flow.w;
-        float3 _2247 = q_1;
-        float2 _2249 = _2247.xz * rot(param_7);
-        q_1.x = _2249.x;
-        q_1.z = _2249.y;
+        float3 _2436 = q_1;
+        float2 _2438 = _2436.xz * rot(param_7);
+        q_1.x = _2438.x;
+        q_1.z = _2438.y;
         float3 param_8 = q_1;
         float param_9 = 0.87999999523162841796875 + (0.0500000007450580596923828125 * F.hit.x);
         float d_3 = ico(param_8, param_9);
@@ -786,43 +792,43 @@ float map(thread float3& p, constant Frame& F, thread float& matId)
         float3 n = float3(0.0, 0.3568221032619476318359375, 0.934172332286834716796875);
         float4 v = float4(dot(a_1, float3(0.57735002040863037109375)), dot(a_1, n), dot(a_1, n.yzx), dot(a_1, n.zxy));
         float m1 = fast::max(fast::max(v.x, v.y), fast::max(v.z, v.w));
-        float _2311;
+        float _2499;
         if (v.x >= m1)
         {
-            _2311 = -9.0;
+            _2499 = -9.0;
         }
         else
         {
-            _2311 = v.x;
+            _2499 = v.x;
         }
-        float _2323;
+        float _2511;
         if (v.y >= m1)
         {
-            _2323 = -9.0;
+            _2511 = -9.0;
         }
         else
         {
-            _2323 = v.y;
+            _2511 = v.y;
         }
-        float _2334;
+        float _2522;
         if (v.z >= m1)
         {
-            _2334 = -9.0;
+            _2522 = -9.0;
         }
         else
         {
-            _2334 = v.z;
+            _2522 = v.z;
         }
-        float _2345;
+        float _2533;
         if (v.w >= m1)
         {
-            _2345 = -9.0;
+            _2533 = -9.0;
         }
         else
         {
-            _2345 = v.w;
+            _2533 = v.w;
         }
-        float4 w = float4(_2311, _2323, _2334, _2345);
+        float4 w = float4(_2499, _2511, _2522, _2533);
         e = m1 - fast::max(fast::max(w.x, w.y), fast::max(w.z, w.w));
         float frame = fast::max(d_3, e - 0.085000000894069671630859375);
         float3 param_12 = q_1;
@@ -846,18 +852,18 @@ float map(thread float3& p, constant Frame& F, thread float& matId)
         }
         return d_3;
     }
-    if (_2436)
+    if (_2624)
     {
         float param_14 = F.flow.x * 0.17000000178813934326171875;
-        float3 _2445 = p;
-        float2 _2447 = _2445.xy * rot(param_14);
-        p.x = _2447.x;
-        p.y = _2447.y;
+        float3 _2633 = p;
+        float2 _2635 = _2633.xy * rot(param_14);
+        p.x = _2635.x;
+        p.y = _2635.y;
         float param_15 = F.flow.w * 0.699999988079071044921875;
-        float3 _2457 = p;
-        float2 _2459 = _2457.xz * rot(param_15);
-        p.x = _2459.x;
-        p.z = _2459.y;
+        float3 _2645 = p;
+        float2 _2647 = _2645.xz * rot(param_15);
+        p.x = _2647.x;
+        p.z = _2647.y;
         float a_3 = precise::atan2(p.z, p.x);
         float2 k_1 = float2(length(p.xz) - 1.0499999523162841796875, p.y);
         float param_16 = a_3 * 1.5;
@@ -865,13 +871,13 @@ float map(thread float3& p, constant Frame& F, thread float& matId)
         k_1.x = abs(k_1.x) - 0.36000001430511474609375;
         return (((length(k_1) - 0.17499999701976776123046875) - (0.0040000001899898052215576171875 * sin((a_3 * 36.0) + (F.flow.z * 5.0)))) - (0.039999999105930328369140625 * F.tone.x)) * 0.62000000476837158203125;
     }
-    if (_2513)
+    if (_2701)
     {
         float3 param_17 = p;
         float param_18 = 1.5499999523162841796875;
         float param_19 = 0.2800000011920928955078125;
-        float _2522 = gyroid(param_17, param_18, param_19);
-        float d_4 = _2522;
+        float _2710 = gyroid(param_17, param_18, param_19);
+        float d_4 = _2710;
         float3 param_20 = p * 5.0;
         d_4 += (0.070000000298023223876953125 * (vnoise(param_20) - 0.5));
         float2 path = p.xy - float2(0.60000002384185791015625 * sin(p.z * 0.3499999940395355224609375), 0.449999988079071044921875 * cos(p.z * 0.2700000107288360595703125));
@@ -891,8 +897,8 @@ float march(thread const float3& ro, thread const float3& rd, thread const float
     for (int i = 0; i < n; i++)
     {
         float3 param = ro + (rd * t);
-        float _2631 = map(param, F, matId);
-        float d = _2631;
+        float _2819 = map(param, F, matId);
+        float d = _2819;
         if (d < ((0.0007999999797903001308441162109375 * t) + 0.0003000000142492353916168212890625))
         {
             return t;
@@ -911,14 +917,14 @@ float3 normal(thread const float3& p, thread const float& e, constant Frame& F, 
 {
     float2 k = float2(1.0, -1.0);
     float3 param = p + (k.xyy * e);
-    float _2573 = map(param, F, matId);
+    float _2761 = map(param, F, matId);
     float3 param_1 = p + (k.yyx * e);
-    float _2584 = map(param_1, F, matId);
+    float _2772 = map(param_1, F, matId);
     float3 param_2 = p + (k.yxy * e);
-    float _2596 = map(param_2, F, matId);
+    float _2784 = map(param_2, F, matId);
     float3 param_3 = p + (k.xxx * e);
-    float _2608 = map(param_3, F, matId);
-    return fast::normalize((((k.xyy * _2573) + (k.yyx * _2584)) + (k.yxy * _2596)) + (k.xxx * _2608));
+    float _2796 = map(param_3, F, matId);
+    return fast::normalize((((k.xyy * _2761) + (k.yyx * _2772)) + (k.yxy * _2784)) + (k.xxx * _2796));
 }
 
 static inline __attribute__((always_inline))
@@ -930,8 +936,8 @@ float ao(thread const float3& p, thread const float3& n, constant Frame& F, thre
     {
         float h = 0.070000000298023223876953125 * float(i);
         float3 param = p + (n * h);
-        float _2722 = map(param, F, matId);
-        o += ((h - _2722) * s);
+        float _2910 = map(param, F, matId);
+        o += ((h - _2910) * s);
         s *= 0.699999988079071044921875;
     }
     float param_1 = 1.0 - (1.7000000476837158203125 * o);
@@ -946,8 +952,8 @@ float shadow(thread const float3& ro, thread const float3& rd, thread const floa
     for (int i = 0; i < 18; i++)
     {
         float3 param = ro + (rd * t);
-        float _2674 = map(param, F, matId);
-        float d = _2674;
+        float _2862 = map(param, F, matId);
+        float d = _2862;
         r = fast::min(r, (9.0 * d) / t);
         if ((r < 0.00999999977648258209228515625) || (t > mx))
         {
@@ -994,32 +1000,32 @@ float3 solid(thread const float3& ro, thread const float3& rd, thread const floa
     float3 param_1 = rd;
     float param_2 = mx;
     int param_3 = int(56.0 + (50.0 * F.show.w));
-    float _2754 = march(param, param_1, param_2, param_3, F, matId);
-    float t = _2754;
+    float _2942 = march(param, param_1, param_2, param_3, F, matId);
+    float t = _2942;
     if (t < 0.0)
     {
         return bg;
     }
     float3 x = ro + (rd * t);
     float3 param_4 = x;
-    float _2769 = map(param_4, F, matId);
+    float _2957 = map(param_4, F, matId);
     float m = matId;
     float3 param_5 = x;
     float param_6 = 0.00150000001303851604461669921875 + (0.00039999998989515006542205810546875 * t);
-    float3 _2781 = normal(param_5, param_6, F, matId);
-    float3 n = _2781;
+    float3 _2969 = normal(param_5, param_6, F, matId);
+    float3 n = _2969;
     float3 L = float3(0.566314995288848876953125, 0.7550866603851318359375, -0.3303504288196563720703125);
-    bool _2790 = _2787 && (m > 0.5);
-    bool _2798;
-    if (!_2790)
+    bool _2978 = _2975 && (m > 0.5);
+    bool _2986;
+    if (!_2978)
     {
-        _2798 = _2794 && (m == 1.0);
+        _2986 = _2982 && (m == 1.0);
     }
     else
     {
-        _2798 = _2790;
+        _2986 = _2978;
     }
-    if (_2798)
+    if (_2986)
     {
         n = float3(0.0, 1.0, 0.0);
     }
@@ -1028,8 +1034,8 @@ float3 solid(thread const float3& ro, thread const float3& rd, thread const floa
     float fr = pow(1.0 - sat(param_7), 5.0);
     float3 param_8 = x;
     float3 param_9 = n;
-    float _2819 = ao(param_8, param_9, F, matId);
-    float a = _2819;
+    float _3007 = ao(param_8, param_9, F, matId);
+    float a = _3007;
     float param_10 = dot(n, L);
     float df = sat(param_10);
     if (df > 0.0)
@@ -1037,10 +1043,10 @@ float3 solid(thread const float3& ro, thread const float3& rd, thread const floa
         float3 param_11 = x + (n * 0.00999999977648258209228515625);
         float3 param_12 = L;
         float param_13 = 5.0;
-        float _2838 = shadow(param_11, param_12, param_13, F, matId);
-        df *= _2838;
+        float _3026 = shadow(param_11, param_12, param_13, F, matId);
+        df *= _3026;
     }
-    bool floorHit = _2845 && (m == 1.0);
+    bool floorHit = _3033 && (m == 1.0);
     float param_14 = ((0.3499999940395355224609375 + (n.y * 0.119999997317790985107421875)) + (x.y * 0.1500000059604644775390625)) + (F.clock.x * 0.0199999995529651641845703125);
     float3 alb = pal(param_14, F);
     if (floorHit)
@@ -1052,45 +1058,45 @@ float3 solid(thread const float3& ro, thread const float3& rd, thread const floa
         alb = (pal(param_15, F) * 0.4000000059604644775390625) + ((((hot(param_16, F) * g) * 0.699999988079071044921875) * exp((-length(x.xz)) * 0.25)) * (1.0 + (2.0 * beatPulse(F))));
         metal = 0.550000011920928955078125;
     }
-    float3 _2905;
+    float3 _3093;
     if (floorHit)
     {
         float3 param_17 = r;
-        _2905 = backdrop(param_17, F) * 1.39999997615814208984375;
+        _3093 = backdrop(param_17, F) * 1.39999997615814208984375;
     }
     else
     {
         float3 param_18 = r;
-        _2905 = env(param_18, F);
+        _3093 = env(param_18, F);
     }
-    float3 e = _2905;
-    if ((floorHit || _2918) || _2920)
+    float3 e = _3093;
+    if ((floorHit || _3106) || _3108)
     {
         float3 param_19 = x + (n * 0.0199999995529651641845703125);
         float3 param_20 = r;
         float param_21 = 8.0;
         int param_22 = int(24.0 + (20.0 * F.show.w));
-        float _2941 = march(param_19, param_20, param_21, param_22, F, matId);
-        float t2 = _2941;
+        float _3129 = march(param_19, param_20, param_21, param_22, F, matId);
+        float t2 = _3129;
         if (t2 > 0.0)
         {
             float3 y = (x + (n * 0.0199999995529651641845703125)) + (r * t2);
             float3 param_23 = y;
-            float _2957 = map(param_23, F, matId);
+            float _3145 = map(param_23, F, matId);
             float mm = matId;
-            float3 _2963;
+            float3 _3151;
             if (mm == 1.0)
             {
-                _2963 = float3(0.0, 1.0, 0.0);
+                _3151 = float3(0.0, 1.0, 0.0);
             }
             else
             {
                 float3 param_24 = y;
                 float param_25 = 0.0040000001899898052215576171875;
-                float3 _2970 = normal(param_24, param_25, F, matId);
-                _2963 = _2970;
+                float3 _3158 = normal(param_24, param_25, F, matId);
+                _3151 = _3158;
             }
-            float3 n2 = _2963;
+            float3 n2 = _3151;
             float param_26 = ((0.3499999940395355224609375 + (n2.y * 0.119999997317790985107421875)) + (y.y * 0.1500000059604644775390625)) + (F.clock.x * 0.0199999995529651641845703125);
             float param_27 = dot(n2, L);
             float3 param_28 = reflect(r, n2);
@@ -1111,31 +1117,31 @@ float3 solid(thread const float3& ro, thread const float3& rd, thread const floa
         float param_33 = dot(n, -rd);
         float param_34 = sat(param_33);
         float param_35 = 1.5 + (0.4000000059604644775390625 * sin((x.y * 2.0) + (F.flow.x * 0.5)));
-        c_1 *= mix(float3(1.0), film(param_34, param_35) * 1.7000000476837158203125, float3(_3082));
+        c_1 *= mix(float3(1.0), film(param_34, param_35) * 1.7000000476837158203125, float3(_3270));
     }
     float param_36 = dot(r, L);
     c_1 += (((float3(1.0, 0.959999978542327880859375, 0.89999997615814208984375) * pow(sat(param_36), 90.0)) * 3.0) * df);
-    if (_3103 && (m == 2.0))
+    if (_3291 && (m == 2.0))
     {
         float param_37 = 0.60000002384185791015625 + (n.y * 0.100000001490116119384765625);
         float param_38 = dot(n, -rd);
         c_1 = hot(param_37, F) * ((1.2000000476837158203125 + (3.0 * F.hit.x)) + (0.60000002384185791015625 * pow(sat(param_38), 2.0)));
     }
-    if (_3129 && (m == 3.0))
+    if (_3317 && (m == 3.0))
     {
         float param_39 = 0.100000001490116119384765625;
         c_1 += (hot(param_39, F) * 0.5);
     }
-    float _3143;
+    float _3331;
     if (floorHit)
     {
-        _3143 = exp(((-0.0500000007450580596923828125) * t) * t);
+        _3331 = exp(((-0.0500000007450580596923828125) * t) * t);
     }
     else
     {
-        _3143 = exp(((-0.0040000001899898052215576171875) * t) * t);
+        _3331 = exp(((-0.0040000001899898052215576171875) * t) * t);
     }
-    return mix(bg, c_1, float3(_3143));
+    return mix(bg, c_1, float3(_3331));
 }
 
 static inline __attribute__((always_inline))
@@ -1155,25 +1161,25 @@ float3 balls(thread const float2& p, constant Frame& F, thread float& matId)
     float param_8 = 16.0;
     float3 param_9 = backdrop(param_5, F);
     float param_10 = 0.85000002384185791015625;
-    float3 _5740 = solid(param_6, param_7, param_8, param_9, param_10, F, matId);
-    return _5740;
+    float3 _5927 = solid(param_6, param_7, param_8, param_9, param_10, F, matId);
+    return _5927;
 }
 
 static inline __attribute__((always_inline))
 float towerH(thread const float2& i)
 {
     float2 m = mod(i, float2(6.0, 7.0));
-    bool _4080 = m.x < 2.0;
-    bool _4087;
-    if (!_4080)
+    bool _4267 = m.x < 2.0;
+    bool _4274;
+    if (!_4267)
     {
-        _4087 = m.y < 1.0;
+        _4274 = m.y < 1.0;
     }
     else
     {
-        _4087 = _4080;
+        _4274 = _4267;
     }
-    if (_4087)
+    if (_4274)
     {
         return 0.0;
     }
@@ -1200,33 +1206,33 @@ float city(thread const float3& ro, thread const float3& rd, thread const int& N
         float2 param = i;
         H = towerH(param);
         id = i;
-        bool _4166 = k > 0;
-        bool _4178;
-        if (_4166)
+        bool _4353 = k > 0;
+        bool _4365;
+        if (_4353)
         {
-            _4178 = (ro.y + (rd.y * t)) < H;
+            _4365 = (ro.y + (rd.y * t)) < H;
         }
         else
         {
-            _4178 = _4166;
+            _4365 = _4353;
         }
-        if (_4178)
+        if (_4365)
         {
             n = float3(m.x, 0.0, m.y);
             return t;
         }
         float tn = fast::min(sd.x, sd.y);
-        bool _4196 = rd.y < 0.0;
-        bool _4208;
-        if (_4196)
+        bool _4383 = rd.y < 0.0;
+        bool _4395;
+        if (_4383)
         {
-            _4208 = (ro.y + (rd.y * tn)) < H;
+            _4395 = (ro.y + (rd.y * tn)) < H;
         }
         else
         {
-            _4208 = _4196;
+            _4395 = _4383;
         }
-        if (_4208)
+        if (_4395)
         {
             n = float3(0.0, 1.0, 0.0);
             return (H - ro.y) / rd.y;
@@ -1278,10 +1284,10 @@ float specAt(thread float& x, constant Frame& F)
     x = fast::clamp(x, 0.0, 1.0) * 63.0;
     int i = int(x);
     int param = i;
-    float _488 = spec(param, F);
+    float _607 = spec(param, F);
     int param_1 = i + 1;
-    float _493 = spec(param_1, F);
-    return mix(_488, _493, fract(x));
+    float _612 = spec(param_1, F);
+    return mix(_607, _612, fract(x));
 }
 
 static inline __attribute__((always_inline))
@@ -1289,16 +1295,16 @@ float3 cityLit(thread const float3& x, thread const float3& n, thread const floa
 {
     float2 param = id + float2(41.0);
     float h = h21(param);
-    float3 _4345;
+    float3 _4532;
     if (h < 0.3400000035762786865234375)
     {
-        _4345 = float3(1.0, 0.07999999821186065673828125, 0.5);
+        _4532 = float3(1.0, 0.07999999821186065673828125, 0.5);
     }
     else
     {
-        _4345 = select(float3(0.1500000059604644775390625, 0.800000011920928955078125, 1.0), float3(0.039999999105930328369140625, 0.4000000059604644775390625, 1.0), bool3(h < 0.670000016689300537109375));
+        _4532 = select(float3(0.1500000059604644775390625, 0.800000011920928955078125, 1.0), float3(0.039999999105930328369140625, 0.4000000059604644775390625, 1.0), bool3(h < 0.670000016689300537109375));
     }
-    float3 neon = _4345;
+    float3 neon = _4532;
     if (H <= 0.0)
     {
         float2 r = float2(mod(x.x, 6.0), x.z);
@@ -1335,12 +1341,12 @@ float3 cityLit(thread const float3& x, thread const float3& n, thread const floa
     float3 c_1 = (float3(0.01400000043213367462158203125, 0.01400000043213367462158203125, 0.02999999932944774627685546875) + (float3(0.0350000001490116119384765625, 0.002799999900162220001220703125, 0.01750000007450580596923828125) * exp((-x.y) * 0.5))) + ((wc * mix(on * win, 0.17000000178813934326171875, far)) * (0.449999988079071044921875 + (0.3499999940395355224609375 * h)));
     float ed = abs(fract(u) - 0.5);
     int param_6 = int(h * 50.0);
-    float _4608 = spec(param_6, F);
-    c_1 += (((neon * smoothstep(0.4699999988079071044921875 - (t * PX), 0.4900000095367431640625, ed)) * step(0.5, h)) * (0.800000011920928955078125 + (1.5 * _4608)));
+    float _4795 = spec(param_6, F);
+    c_1 += (((neon * smoothstep(0.4699999988079071044921875 - (t * PX), 0.4900000095367431640625, ed)) * step(0.5, h)) * (0.800000011920928955078125 + (1.5 * _4795)));
     c_1 += (((neon * exp((-abs(x.y - H)) * 22.0)) * 1.60000002384185791015625) * (1.0 + F.hit.x));
     float param_7 = h * 0.800000011920928955078125;
-    float _4639 = specAt(param_7, F);
-    float eq = step(x.y / H, _4639);
+    float _4826 = specAt(param_7, F);
+    float eq = step(x.y / H, _4826);
     float2 param_8 = id + float2(77.0);
     c_1 += ((((neon * eq) * step(0.800000011920928955078125, h21(param_8))) * smoothstep(0.36000001430511474609375, 0.2800000011920928955078125, f_1.y)) * 0.89999997615814208984375);
     return c_1;
@@ -1367,26 +1373,26 @@ float3 voxel(thread const float2& p, constant Frame& F, thread float& PX)
     float3 ro = float3(1.0 + (0.3499999940395355224609375 * sin(F.flow.x * 0.310000002384185791015625)), 1.5499999523162841796875 + (0.75 * sin(F.flow.x * 0.17000000178813934326171875)), F.flow.x * 2.599999904632568359375);
     float3 rd = fast::normalize(float3(p.x, p.y + 0.100000001490116119384765625, 1.25));
     float param = 0.100000001490116119384765625 * sin(F.flow.x * 0.310000002384185791015625);
-    float3 _4695 = rd;
-    float2 _4697 = _4695.xy * rot(param);
-    rd.x = _4697.x;
-    rd.y = _4697.y;
+    float3 _4882 = rd;
+    float2 _4884 = _4882.xy * rot(param);
+    rd.x = _4884.x;
+    rd.y = _4884.y;
     float param_1 = 0.070000000298023223876953125 * cos(F.flow.x * 0.23000000417232513427734375);
-    float3 _4710 = rd;
-    float2 _4712 = _4710.xz * rot(param_1);
-    rd.x = _4712.x;
-    rd.z = _4712.y;
+    float3 _4897 = rd;
+    float2 _4899 = _4897.xz * rot(param_1);
+    rd.x = _4899.x;
+    rd.z = _4899.y;
     float3 param_2 = ro;
     float3 param_3 = rd;
     int param_4 = int(46.0 + (30.0 * F.show.w));
     float3 param_5;
     float2 param_6;
     float param_7;
-    float _4736 = city(param_2, param_3, param_4, param_5, param_6, param_7);
+    float _4923 = city(param_2, param_3, param_4, param_5, param_6, param_7);
     float3 n = param_5;
     float2 id = param_6;
     float H = param_7;
-    float t = _4736;
+    float t = _4923;
     float3 param_8 = rd;
     float3 sky = citySky(param_8);
     if (t < 0.0)
@@ -1404,8 +1410,8 @@ float3 voxel(thread const float2& p, constant Frame& F, thread float& PX)
     {
         float2 param_14 = x.xz * 2.2999999523162841796875;
         int param_15 = 3;
-        float _4779 = fbm(param_14, param_15);
-        float rough = _4779;
+        float _4966 = fbm(param_14, param_15);
+        float rough = _4966;
         float2 param_16 = (x.xz * 7.0) + float2(F.flow.x);
         float2 param_17 = (x.xz * 7.0) + float2(31.0);
         float3 r = reflect(rd, fast::normalize(float3((_noise(param_16) - 0.5) * 0.0500000007450580596923828125, 1.0, (_noise(param_17) - 0.5) * 0.0500000007450580596923828125)));
@@ -1415,16 +1421,16 @@ float3 voxel(thread const float2& p, constant Frame& F, thread float& PX)
         float3 param_21;
         float2 param_22;
         float param_23;
-        float _4827 = city(param_18, param_19, param_20, param_21, param_22, param_23);
+        float _5014 = city(param_18, param_19, param_20, param_21, param_22, param_23);
         float3 n2 = param_21;
         float2 i2 = param_22;
         float H2 = param_23;
-        float t2 = _4827;
-        float3 _4834;
+        float t2 = _5014;
+        float3 _5021;
         if (t2 < 0.0)
         {
             float3 param_24 = r;
-            _4834 = citySky(param_24);
+            _5021 = citySky(param_24);
         }
         else
         {
@@ -1434,9 +1440,9 @@ float3 voxel(thread const float2& p, constant Frame& F, thread float& PX)
             float2 param_28 = i2;
             float param_29 = H2;
             float param_30 = t + t2;
-            _4834 = mix(citySky(param_25), cityLit(param_26, param_27, param_28, param_29, param_30, F, PX), float3(exp((-t2) * 0.0500000007450580596923828125)));
+            _5021 = mix(citySky(param_25), cityLit(param_26, param_27, param_28, param_29, param_30, F, PX), float3(exp((-t2) * 0.0500000007450580596923828125)));
         }
-        float3 e = _4834;
+        float3 e = _5021;
         float param_31 = -rd.y;
         c += ((e * (0.2199999988079071044921875 + (0.75 * pow(1.0 - sat(param_31), 4.0)))) * smoothstep(0.25, 0.60000002384185791015625, rough + 0.180000007152557373046875));
     }
@@ -1475,11 +1481,11 @@ float3 particles(thread const float2& p, constant Frame& F)
     float param_3 = 0.36000001430511474609375;
     float2 param_4 = ((d.xy * 2.0) + float2(d.z)) + float2(3.0);
     int param_5 = 4;
-    float _4943 = fbm(param_4, param_5);
+    float _5130 = fbm(param_4, param_5);
     float2 param_6 = p;
     float param_7 = 18.0;
     float param_8 = 0.07999999821186065673828125;
-    return (((pal(param_1, F) * 0.100000001490116119384765625) + ((hot(param_2, F) * 0.0500000007450580596923828125) * exp((-1.60000002384185791015625) * length(p)))) + ((pal(param_3, F) * 0.100000001490116119384765625) * pow(_4943, 2.0))) + float3(stars(param_6, param_7, param_8, F) * 0.60000002384185791015625);
+    return (((pal(param_1, F) * 0.100000001490116119384765625) + ((hot(param_2, F) * 0.0500000007450580596923828125) * exp((-1.60000002384185791015625) * length(p)))) + ((pal(param_3, F) * 0.100000001490116119384765625) * pow(_5130, 2.0))) + float3(stars(param_6, param_7, param_8, F) * 0.60000002384185791015625);
 }
 
 static inline __attribute__((always_inline))
@@ -1515,8 +1521,8 @@ float3 fractal(thread const float2& p, constant Frame& F, thread float& matId)
     for (int i = 0; i < N; i++)
     {
         float3 param_9 = ro + (rd * t);
-        float _5072 = map(param_9, F, matId);
-        d = _5072;
+        float _5259 = map(param_9, F, matId);
+        d = _5259;
         g += exp((-d) * 28.0);
         if (d < (0.0010999999940395355224609375 * t))
         {
@@ -1536,8 +1542,8 @@ float3 fractal(thread const float2& p, constant Frame& F, thread float& matId)
         float tr = matId;
         float3 param_10 = x;
         float param_11 = 0.00120000005699694156646728515625 * t;
-        float3 _5120 = normal(param_10, param_11, F, matId);
-        float3 n = _5120;
+        float3 _5307 = normal(param_10, param_11, F, matId);
+        float3 n = _5307;
         float3 L = fast::normalize(float3(sin(F.clock.x * 0.300000011920928955078125), 0.800000011920928955078125, cos(F.clock.x * 0.300000011920928955078125)));
         float param_12 = dot(n, L);
         float df = sat(param_12);
@@ -1546,13 +1552,13 @@ float3 fractal(thread const float2& p, constant Frame& F, thread float& matId)
             float3 param_13 = x + (n * 0.0040000001899898052215576171875);
             float3 param_14 = L;
             float param_15 = 2.0;
-            float _5150 = shadow(param_13, param_14, param_15, F, matId);
-            df *= _5150;
+            float _5337 = shadow(param_13, param_14, param_15, F, matId);
+            df *= _5337;
         }
         float3 param_16 = x;
         float3 param_17 = n;
-        float _5158 = ao(param_16, param_17, F, matId);
-        float a = _5158;
+        float _5345 = ao(param_16, param_17, F, matId);
+        float a = _5345;
         float param_18 = (0.2800000011920928955078125 + (sqrt(tr) * 0.550000011920928955078125)) + (F.clock.x * 0.014999999664723873138427734375);
         float3 al = pal(param_18, F);
         float param_19 = dot(n, -rd);
@@ -1563,7 +1569,7 @@ float3 fractal(thread const float2& p, constant Frame& F, thread float& matId)
         float param_22 = ((-n.y) * 0.5) + 0.5;
         float param_23 = dot(n, fast::normalize(float3((-L.x) - 0.4000000059604644775390625, -0.550000011920928955078125, -L.z)));
         float3 param_24 = reflect(rd, n);
-        c = ((((al * al) * ((0.20000000298023223876953125 * a) + (2.099999904632568359375 * df))) + (((pal(param_21, F) * 0.300000011920928955078125) * sat(param_22)) * a)) + (((_5216 * 1.5) * a) * pow(sat(param_23), 1.5))) + ((env(param_24, F) * (0.07999999821186065673828125 + (0.699999988079071044921875 * fr))) * a);
+        c = ((((al * al) * ((0.20000000298023223876953125 * a) + (2.099999904632568359375 * df))) + (((pal(param_21, F) * 0.300000011920928955078125) * sat(param_22)) * a)) + (((_5403 * 1.5) * a) * pow(sat(param_23), 1.5))) + ((env(param_24, F) * (0.07999999821186065673828125 + (0.699999988079071044921875 * fr))) * a);
         float param_25 = dot(n, -rd);
         float param_26 = sat(param_25);
         float param_27 = 1.39999997615814208984375;
@@ -1581,8 +1587,8 @@ float mount(thread const float& x, thread const float& s)
 {
     float2 param = float2((x * 1.60000002384185791015625) + s, s);
     int param_1 = 4;
-    float _5302 = fbm(param, param_1);
-    return (0.1599999964237213134765625 * _5302) + ((0.100000001490116119384765625 * abs(sin((x * 2.099999904632568359375) + s))) * smoothstep(0.1500000059604644775390625, 1.10000002384185791015625, abs(x)));
+    float _5489 = fbm(param, param_1);
+    return (0.1599999964237213134765625 * _5489) + ((0.100000001490116119384765625 * abs(sin((x * 2.099999904632568359375) + s))) * smoothstep(0.1500000059604644775390625, 1.10000002384185791015625, abs(x)));
 }
 
 static inline __attribute__((always_inline))
@@ -1628,8 +1634,8 @@ float3 gridScene(thread float2& p, constant Frame& F, thread float& PX)
         float2 l = smoothstep(float2(0.4749999940395355224609375) - w, float2(0.5) - (w * 0.20000000298023223876953125), f_1) * float2(1.0, sat(param_12));
         float param_13 = abs(p.x * z) * 0.1599999964237213134765625;
         float param_14 = sat(param_13);
-        float _5563 = specAt(param_14, F);
-        float eq = _5563;
+        float _5750 = specAt(param_14, F);
+        float eq = _5750;
         float param_15 = 0.0;
         float3 fl = pal(param_15, F) * 0.100000001490116119384765625;
         float param_16 = 0.0500000007450580596923828125 + (z * 0.0199999995529651641845703125);
@@ -1660,8 +1666,8 @@ float3 rings(thread const float2& p, constant Frame& F, thread float& matId)
     float param_8 = 16.0;
     float3 param_9 = backdrop(param_5, F);
     float param_10 = 1.0;
-    float3 _5701 = solid(param_6, param_7, param_8, param_9, param_10, F, matId);
-    return _5701;
+    float3 _5888 = solid(param_6, param_7, param_8, param_9, param_10, F, matId);
+    return _5888;
 }
 
 static inline __attribute__((always_inline))
@@ -1687,8 +1693,8 @@ float3 kaleido(thread float2& p, constant Frame& F)
         q = (rot(param_1) * q) * 1.32000005245208740234375;
         float d = (abs(sin(((length(q) * 3.2000000476837158203125) - (F.flow.x * 0.89999997615814208984375)) + f)) / pow(1.32000005245208740234375, f + 1.0)) * 0.319999992847442626953125;
         float param_2 = f / 6.0;
-        float _5945 = specAt(param_2, F);
-        w = 0.0035000001080334186553955078125 + (0.0035000001080334186553955078125 * _5945);
+        float _6132 = specAt(param_2, F);
+        w = 0.0035000001080334186553955078125 + (0.0035000001080334186553955078125 * _6132);
         float param_3 = ((f * 0.12999999523162841796875) + (r0 * 0.3499999940395355224609375)) - (F.clock.x * 0.039999999105930328369140625);
         float param_4 = d;
         float param_5 = w;
@@ -1706,8 +1712,8 @@ static inline __attribute__((always_inline))
 float3 rotozoom(thread const float2& p, constant Frame& F, thread float& PX)
 {
     float3 c = float3(0.0);
-    float _6286;
-    float _6299;
+    float _6473;
+    float _6486;
     for (int i = 2; i >= 0; i--)
     {
         float f = float(i);
@@ -1736,30 +1742,30 @@ float3 rotozoom(thread const float2& p, constant Frame& F, thread float& PX)
         k += (((hot(param_6, F) * box) * pow(sat(param_7), 3.0)) * 0.89999997615814208984375);
         float2 param_8 = id + float2(5.0);
         int param_9 = int(h21(param_8) * 48.0);
-        float _6262 = spec(param_9, F);
-        float lv = _6262;
+        float _6449 = spec(param_9, F);
+        float lv = _6449;
         float param_10 = x + 0.20000000298023223876953125;
         float param_11 = tr;
         k += (((hot(param_10, F) * sat(param_11)) * box) * ((0.5 + (2.2000000476837158203125 * lv)) + (0.60000002384185791015625 * F.hit.x)));
         if (i == 0)
         {
             float2 param_12 = id + float2(f);
-            _6286 = step(0.449999988079071044921875, h21(param_12));
+            _6473 = step(0.449999988079071044921875, h21(param_12));
         }
         else
         {
             if (i == 1)
             {
                 float2 param_13 = id + float2(f);
-                _6299 = step(0.300000011920928955078125, h21(param_13));
+                _6486 = step(0.300000011920928955078125, h21(param_13));
             }
             else
             {
-                _6299 = 1.0;
+                _6486 = 1.0;
             }
-            _6286 = _6299;
+            _6473 = _6486;
         }
-        float cov = _6286;
+        float cov = _6473;
         cov *= smoothstep(px, -px, fast::max(abs(g.x), abs(g.y)) - 0.4799999892711639404296875);
         float sh = (i < 2) ? 0.449999988079071044921875 : 1.0;
         c = mix(c * mix(1.0, sh, cov), k * (1.14999997615814208984375 - (0.3499999940395355224609375 * f)), float3(cov));
@@ -1798,16 +1804,16 @@ float3 fire(thread const float2& p, constant Frame& F, thread float2& uv, textur
     }
     c = (c * exp((-S) * 0.699999988079071044921875)) + (((float3(0.550000011920928955078125, 0.20000000298023223876953125, 0.070000000298023223876953125) * S) * (0.0500000007450580596923828125 + (0.300000011920928955078125 * lit))) * (1.0 - exp((-S) * 2.0)));
     c += ((float3(0.0500000007450580596923828125, 0.00999999977648258209228515625, 0.0030000000260770320892333984375) * (1.0 - (p.y * 0.4000000059604644775390625))) * (1.0 + F.hit.x));
-    float3 _6482;
+    float3 _6669;
     if (m)
     {
-        _6482 = ((c * 0.449999988079071044921875) * exp((p.y - hz) * 2.400000095367431640625)) + (float3(0.100000001490116119384765625, 0.02999999932944774627685546875, 0.006000000052154064178466796875) * exp((p.y - hz) * 14.0));
+        _6669 = ((c * 0.449999988079071044921875) * exp((p.y - hz) * 2.400000095367431640625)) + (float3(0.100000001490116119384765625, 0.02999999932944774627685546875, 0.006000000052154064178466796875) * exp((p.y - hz) * 14.0));
     }
     else
     {
-        _6482 = c;
+        _6669 = c;
     }
-    return _6482;
+    return _6669;
 }
 
 static inline __attribute__((always_inline))
@@ -1853,16 +1859,16 @@ float3 wireIco(thread const float2& p, thread const float& R, thread const float
     for (int i = 0; i < 12; i++)
     {
         int param = i * 4;
-        float _6687 = spec(param, F);
-        float3 q = (_6676[i] * R) * (1.0 + (0.25 * _6687));
-        float3 _6692 = q;
-        float2 _6694 = _6692.xz * a;
-        q.x = _6694.x;
-        q.z = _6694.y;
-        float3 _6700 = q;
-        float2 _6702 = _6700.yz * b;
-        q.y = _6702.x;
-        q.z = _6702.y;
+        float _6874 = spec(param, F);
+        float3 q = (_6863[i] * R) * (1.0 + (0.25 * _6874));
+        float3 _6879 = q;
+        float2 _6881 = _6879.xz * a;
+        q.x = _6881.x;
+        q.z = _6881.y;
+        float3 _6887 = q;
+        float2 _6889 = _6887.yz * b;
+        q.y = _6889.x;
+        q.z = _6889.y;
         v[i] = q;
         s[i] = (q.xy * 1.7000000476837158203125) / float2(3.099999904632568359375 - q.z);
     }
@@ -1872,10 +1878,10 @@ float3 wireIco(thread const float2& p, thread const float& R, thread const float
         float param_1 = length(p - s[i_1]);
         float param_2 = 0.010999999940395355224609375;
         c += ((tint * glow(param_1, param_2)) * 1.2999999523162841796875);
-        int _6752 = i_1 + 1;
-        for (int j = _6752; j < 12; j++)
+        int _6939 = i_1 + 1;
+        for (int j = _6939; j < 12; j++)
         {
-            if (dot(_6676[i_1], _6676[j]) < 0.4000000059604644775390625)
+            if (dot(_6863[i_1], _6863[j]) < 0.4000000059604644775390625)
             {
                 continue;
             }
@@ -1936,8 +1942,8 @@ float3 vectorStorm(thread const float2& p, constant Frame& F)
     }
     float asp = F.res.x / F.res.y;
     float param_20 = ((p.x / asp) * 0.5) + 0.5;
-    float _6969 = waveAt(param_20, F);
-    float w = (p.y - (0.1599999964237213134765625 * _6969)) - 0.0;
+    float _7156 = waveAt(param_20, F);
+    float w = (p.y - (0.1599999964237213134765625 * _7156)) - 0.0;
     float param_21 = 0.800000011920928955078125;
     float param_22 = w;
     float param_23 = 0.004999999888241291046142578125;
@@ -2025,8 +2031,8 @@ float3 finale(thread const float2& p, constant Frame& F, texture2d<uint> uText, 
 {
     float2 param = p;
     float2 param_1 = p;
-    float3 _10784 = kaleido(param_1, F);
-    float3 c = (tunnel(param, F, PX) * 0.449999988079071044921875) + (_10784 * 0.3499999940395355224609375);
+    float3 _10970 = kaleido(param_1, F);
+    float3 c = (tunnel(param, F, PX) * 0.449999988079071044921875) + (_10970 * 0.3499999940395355224609375);
     float a = precise::atan2(p.y - 0.0500000007450580596923828125, p.x);
     float r = length(p - float2(0.0, 0.0500000007450580596923828125));
     float param_2 = 0.20000000298023223876953125;
@@ -2069,8 +2075,8 @@ float3 starfield(thread const float2& p, constant Frame& F)
     float an = precise::atan2(p.y, p.x);
     float2 param = (float2(cos(an), sin(an)) * 2.2000000476837158203125) + float2((log(r) * 1.60000002384185791015625) + (F.flow.x * 0.3499999940395355224609375), 0.0);
     int param_1 = 5;
-    float _7018 = fbm(param, param_1);
-    float neb = _7018;
+    float _7205 = fbm(param, param_1);
+    float neb = _7205;
     float param_2 = 0.36000001430511474609375;
     float param_3 = 0.4000000059604644775390625 + (neb * 0.300000011920928955078125);
     float param_4 = 0.60000002384185791015625;
@@ -2130,8 +2136,8 @@ float3 icosa(thread const float2& p, constant Frame& F, thread float& matId)
     float param_10 = 7.0;
     float3 param_11 = bg;
     float param_12 = 0.89999997615814208984375;
-    float3 _5829 = solid(param_8, param_9, param_10, param_11, param_12, F, matId);
-    return _5829;
+    float3 _6016 = solid(param_8, param_9, param_10, param_11, param_12, F, matId);
+    return _6016;
 }
 
 static inline __attribute__((always_inline))
@@ -2140,22 +2146,22 @@ float3 warpScene(thread const float2& p, constant Frame& F, thread float& PX)
     float2 q = p * 1.25;
     float2 param = q + float2(F.flow.x * 0.100000001490116119384765625);
     int param_1 = 5;
-    float _7500 = fbm(param, param_1);
+    float _7686 = fbm(param, param_1);
     float2 param_2 = (q + float2(5.19999980926513671875, 1.2999999523162841796875)) - float2(F.flow.x * 0.07999999821186065673828125);
     int param_3 = 5;
-    float _7512 = fbm(param_2, param_3);
-    float2 a = float2(_7500, _7512);
+    float _7698 = fbm(param_2, param_3);
+    float2 a = float2(_7686, _7698);
     float2 param_4 = ((q + (a * 3.2000000476837158203125)) + float2(1.7000000476837158203125, 9.19999980926513671875)) + float2(F.flow.x * 0.12999999523162841796875);
     int param_5 = 4;
-    float _7529 = fbm(param_4, param_5);
+    float _7715 = fbm(param_4, param_5);
     float2 param_6 = ((q + (a * 3.2000000476837158203125)) + float2(8.30000019073486328125, 2.7999999523162841796875)) - float2(F.flow.x * 0.10999999940395355224609375);
     int param_7 = 4;
-    float _7546 = fbm(param_6, param_7);
-    float2 b = float2(_7529, _7546);
+    float _7732 = fbm(param_6, param_7);
+    float2 b = float2(_7715, _7732);
     float2 param_8 = q + (b * 3.0);
     int param_9 = 5;
-    float _7555 = fbm(param_8, param_9);
-    float v = _7555;
+    float _7741 = fbm(param_8, param_9);
+    float v = _7741;
     float param_10 = 0.0500000007450580596923828125 + (v * 0.85000002384185791015625);
     float3 c = pal(param_10, F);
     float param_11 = 0.699999988079071044921875;
@@ -2164,8 +2170,8 @@ float3 warpScene(thread const float2& p, constant Frame& F, thread float& PX)
     c *= (0.0599999986588954925537109375 + (((1.89999997615814208984375 * v) * v) * v));
     float2 param_13 = (q * 1.60000002384185791015625) + (b * 2.5);
     int param_14 = 4;
-    float _7591 = fbm(param_13, param_14);
-    float ridge = 1.0 - abs((2.0 * _7591) - 1.0);
+    float _7777 = fbm(param_13, param_14);
+    float ridge = 1.0 - abs((2.0 * _7777) - 1.0);
     float e = length(float2(dfdx(v), dfdy(v))) / PX;
     float3 n = fast::normalize(float3((-dfdx(v)) / PX, (-dfdy(v)) / PX, 2.599999904632568359375));
     float param_15 = dot(n, float3(-0.47673130035400390625, 0.667423784732818603515625, 0.572077572345733642578125));
@@ -2210,17 +2216,17 @@ float3 lissajous(thread const float2& p, constant Frame& F)
             float x = float(i) / float(N);
             float u = x * 6.283185482025146484375;
             float param_6 = abs((x * 2.0) - 1.0);
-            float _7763 = specAt(param_6, F);
-            float r = (1.41999995708465576171875 + (0.100000001490116119384765625 * L)) + (0.4000000059604644775390625 * _7763);
+            float _7949 = specAt(param_6, F);
+            float r = (1.41999995708465576171875 + (0.100000001490116119384765625 * L)) + (0.4000000059604644775390625 * _7949);
             float3 v = float3(sin(((3.0 * u) + (F.flow.x * 0.23000000417232513427734375)) + (L * 0.100000001490116119384765625)), sin((2.0 * u) + (L * 0.0599999986588954925537109375)), cos(((5.0 * u) + (F.flow.x * 0.17000000178813934326171875)) + (L * 0.14000000059604644775390625)) * 0.800000011920928955078125) * r;
-            float3 _7798 = v;
-            float2 _7800 = _7798.xz * A;
-            v.x = _7800.x;
-            v.z = _7800.y;
-            float3 _7806 = v;
-            float2 _7808 = _7806.yz * B;
-            v.y = _7808.x;
-            v.z = _7808.y;
+            float3 _7984 = v;
+            float2 _7986 = _7984.xz * A;
+            v.x = _7986.x;
+            v.z = _7986.y;
+            float3 _7992 = v;
+            float2 _7994 = _7992.yz * B;
+            v.y = _7994.x;
+            v.z = _7994.y;
             float2 s = (v.xy * 1.75) / float2(3.7000000476837158203125 - v.z);
             if (i > 0)
             {
@@ -2252,16 +2258,16 @@ float sphereHit(thread const float3& ro, thread const float3& rd, thread const f
     float3 o = ro - c;
     float b = dot(o, rd);
     float h = ((b * b) - dot(o, o)) + (r * r);
-    float _1604;
+    float _1794;
     if (h < 0.0)
     {
-        _1604 = -1.0;
+        _1794 = -1.0;
     }
     else
     {
-        _1604 = (-b) - sqrt(h);
+        _1794 = (-b) - sqrt(h);
     }
-    return _1604;
+    return _1794;
 }
 
 static inline __attribute__((always_inline))
@@ -2282,8 +2288,8 @@ float3 orbits(thread const float2& p, constant Frame& F, thread float& PX)
     float param_9 = 0.37999999523162841796875;
     float2 param_10 = (rd.xy * 3.0) + float2(4.0);
     int param_11 = 4;
-    float _7979 = fbm(param_10, param_11);
-    float3 c = ((pal(param_5, F) * 0.100000001490116119384765625) + float3(stars(param_6, param_7, param_8, F))) + ((pal(param_9, F) * 0.2199999988079071044921875) * pow(_7979, 3.0));
+    float _8165 = fbm(param_10, param_11);
+    float3 c = ((pal(param_5, F) * 0.100000001490116119384765625) + float3(stars(param_6, param_7, param_8, F))) + ((pal(param_9, F) * 0.2199999988079071044921875) * pow(_8165, 3.0));
     float best = 1000.0;
     float tp = (-ro.y) / rd.y;
     if (tp > 0.0)
@@ -2325,8 +2331,8 @@ float3 orbits(thread const float2& p, constant Frame& F, thread float& PX)
     float an = precise::atan2(dot(cross(-ro, rd), fast::normalize(cross(ro, float3(0.0, 1.0, 0.0)))), dot(rd, float3(0.0, 1.0, 0.0)) * length(ro));
     float2 param_23 = float2(an * 5.0, (gs * 1.5) - (F.flow.x * 0.5));
     int param_24 = 4;
-    float _8233 = fbm(param_23, param_24);
-    c += (((float3(2.0, 0.800000011920928955078125, 0.20000000298023223876953125) * pow(_8233, 2.5)) * exp((-fast::max(gs - 0.60000002384185791015625, 0.0)) * 2.2000000476837158203125)) * 1.10000002384185791015625);
+    float _8419 = fbm(param_23, param_24);
+    c += (((float3(2.0, 0.800000011920928955078125, 0.20000000298023223876953125) * pow(_8419, 2.5)) * exp((-fast::max(gs - 0.60000002384185791015625, 0.0)) * 2.2000000476837158203125)) * 1.10000002384185791015625);
     if (ts > 0.0)
     {
         best = ts;
@@ -2344,8 +2350,8 @@ float3 orbits(thread const float2& p, constant Frame& F, thread float& PX)
         float R_1 = 1.14999997615814208984375 + (0.62000000476837158203125 * f);
         float a_1 = (F.flow.x * (1.35000002384185791015625 * pow(R_1, -1.5))) + (f * 1.7000000476837158203125);
         float param_29 = f + 3.0;
-        float _8336 = h11(param_29);
-        float s = (0.12999999523162841796875 + (0.20000000298023223876953125 * _8336)) + ((i_1 == 3) ? 0.119999997317790985107421875 : 0.0);
+        float _8522 = h11(param_29);
+        float s = (0.12999999523162841796875 + (0.20000000298023223876953125 * _8522)) + ((i_1 == 3) ? 0.119999997317790985107421875 : 0.0);
         float3 o = float3(cos(a_1) * R_1, 0.0, sin(a_1) * R_1);
         float3 param_30 = ro;
         float3 param_31 = rd;
@@ -2388,7 +2394,7 @@ static inline __attribute__((always_inline))
 float3 datastream(thread const float2& p, constant Frame& F, texture2d<uint> uText, sampler uTextSmplr, thread float& PX)
 {
     float3 c = float3(0.0);
-    float _8613;
+    float _8799;
     for (int l = 0; l < 4; l++)
     {
         float f = float(l);
@@ -2397,8 +2403,8 @@ float3 datastream(thread const float2& p, constant Frame& F, texture2d<uint> uTe
         q.x += ((f * 13.69999980926513671875) + ((F.flow.x * 0.119999997317790985107421875) * (3.0 - f)));
         float X = floor(q.x);
         float param = X + (f * 57.0);
-        float _8559 = h11(param);
-        float h = _8559;
+        float _8745 = h11(param);
+        float h = _8745;
         float sp = (2.0 + (5.0 * h)) * (1.0 + (0.20000000298023223876953125 * f));
         float y = (q.y * 0.7200000286102294921875) + ((F.clock.x * sp) * 0.0);
         float2 cell = float2(X, floor(y));
@@ -2407,13 +2413,13 @@ float3 datastream(thread const float2& p, constant Frame& F, texture2d<uint> uTe
         float len = 6.0 + (14.0 * h);
         if (d >= 0.0)
         {
-            _8613 = exp(((-d) / len) * 3.2000000476837158203125);
+            _8799 = exp(((-d) / len) * 3.2000000476837158203125);
         }
         else
         {
-            _8613 = 0.0;
+            _8799 = 0.0;
         }
-        float tr = _8613;
+        float tr = _8799;
         if (tr < 0.00999999977648258209228515625)
         {
             continue;
@@ -2430,8 +2436,8 @@ float3 datastream(thread const float2& p, constant Frame& F, texture2d<uint> uTe
         float2 param_6 = cell + float2(9.0);
         float3 k = mix(float3(0.039999999105930328369140625, 0.89999997615814208984375, 0.519999980926513671875) * mix(0.800000011920928955078125, 1.2999999523162841796875, h21(param_6)), float3(0.75, 1.60000002384185791015625, 1.0499999523162841796875), float3(hd));
         float param_7 = fract((X * 0.037000000476837158203125) + 0.100000001490116119384765625);
-        float _8698 = specAt(param_7, F);
-        float lv = _8698;
+        float _8884 = specAt(param_7, F);
+        float lv = _8884;
         c += ((((k * a) * tr) * (1.14999997615814208984375 - (0.25 * f))) * ((0.449999988079071044921875 + (1.2999999523162841796875 * lv)) + (hd * (0.699999988079071044921875 + (2.0 * F.hit.x)))));
     }
     float param_8 = 0.0500000007450580596923828125;
@@ -2454,25 +2460,25 @@ float3 quantum(thread const float2& p, constant Frame& F, thread float& matId)
     float sd = sat(param_5);
     float2 param_6 = (rd.xy * 3.0) + float2(F.flow.x * 0.0500000007450580596923828125);
     int param_7 = 4;
-    float _8787 = fbm(param_6, param_7);
-    float n = _8787;
+    float _8973 = fbm(param_6, param_7);
+    float n = _8973;
     float param_8 = 0.0199999995529651641845703125;
     float param_9 = 0.36000001430511474609375;
     float param_10 = 0.699999988079071044921875;
     float2 param_11 = (rd.xy * 2.0) + float2(9.0);
     int param_12 = 3;
-    float _8803 = fbm(param_11, param_12);
+    float _8989 = fbm(param_11, param_12);
     float2 param_13 = rd.xy * 2.0;
     float param_14 = 14.0;
     float param_15 = 0.180000007152557373046875;
-    float3 bg = ((pal(param_8, F) * 0.4000000059604644775390625) + (((mix(pal(param_9, F), pal(param_10, F), float3(smoothstep(0.300000011920928955078125, 0.699999988079071044921875, _8803))) * n) * n) * 0.550000011920928955078125)) + float3(stars(param_13, param_14, param_15, F));
+    float3 bg = ((pal(param_8, F) * 0.4000000059604644775390625) + (((mix(pal(param_9, F), pal(param_10, F), float3(smoothstep(0.300000011920928955078125, 0.699999988079071044921875, _8989))) * n) * n) * 0.550000011920928955078125)) + float3(stars(param_13, param_14, param_15, F));
     bg += ((float3(2.2000000476837158203125, 1.2000000476837158203125, 0.449999988079071044921875) * (((pow(sd, 900.0) * 4.0) + (pow(sd, 60.0) * 0.5)) + (pow(sd, 10.0) * 0.1599999964237213134765625))) * (1.0 + F.hit.x));
     float3 param_16 = ro;
     float3 param_17 = rd;
     float param_18 = 8.0;
     int param_19 = int(50.0 + (50.0 * F.show.w));
-    float _8854 = march(param_16, param_17, param_18, param_19, F, matId);
-    float t = _8854;
+    float _9040 = march(param_16, param_17, param_18, param_19, F, matId);
+    float t = _9040;
     if (t < 0.0)
     {
         float g = 1000.0;
@@ -2480,8 +2486,8 @@ float3 quantum(thread const float2& p, constant Frame& F, thread float& matId)
         for (int i = 0; i < 10; i++)
         {
             float3 param_20 = ro + (rd * tt);
-            float _8876 = map(param_20, F, matId);
-            g = fast::min(g, _8876);
+            float _9062 = map(param_20, F, matId);
+            g = fast::min(g, _9062);
             tt += 0.4199999868869781494140625;
         }
         float param_21 = 0.20000000298023223876953125;
@@ -2490,8 +2496,8 @@ float3 quantum(thread const float2& p, constant Frame& F, thread float& matId)
     float3 x = ro + (rd * t);
     float3 param_22 = x;
     float param_23 = 0.00200000009499490261077880859375;
-    float3 _8910 = normal(param_22, param_23, F, matId);
-    float3 nn = _8910;
+    float3 _9096 = normal(param_22, param_23, F, matId);
+    float3 nn = _9096;
     float3 r = reflect(rd, nn);
     float param_24 = dot(nn, S);
     float df = sat(param_24);
@@ -2499,15 +2505,15 @@ float3 quantum(thread const float2& p, constant Frame& F, thread float& matId)
     float fr = pow(1.0 - sat(param_25), 3.0);
     float3 param_26 = x;
     float3 param_27 = nn;
-    float _8935 = ao(param_26, param_27, F, matId);
-    float a = _8935;
+    float _9121 = ao(param_26, param_27, F, matId);
+    float a = _9121;
     if (df > 0.0)
     {
         float3 param_28 = x + (nn * 0.0199999995529651641845703125);
         float3 param_29 = S;
         float param_30 = 4.0;
-        float _8948 = shadow(param_28, param_29, param_30, F, matId);
-        df *= _8948;
+        float _9134 = shadow(param_28, param_29, param_30, F, matId);
+        df *= _9134;
     }
     float irid = (dot(nn, -rd) * 1.10000002384185791015625) + (F.clock.x * 0.0500000007450580596923828125);
     float3 param_31 = r;
@@ -2525,57 +2531,57 @@ float3 quantum(thread const float2& p, constant Frame& F, thread float& matId)
 static inline __attribute__((always_inline))
 float3 lamp(thread const int& k)
 {
-    float3 _1109;
+    float3 _1228;
     if (k == 0)
     {
-        _1109 = float3(-2.599999904632568359375, 1.7000000476837158203125, 2.400000095367431640625);
+        _1228 = float3(-2.599999904632568359375, 1.7000000476837158203125, 2.400000095367431640625);
     }
     else
     {
-        float3 _1119;
+        float3 _1238;
         if (k == 1)
         {
-            _1119 = float3(2.7000000476837158203125, 1.5, 2.0);
+            _1238 = float3(2.7000000476837158203125, 1.5, 2.0);
         }
         else
         {
-            _1119 = select(float3(1.60000002384185791015625, 1.7999999523162841796875, -1.39999997615814208984375), float3(-2.2000000476837158203125, -1.2000000476837158203125, 2.599999904632568359375), bool3(k == 2));
+            _1238 = select(float3(1.60000002384185791015625, 1.7999999523162841796875, -1.39999997615814208984375), float3(-2.2000000476837158203125, -1.2000000476837158203125, 2.599999904632568359375), bool3(k == 2));
         }
-        _1109 = _1119;
+        _1228 = _1238;
     }
-    return _1109;
+    return _1228;
 }
 
 static inline __attribute__((always_inline))
 float3 lampCol(thread const int& k)
 {
-    float3 _1142;
+    float3 _1261;
     if (k == 0)
     {
-        _1142 = float3(1.5, 0.119999997317790985107421875, 0.75);
+        _1261 = float3(1.5, 0.119999997317790985107421875, 0.75);
     }
     else
     {
-        float3 _1150;
+        float3 _1269;
         if (k == 1)
         {
-            _1150 = float3(0.64999997615814208984375, 1.22200000286102294921875, 1.2999999523162841796875);
+            _1269 = float3(0.64999997615814208984375, 1.22200000286102294921875, 1.2999999523162841796875);
         }
         else
         {
-            _1150 = select(float3(1.2000000476837158203125, 1.10000002384185791015625, 1.0), float3(1.2000000476837158203125, 0.7200000286102294921875, 0.1920000016689300537109375), bool3(k == 2));
+            _1269 = select(float3(1.2000000476837158203125, 1.10000002384185791015625, 1.0), float3(1.2000000476837158203125, 0.7200000286102294921875, 0.1920000016689300537109375), bool3(k == 2));
         }
-        _1142 = _1150;
+        _1261 = _1269;
     }
-    return _1142;
+    return _1261;
 }
 
 static inline __attribute__((always_inline))
 float lampLevel(thread const int& k, constant Frame& F)
 {
     int param = (k * 11) + 2;
-    float _1175 = spec(param, F);
-    return (0.449999988079071044921875 + (1.2999999523162841796875 * _1175)) + (0.5 * F.hit.x);
+    float _1294 = spec(param, F);
+    return (0.449999988079071044921875 + (1.2999999523162841796875 * _1294)) + (0.5 * F.hit.x);
 }
 
 static inline __attribute__((always_inline))
@@ -2588,25 +2594,25 @@ float3 facet(thread const float& ix, thread const float& iy, thread const float&
     float2 h = h22(param) - float2(0.5);
     float3 m = fast::normalize(at + (float3(h.x, h.y, h.x * h.y) * 0.100000001490116119384765625));
     float param_1 = F.flow.w * 1.2000000476837158203125;
-    float3 _1241 = at;
-    float2 _1243 = _1241.xz * rot(param_1);
-    at.x = _1243.x;
-    at.z = _1243.y;
+    float3 _1360 = at;
+    float2 _1362 = _1360.xz * rot(param_1);
+    at.x = _1362.x;
+    at.z = _1362.y;
     float param_2 = -0.319999992847442626953125;
-    float3 _1251 = at;
-    float2 _1253 = _1251.yz * rot(param_2);
-    at.y = _1253.x;
-    at.z = _1253.y;
+    float3 _1370 = at;
+    float2 _1372 = _1370.yz * rot(param_2);
+    at.y = _1372.x;
+    at.z = _1372.y;
     float param_3 = F.flow.w * 1.2000000476837158203125;
-    float3 _1263 = m;
-    float2 _1265 = _1263.xz * rot(param_3);
-    m.x = _1265.x;
-    m.z = _1265.y;
+    float3 _1382 = m;
+    float2 _1384 = _1382.xz * rot(param_3);
+    m.x = _1384.x;
+    m.z = _1384.y;
     float param_4 = -0.319999992847442626953125;
-    float3 _1272 = m;
-    float2 _1274 = _1272.yz * rot(param_4);
-    m.y = _1274.x;
-    m.z = _1274.y;
+    float3 _1391 = m;
+    float2 _1393 = _1391.yz * rot(param_4);
+    m.y = _1393.x;
+    m.z = _1393.y;
     return m;
 }
 
@@ -2618,25 +2624,25 @@ float3 mirrorBall(thread const float2& p, constant Frame& F, thread float& PX)
     float3 t3 = ((sign(rd) * float3(3.400000095367431640625, 2.0, 3.2000000476837158203125)) - ro) / rd;
     float t = fast::min(t3.x, fast::min(t3.y, t3.z));
     float3 x = ro + (rd * t);
-    float2 _9084;
+    float2 _9270;
     if (t == t3.x)
     {
-        _9084 = x.zy;
+        _9270 = x.zy;
     }
     else
     {
-        float2 _9094;
+        float2 _9280;
         if (t == t3.y)
         {
-            _9094 = x.xz;
+            _9280 = x.xz;
         }
         else
         {
-            _9094 = x.xy;
+            _9280 = x.xy;
         }
-        _9084 = _9094;
+        _9270 = _9280;
     }
-    float2 g = _9084;
+    float2 g = _9270;
     float2 e = abs(fract(g * 1.25) - float2(0.5));
     float param = 0.0;
     float3 c = (pal(param, F) * 0.119999997317790985107421875) * (1.0 - (0.25 * smoothstep(0.4699999988079071044921875, 0.5, fast::max(e.x, e.y))));
@@ -2656,15 +2662,15 @@ float3 mirrorBall(thread const float2& p, constant Frame& F, thread float& PX)
         float3 n = float3(q / float2(0.62000000476837158203125), sqrt(fast::max(1.0 - ((r * r) / 0.38440001010894775390625), 0.0)));
         float3 m = n;
         float param_4 = 0.319999992847442626953125;
-        float3 _9212 = m;
-        float2 _9214 = _9212.yz * rot(param_4);
-        m.y = _9214.x;
-        m.z = _9214.y;
+        float3 _9398 = m;
+        float2 _9400 = _9398.yz * rot(param_4);
+        m.y = _9400.x;
+        m.z = _9400.y;
         float param_5 = (-F.flow.w) * 1.2000000476837158203125;
-        float3 _9225 = m;
-        float2 _9227 = _9225.xz * rot(param_5);
-        m.x = _9227.x;
-        m.z = _9227.y;
+        float3 _9411 = m;
+        float2 _9413 = _9411.xz * rot(param_5);
+        m.x = _9413.x;
+        m.z = _9413.y;
         float la = (asin(fast::clamp(m.y, -1.0, 1.0)) / 3.1415927410125732421875) * 22.0;
         float iy = floor(la);
         float nn = fast::max(4.0, floor(cos(((iy + 0.5) / 22.0) * 3.1415927410125732421875) * 44.0));
@@ -2674,9 +2680,9 @@ float3 mirrorBall(thread const float2& p, constant Frame& F, thread float& PX)
         float param_7 = iy;
         float param_8 = nn;
         float3 param_9;
-        float3 _9273 = facet(param_6, param_7, param_8, param_9, F);
+        float3 _9459 = facet(param_6, param_7, param_8, param_9, F);
         float3 at = param_9;
-        float3 fn = _9273;
+        float3 fn = _9459;
         float3 rr = reflect(rd, fn);
         float3 X = float3(0.0, 0.119999997317790985107421875, 0.0) + (at * 0.62000000476837158203125);
         float2 E = abs(float2(fract(lx), fract(la)) - float2(0.5));
@@ -2751,20 +2757,20 @@ float3 fireworks(thread const float2& p, constant Frame& F)
 {
     float3 L = float3(0.0);
     bool m = p.y < (-0.7200000286102294921875);
-    float2 _9471;
+    float2 _9657;
     if (m)
     {
-        _9471 = float2(p.x + (0.02199999988079071044921875 * sin((p.y * 95.0) + (F.clock.x * 3.0))), (-1.440000057220458984375) - p.y);
+        _9657 = float2(p.x + (0.02199999988079071044921875 * sin((p.y * 95.0) + (F.clock.x * 3.0))), (-1.440000057220458984375) - p.y);
     }
     else
     {
-        _9471 = p;
+        _9657 = p;
     }
-    float2 q = _9471;
+    float2 q = _9657;
     float2 param = (q * 2.2000000476837158203125) + float2(F.clock.x * 0.02999999932944774627685546875);
     int param_1 = 4;
-    float _9505 = fbm(param, param_1);
-    float cloud = 0.3499999940395355224609375 + _9505;
+    float _9691 = fbm(param, param_1);
+    float cloud = 0.3499999940395355224609375 + _9691;
     float2 param_3;
     float param_4;
     float param_5;
@@ -2796,8 +2802,8 @@ float3 fireworks(thread const float2& p, constant Frame& F)
     float3 c = (mix(float3(0.06599999964237213134765625, 0.010999999940395355224609375, 0.15399999916553497314453125), float3(0.0040000001899898052215576171875, 0.006000000052154064178466796875, 0.0199999995529651641845703125), float3(smoothstep(-0.800000011920928955078125, 0.60000002384185791015625, q.y))) + float3(stars(param_11, param_12, param_13, F) * 0.60000002384185791015625)) + L;
     float X = floor(q.x * 11.0);
     float param_14 = X + 40.0;
-    float _9615 = h11(param_14);
-    float H = (-0.670000016689300537109375) + (0.1599999964237213134765625 * _9615);
+    float _9801 = h11(param_14);
+    float H = (-0.670000016689300537109375) + (0.1599999964237213134765625 * _9801);
     if (q.y < H)
     {
         float2 w = float2(q.x * 66.0, q.y * 70.0);
@@ -2805,17 +2811,17 @@ float3 fireworks(thread const float2& p, constant Frame& F)
         float2 param_15 = floor(w);
         c = (float3(0.0040000001899898052215576171875, 0.0040000001899898052215576171875, 0.01200000010430812835693359375) + (L * 0.100000001490116119384765625)) + ((((float3(0.660000026226043701171875, 0.439999997615814208984375, 0.19249999523162841796875) * step(0.62000000476837158203125, h21(param_15))) * step(f.x, 0.300000011920928955078125)) * step(f.y, 0.300000011920928955078125)) * step(q.y, H - 0.014999999664723873138427734375));
     }
-    float3 _9668;
+    float3 _9854;
     if (m)
     {
         float2 param_16 = float2(p.x * 9.0, (p.y * 120.0) - (F.clock.x * 2.0));
-        _9668 = c * (0.3499999940395355224609375 + (0.1500000059604644775390625 * _noise(param_16)));
+        _9854 = c * (0.3499999940395355224609375 + (0.1500000059604644775390625 * _noise(param_16)));
     }
     else
     {
-        _9668 = c;
+        _9854 = c;
     }
-    return _9668;
+    return _9854;
 }
 
 static inline __attribute__((always_inline))
@@ -2827,24 +2833,24 @@ float3 waveform(thread const float2& p, constant Frame& F, thread float& PX)
     float param_1 = 0.20000000298023223876953125;
     float3 c = ((pal(param, F) * 0.3499999940395355224609375) * (1.0 - (0.5 * abs(p.y)))) + ((hot(param_1, F) * exp((-abs(p.y - fl)) * 6.0)) * 0.180000007152557373046875);
     bool m = p.y < fl;
-    float2 _9732;
+    float2 _9918;
     if (m)
     {
-        _9732 = float2(p.x + (0.01200000010430812835693359375 * sin((p.y * 70.0) + (F.clock.x * 3.0))), fl + ((fl - p.y) * 1.35000002384185791015625));
+        _9918 = float2(p.x + (0.01200000010430812835693359375 * sin((p.y * 70.0) + (F.clock.x * 3.0))), fl + ((fl - p.y) * 1.35000002384185791015625));
     }
     else
     {
-        _9732 = p;
+        _9918 = p;
     }
-    float2 q = _9732;
+    float2 q = _9918;
     float x = ((q.x / asp) * 0.5) + 0.5;
     float n = 64.0;
     float i = floor(x * n);
     float f = fract(x * n);
     float side = abs((((i + 0.5) / n) * 2.0) - 1.0);
     float param_2 = side * 0.920000016689300537109375;
-    float _9789 = specAt(param_2, F);
-    float v = _9789;
+    float _9975 = specAt(param_2, F);
+    float v = _9975;
     float H = 0.02999999932944774627685546875 + (0.800000011920928955078125 * v);
     float y = q.y - fl;
     float cell = floor(y / 0.034000001847743988037109375);
@@ -2857,8 +2863,8 @@ float3 waveform(thread const float2& p, constant Frame& F, thread float& PX)
     float3 k = (mix(palL(param_3, param_4), mix(float3(1.2000000476837158203125, 0.25, 0.5), float3(1.2999999523162841796875, 1.0, 0.4000000059604644775390625), float3(side)), float3(sat(param_5))) * led) * ((on * (1.10000002384185791015625 + (0.800000011920928955078125 * F.hit.x))) + 0.0350000001490116119384765625);
     k += (((float3(1.39999997615814208984375) * led) * step(abs((cell * 0.034000001847743988037109375) - H), 0.0199999995529651641845703125)) * 1.0);
     float param_6 = x;
-    float _9872 = waveAt(param_6, F);
-    float w = _9872;
+    float _10058 = waveAt(param_6, F);
+    float w = _10058;
     float d = abs((q.y - 0.519999980926513671875) - (0.2599999904632568359375 * w)) / sqrt(1.0 + pow((dfdx(w) / PX) * 0.2599999904632568359375, 2.0));
     float param_7 = 0.3499999940395355224609375;
     float param_8 = d;
@@ -2866,16 +2872,16 @@ float3 waveform(thread const float2& p, constant Frame& F, thread float& PX)
     float param_10 = d;
     float param_11 = 0.0350000001490116119384765625;
     k += (((hot(param_7, F) * ((glow(param_8, param_9) * 1.2999999523162841796875) + (glow(param_10, param_11) * 0.3499999940395355224609375))) * (1.0 + F.hit.x)) * float((!m) || true));
-    float3 _9918;
+    float3 _10104;
     if (m)
     {
-        _9918 = (k * 0.319999992847442626953125) * exp((p.y - fl) * 2.5);
+        _10104 = (k * 0.319999992847442626953125) * exp((p.y - fl) * 2.5);
     }
     else
     {
-        _9918 = k;
+        _10104 = k;
     }
-    return c + _9918;
+    return c + _10104;
 }
 
 static inline __attribute__((always_inline))
@@ -2906,65 +2912,65 @@ float3 spectrum3d(thread const float2& p, constant Frame& F, thread float& PX, t
     int N = int(90.0 + (70.0 * F.show.w));
     float3 x = ro;
     float tp = t;
-    float _10071;
-    float _10135;
+    float _10257;
+    float _10321;
     for (int i = 0; i < N; i++)
     {
         x = ro + (rd * t);
         float2 g = float2((x.x * 0.36000001430511474609375) + 0.5, x.z * 0.36000001430511474609375);
-        bool _10037 = g.y > 1.019999980926513671875;
-        bool _10050;
-        if (!_10037)
+        bool _10223 = g.y > 1.019999980926513671875;
+        bool _10236;
+        if (!_10223)
         {
-            bool _10043 = x.y > 1.2999999523162841796875;
-            bool _10049;
-            if (_10043)
+            bool _10229 = x.y > 1.2999999523162841796875;
+            bool _10235;
+            if (_10229)
             {
-                _10049 = rd.y > 0.0;
+                _10235 = rd.y > 0.0;
             }
             else
             {
-                _10049 = _10043;
+                _10235 = _10229;
             }
-            _10050 = _10049;
+            _10236 = _10235;
         }
         else
         {
-            _10050 = _10037;
+            _10236 = _10223;
         }
-        if (_10050)
+        if (_10236)
         {
             break;
         }
-        bool _10056 = g.x < 0.0;
-        bool _10063;
-        if (!_10056)
+        bool _10242 = g.x < 0.0;
+        bool _10249;
+        if (!_10242)
         {
-            _10063 = g.x > 1.0;
+            _10249 = g.x > 1.0;
         }
         else
         {
-            _10063 = _10056;
+            _10249 = _10242;
         }
-        bool _10070;
-        if (!_10063)
+        bool _10256;
+        if (!_10249)
         {
-            _10070 = g.y < 0.0;
+            _10256 = g.y < 0.0;
         }
         else
         {
-            _10070 = _10063;
+            _10256 = _10249;
         }
-        if (_10070)
+        if (_10256)
         {
-            _10071 = -0.0500000007450580596923828125;
+            _10257 = -0.0500000007450580596923828125;
         }
         else
         {
             float2 param_8 = g;
-            _10071 = (ridge(param_8, uHist, uHistSmplr) * 0.85000002384185791015625) * (1.0 - (0.449999988079071044921875 * g.y));
+            _10257 = (ridge(param_8, uHist, uHistSmplr) * 0.85000002384185791015625) * (1.0 - (0.449999988079071044921875 * g.y));
         }
-        h = _10071;
+        h = _10257;
         if (x.y < h)
         {
             hit = true;
@@ -2973,35 +2979,35 @@ float3 spectrum3d(thread const float2& p, constant Frame& F, thread float& PX, t
                 float tm = 0.5 * (t + tp);
                 x = ro + (rd * tm);
                 g = float2((x.x * 0.36000001430511474609375) + 0.5, x.z * 0.36000001430511474609375);
-                bool _10120 = g.x < 0.0;
-                bool _10127;
-                if (!_10120)
+                bool _10306 = g.x < 0.0;
+                bool _10313;
+                if (!_10306)
                 {
-                    _10127 = g.x > 1.0;
+                    _10313 = g.x > 1.0;
                 }
                 else
                 {
-                    _10127 = _10120;
+                    _10313 = _10306;
                 }
-                bool _10134;
-                if (!_10127)
+                bool _10320;
+                if (!_10313)
                 {
-                    _10134 = g.y < 0.0;
+                    _10320 = g.y < 0.0;
                 }
                 else
                 {
-                    _10134 = _10127;
+                    _10320 = _10313;
                 }
-                if (_10134)
+                if (_10320)
                 {
-                    _10135 = -0.0500000007450580596923828125;
+                    _10321 = -0.0500000007450580596923828125;
                 }
                 else
                 {
                     float2 param_9 = g;
-                    _10135 = (ridge(param_9, uHist, uHistSmplr) * 0.85000002384185791015625) * (1.0 - (0.449999988079071044921875 * g.y));
+                    _10321 = (ridge(param_9, uHist, uHistSmplr) * 0.85000002384185791015625) * (1.0 - (0.449999988079071044921875 * g.y));
                 }
-                float hm = _10135;
+                float hm = _10321;
                 if (x.y < hm)
                 {
                     t = tm;
@@ -3034,26 +3040,26 @@ float3 spectrum3d(thread const float2& p, constant Frame& F, thread float& PX, t
     float3 n = fast::normalize(float3(ridge(param_10, uHist, uHistSmplr) - ridge(param_11, uHist, uHistSmplr), 2.2000000476837158203125 * e, ridge(param_12, uHist, uHistSmplr) - ridge(param_13, uHist, uHistSmplr)));
     float2 l = abs(fract(g_1 * float2(64.0, 32.0)) - float2(0.5));
     float gl = fast::max(smoothstep(0.4000000059604644775390625 - ((t * PX) * 24.0), 0.5, l.x) * 0.699999988079071044921875, smoothstep(0.37999999523162841796875 - ((t * PX) * 18.0), 0.5, l.y));
-    bool _10267 = g_1.x > 0.0;
-    bool _10273;
-    if (_10267)
+    bool _10453 = g_1.x > 0.0;
+    bool _10459;
+    if (_10453)
     {
-        _10273 = g_1.x < 1.0;
+        _10459 = g_1.x < 1.0;
     }
     else
     {
-        _10273 = _10267;
+        _10459 = _10453;
     }
-    bool _10279;
-    if (_10273)
+    bool _10465;
+    if (_10459)
     {
-        _10279 = g_1.y > 0.0;
+        _10465 = g_1.y > 0.0;
     }
     else
     {
-        _10279 = _10273;
+        _10465 = _10459;
     }
-    bool on = _10279;
+    bool on = _10465;
     if (h < 0.0)
     {
         float2 d2 = float2(fast::max(fast::max(-g_1.x, g_1.x - 1.0), 0.0), fast::max(-g_1.y, 0.0));
@@ -3330,17 +3336,17 @@ float3 blackhole(thread const float2& p, constant Frame& F)
             in0 = true;
             break;
         }
-        bool _11677 = r > 9.0;
-        bool _11684;
-        if (_11677)
+        bool _11863 = r > 9.0;
+        bool _11870;
+        if (_11863)
         {
-            _11684 = dot(x, v) > 0.0;
+            _11870 = dot(x, v) > 0.0;
         }
         else
         {
-            _11684 = _11677;
+            _11870 = _11863;
         }
-        if (_11684)
+        if (_11870)
         {
             break;
         }
@@ -3359,11 +3365,11 @@ float3 blackhole(thread const float2& p, constant Frame& F)
                 float an = precise::atan2(q.z, q.x) + ((F.flow.x * 3.2000000476837158203125) * w);
                 float2 param_6 = float2(R * 3.400000095367431640625, 0.0) + ((float2(cos(an), sin(an)) * R) * 1.2999999523162841796875);
                 int param_7 = 4;
-                float _11788 = fbm(param_6, param_7);
-                float n = _11788;
+                float _11974 = fbm(param_6, param_7);
+                float n = _11974;
                 int param_8 = int((R - 2.2000000476837158203125) * 12.0);
-                float _11808 = spec(param_8, F);
-                float dn = (smoothstep(2.2000000476837158203125, 2.75, R) * smoothstep(5.599999904632568359375, 3.2999999523162841796875, R)) * ((0.0500000007450580596923828125 + (((2.0 * n) * n) * n)) + (0.300000011920928955078125 * _11808));
+                float _11994 = spec(param_8, F);
+                float dn = (smoothstep(2.2000000476837158203125, 2.75, R) * smoothstep(5.599999904632568359375, 3.2999999523162841796875, R)) * ((0.0500000007450580596923828125 + (((2.0 * n) * n) * n)) + (0.300000011920928955078125 * _11994));
                 float3 tg = fast::normalize(float3(-q.z, 0.0, q.x));
                 float be = ((0.62000000476837158203125 * sqrt(1.0 / R)) * dot(tg, -fast::normalize(v))) * (-1.0);
                 float dp = pow(1.0 / (1.0 - be), 3.2000000476837158203125);
@@ -3389,8 +3395,8 @@ float3 blackhole(thread const float2& p, constant Frame& F)
         float param_17 = 0.37999999523162841796875;
         float2 param_18 = (s * 1.2999999523162841796875) + float2(2.0);
         int param_19 = 4;
-        float _11919 = fbm(param_18, param_19);
-        c += ((float3((stars(param_11, param_12, param_13, F) * 1.60000002384185791015625) + stars(param_14, param_15, param_16, F)) + ((pal(param_17, F) * 0.449999988079071044921875) * pow(_11919, 2.599999904632568359375))) * T);
+        float _12105 = fbm(param_18, param_19);
+        c += ((float3((stars(param_11, param_12, param_13, F) * 1.60000002384185791015625) + stars(param_14, param_15, param_16, F)) + ((pal(param_17, F) * 0.449999988079071044921875) * pow(_12105, 2.599999904632568359375))) * T);
     }
     return c;
 }
@@ -3415,8 +3421,8 @@ float3 cavern(thread const float2& p, constant Frame& F, thread float& matId)
     for (int i = 0; i < N; i++)
     {
         float3 param_5 = ro + (rd * t);
-        float _11995 = map(param_5, F, matId);
-        float d = _11995;
+        float _12181 = map(param_5, F, matId);
+        float d = _12181;
         g += (0.00999999977648258209228515625 / (0.02999999932944774627685546875 + abs(d)));
         if (d < ((0.00150000001303851604461669921875 * t) + 0.000600000028498470783233642578125))
         {
@@ -3437,8 +3443,8 @@ float3 cavern(thread const float2& p, constant Frame& F, thread float& matId)
         float3 x = ro + (rd * t);
         float3 param_7 = x;
         float param_8 = 0.0030000000260770320892333984375;
-        float3 _12040 = normal(param_7, param_8, F, matId);
-        float3 n = _12040;
+        float3 _12226 = normal(param_7, param_8, F, matId);
+        float3 n = _12226;
         float3 L = (ro + float3(0.0, 0.0, 2.599999904632568359375)) - x;
         float ll = length(L);
         L /= float3(ll);
@@ -3446,8 +3452,8 @@ float3 cavern(thread const float2& p, constant Frame& F, thread float& matId)
         float df = sat(param_9);
         float3 param_10 = x;
         float3 param_11 = n;
-        float _12065 = ao(param_10, param_11, F, matId);
-        float a = _12065;
+        float _12251 = ao(param_10, param_11, F, matId);
+        float a = _12251;
         float3 param_12 = x * 2.0;
         float param_13 = (0.2199999988079071044921875 + (0.100000001490116119384765625 * sin(x.z * 0.5))) + (0.20000000298023223876953125 * vnoise(param_12));
         float3 al = pal(param_13, F);
@@ -3476,8 +3482,8 @@ float3 dusk(thread const float3& d, thread const float3& S, constant Frame& F)
     c += (float3(2.400000095367431640625, 1.10000002384185791015625, 0.3499999940395355224609375) * (((pow(s, 1400.0) * 7.0) + (pow(s, 48.0) * 0.449999988079071044921875)) + (pow(s, 7.0) * 0.20000000298023223876953125)));
     float2 param_1 = ((d.xz / float2(y + 0.0900000035762786865234375)) * 0.550000011920928955078125) + float2(F.flow.x * 0.02999999932944774627685546875);
     int param_2 = 5;
-    float _12303 = fbm(param_1, param_2);
-    float cl = _12303;
+    float _12489 = fbm(param_1, param_2);
+    float cl = _12489;
     c = mix(c, mix(float3(0.89999997615814208984375, 0.0719999969005584716796875, 0.449999988079071044921875), float3(1.89999997615814208984375, 0.89999997615814208984375, 0.4000000059604644775390625), float3(pow(s, 6.0))), float3((smoothstep(0.4799999892711639404296875, 0.800000011920928955078125, cl) * smoothstep(0.00999999977648258209228515625, 0.119999997317790985107421875, y)) * 0.550000011920928955078125));
     return c;
 }
@@ -3509,10 +3515,10 @@ float3 ocean(thread const float2& p, constant Frame& F)
     float3 ro = float3(F.flow.x * 0.5, 1.5499999523162841796875 + (0.1599999964237213134765625 * sin(F.flow.x * 0.60000002384185791015625)), F.flow.x * 0.89999997615814208984375);
     float3 rd = fast::normalize(float3(p.x, p.y - 0.100000001490116119384765625, 1.5499999523162841796875));
     float param = 0.0500000007450580596923828125 * sin(F.flow.x * 0.5);
-    float3 _12352 = rd;
-    float2 _12354 = _12352.xy * rot(param);
-    rd.x = _12354.x;
-    rd.y = _12354.y;
+    float3 _12538 = rd;
+    float2 _12540 = _12538.xy * rot(param);
+    rd.x = _12540.x;
+    rd.y = _12540.y;
     float3 S = float3(0.09914971888065338134765625, 0.084277264773845672607421875, 0.991497218608856201171875);
     if (rd.y > (-0.0040000001899898052215576171875))
     {
@@ -3529,8 +3535,8 @@ float3 ocean(thread const float2& p, constant Frame& F)
         float3 x = ro + (rd * t);
         float2 param_6 = x.xz;
         int param_7 = 5;
-        float _12415 = sea(param_6, param_7, F);
-        float d = x.y - _12415;
+        float _12601 = sea(param_6, param_7, F);
+        float d = x.y - _12601;
         if ((d < (0.00200000009499490261077880859375 * t)) || (t > 70.0))
         {
             break;
@@ -3542,15 +3548,15 @@ float3 ocean(thread const float2& p, constant Frame& F)
     int o = int(6.0 + (4.0 * F.show.w));
     float2 param_8 = x_1.xz;
     int param_9 = o;
-    float _12461 = sea(param_8, param_9, F);
-    float h = _12461;
+    float _12647 = sea(param_8, param_9, F);
+    float h = _12647;
     float2 param_10 = x_1.xz + float2(e, 0.0);
     int param_11 = o;
-    float _12472 = sea(param_10, param_11, F);
+    float _12658 = sea(param_10, param_11, F);
     float2 param_12 = x_1.xz + float2(0.0, e);
     int param_13 = o;
-    float _12484 = sea(param_12, param_13, F);
-    float3 n = fast::normalize(float3(h - _12472, e, h - _12484));
+    float _12670 = sea(param_12, param_13, F);
+    float3 n = fast::normalize(float3(h - _12658, e, h - _12670));
     float param_14 = t * 0.01400000043213367462158203125;
     n = fast::normalize(mix(n, float3(0.0, 1.0, 0.0), float3(sat(param_14))));
     float3 r = reflect(rd, n);
@@ -3583,8 +3589,8 @@ float3 glenzBody(thread const float3& ro, thread const float3& rd, thread const 
     float g1 = 1.0;
     for (int i = 0; i < 10; i++)
     {
-        float a = dot(_12613[i], rd);
-        float b = dot(_12613[i], ro);
+        float a = dot(_12799[i], rd);
+        float b = dot(_12799[i], ro);
         float u = (((-R) * sign(a)) - b) / a;
         float v = ((R * sign(a)) - b) / a;
         if (u > t0)
@@ -3623,8 +3629,8 @@ float3 glenzBody(thread const float3& ro, thread const float3& rd, thread const 
     float3 L = float3(0.3980148732662200927734375, 0.696526050567626953125, 0.5970222949981689453125);
     float p0 = step(0.5, fract((float(f0) * 0.5) + ((g0 > 0.0) ? 0.5 : 0.0)));
     float p1 = step(0.5, fract((float(f1) * 0.5) + ((g1 > 0.0) ? 0.5 : 0.0)));
-    float3 n0 = _12613[f0] * g0;
-    float3 n1 = _12613[f1] * g1;
+    float3 n0 = _12799[f0] * g0;
+    float3 n1 = _12799[f1] * g1;
     float3 c = bg * 0.449999988079071044921875;
     c += (mix(k1, k2, float3(p1)) * (0.100000001490116119384765625 + (0.2199999988079071044921875 * abs(dot(n1, L)))));
     c = mix(c, mix(k1, k2, float3(p0)) * (0.119999997317790985107421875 + (0.60000002384185791015625 * abs(dot(n0, L)))), float3((p0 > 0.5) ? 0.550000011920928955078125 : 0.4199999868869781494140625));
@@ -3666,58 +3672,58 @@ float3 glenz(thread const float2& p, constant Frame& F)
     float2x2 A = rot(param_3);
     float param_4 = F.flow.x * 0.5299999713897705078125;
     float2x2 B = rot(param_4);
-    float2 _12951;
-    float3 _13051;
+    float2 _13137;
+    float3 _13237;
     for (int i = 0; i < 2; i++)
     {
         if (i == 0)
         {
-            _12951 = p - float2(1.14999997615814208984375 * cos(F.flow.x * 0.4000000059604644775390625), 0.449999988079071044921875 + (0.20000000298023223876953125 * sin(F.flow.x * 0.699999988079071044921875)));
+            _13137 = p - float2(1.14999997615814208984375 * cos(F.flow.x * 0.4000000059604644775390625), 0.449999988079071044921875 + (0.20000000298023223876953125 * sin(F.flow.x * 0.699999988079071044921875)));
         }
         else
         {
-            _12951 = q;
+            _13137 = q;
         }
-        float2 qq = _12951;
+        float2 qq = _13137;
         float3 ro = float3(0.0, 0.0, 3.599999904632568359375);
         float3 rd = fast::normalize(float3(qq, -1.89999997615814208984375));
         if (i == 0)
         {
-            float3 _12985 = ro;
-            float2 _12987 = _12985.xz * B;
-            ro.x = _12987.x;
-            ro.z = _12987.y;
-            float3 _12993 = ro;
-            float2 _12995 = _12993.yz * A;
-            ro.y = _12995.x;
-            ro.z = _12995.y;
-            float3 _13001 = rd;
-            float2 _13003 = _13001.xz * B;
-            rd.x = _13003.x;
-            rd.z = _13003.y;
-            float3 _13009 = rd;
-            float2 _13011 = _13009.yz * A;
-            rd.y = _13011.x;
-            rd.z = _13011.y;
+            float3 _13171 = ro;
+            float2 _13173 = _13171.xz * B;
+            ro.x = _13173.x;
+            ro.z = _13173.y;
+            float3 _13179 = ro;
+            float2 _13181 = _13179.yz * A;
+            ro.y = _13181.x;
+            ro.z = _13181.y;
+            float3 _13187 = rd;
+            float2 _13189 = _13187.xz * B;
+            rd.x = _13189.x;
+            rd.z = _13189.y;
+            float3 _13195 = rd;
+            float2 _13197 = _13195.yz * A;
+            rd.y = _13197.x;
+            rd.z = _13197.y;
         }
         else
         {
-            float3 _13018 = ro;
-            float2 _13020 = _13018.xz * A;
-            ro.x = _13020.x;
-            ro.z = _13020.y;
-            float3 _13026 = ro;
-            float2 _13028 = _13026.yz * B;
-            ro.y = _13028.x;
-            ro.z = _13028.y;
-            float3 _13034 = rd;
-            float2 _13036 = _13034.xz * A;
-            rd.x = _13036.x;
-            rd.z = _13036.y;
-            float3 _13042 = rd;
-            float2 _13044 = _13042.yz * B;
-            rd.y = _13044.x;
-            rd.z = _13044.y;
+            float3 _13204 = ro;
+            float2 _13206 = _13204.xz * A;
+            ro.x = _13206.x;
+            ro.z = _13206.y;
+            float3 _13212 = ro;
+            float2 _13214 = _13212.yz * B;
+            ro.y = _13214.x;
+            ro.z = _13214.y;
+            float3 _13220 = rd;
+            float2 _13222 = _13220.xz * A;
+            rd.x = _13222.x;
+            rd.z = _13222.y;
+            float3 _13228 = rd;
+            float2 _13230 = _13228.yz * B;
+            rd.y = _13230.x;
+            rd.z = _13230.y;
         }
         if (i == 0)
         {
@@ -3728,7 +3734,7 @@ float3 glenz(thread const float2& p, constant Frame& F)
             float param_9 = 0.3400000035762786865234375;
             float3 param_10 = hot(param_5, F);
             float3 param_11 = float3(1.0, 0.60000002384185791015625, 0.1599999964237213134765625);
-            _13051 = glenzBody(param_6, param_7, param_8, param_9, param_10, param_11, F);
+            _13237 = glenzBody(param_6, param_7, param_8, param_9, param_10, param_11, F);
         }
         else
         {
@@ -3738,11 +3744,1632 @@ float3 glenz(thread const float2& p, constant Frame& F)
             float param_15 = 0.920000016689300537109375 + (0.0599999986588954925537109375 * F.hit.x);
             float3 param_16 = float3(1.2000000476837158203125, 0.09600000083446502685546875, 0.60000002384185791015625);
             float3 param_17 = float3(0.375999987125396728515625, 0.61000001430511474609375, 1.0);
-            _13051 = glenzBody(param_12, param_13, param_14, param_15, param_16, param_17, F);
+            _13237 = glenzBody(param_12, param_13, param_14, param_15, param_16, param_17, F);
         }
-        c = _13051;
+        c = _13237;
     }
     return c;
+}
+
+static inline __attribute__((always_inline))
+float4 state(thread const float2& q, thread float4& gx, thread float4& gy, texture2d<float> uSim, sampler uSimSmplr)
+{
+    int2 S = int2(uSim.get_width(), uSim.get_height());
+    float2 param = q;
+    float2 f = (rt(param) * float2(S)) - float2(0.5);
+    float2 i = floor(f);
+    f -= i;
+    float4 v = float4(0.0);
+    gy = float4(0.0);
+    gx = float4(0.0);
+    float2 g = float2(1.0) - f;
+    float2 f2 = f * f;
+    spvUnsafeArray<float2, 4> _13349 = spvUnsafeArray<float2, 4>({ ((g * g) * g) / float2(6.0), ((float2(4.0) - (f2 * 6.0)) + ((f2 * 3.0) * f)) / float2(6.0), ((float2(4.0) - ((g * 6.0) * g)) + (((g * 3.0) * g) * g)) / float2(6.0), (f2 * f) / float2(6.0) });
+    spvUnsafeArray<float2, 4> w;
+    w = _13349;
+    spvUnsafeArray<float2, 4> _13373 = spvUnsafeArray<float2, 4>({ ((-g) * g) * 0.5, ((f * (-4.0)) + (f2 * 3.0)) * 0.5, ((g * 4.0) - ((g * 3.0) * g)) * 0.5, f2 * 0.5 });
+    spvUnsafeArray<float2, 4> d;
+    d = _13373;
+    for (int y = 0; y < 4; y++)
+    {
+        for (int x = 0; x < 4; x++)
+        {
+            float4 s = uSim.read(uint2(clamp(int2(i) + int2(x - 1, y - 1), int2(0), S - int2(1))), 0);
+            v += ((s * w[x].x) * w[y].y);
+            gx += ((s * d[x].x) * w[y].y);
+            gy += ((s * w[x].x) * d[y].y);
+        }
+    }
+    float2 param_1 = float2(0.0, 1.0);
+    float2 param_2 = float2(0.0);
+    gy *= (rt(param_1).y - rt(param_2).y);
+    return v;
+}
+
+static inline __attribute__((always_inline))
+float scrollInk(thread const float2& p, thread const float& px, constant Frame& F, texture2d<uint> uText, sampler uTextSmplr)
+{
+    int L = int(F.txt.x);
+    float2 param = float2(mod((p.x + 1.39999997615814208984375) + (F.clock.x * 0.23999999463558197021484375), float(L) * 0.737142860889434814453125), p.y - 0.0199999995529651641845703125);
+    int param_1 = 0;
+    int param_2 = 0;
+    int param_3 = L;
+    float param_4 = 0.86000001430511474609375;
+    float param_5 = px;
+    return textRow(param, param_1, param_2, param_3, param_4, param_5, uText, uTextSmplr);
+}
+
+static inline __attribute__((always_inline))
+float3 turing(thread const float2& p, constant Frame& F, texture2d<uint> uText, sampler uTextSmplr, thread float2& uv, texture2d<float> uSim, sampler uSimSmplr)
+{
+    float2 param = uv;
+    float4 param_1;
+    float4 param_2;
+    float4 _13463 = state(param, param_1, param_2, uSim, uSimSmplr);
+    float4 gx = param_1;
+    float4 gy = param_2;
+    float4 s = _13463;
+    float2 param_3 = p;
+    float param_4 = 0.0199999995529651641845703125;
+    float ink = scrollInk(param_3, param_4, F, uText, uTextSmplr);
+    float v = s.y;
+    float3 n = fast::normalize(float3(-gx.y, -gy.y, 0.054999999701976776123046875));
+    float3 r = reflect(float3(0.0, 0.0, -1.0), n);
+    float h = smoothstep(0.0500000007450580596923828125, 0.319999992847442626953125, v);
+    float param_5 = dot(n, float3(-0.50636970996856689453125, 0.6582806110382080078125, 0.557006657123565673828125));
+    float df = sat(param_5);
+    float param_6 = 0.0199999995529651641845703125;
+    float param_7 = 0.36000001430511474609375;
+    float param_8 = 0.36000001430511474609375 + (0.100000001490116119384765625 * p.x);
+    float param_9 = 0.660000026226043701171875 + (0.100000001490116119384765625 * p.y);
+    float3 base = mix((pal(param_6, F) * 0.550000011920928955078125) + (((pal(param_7, F) * 0.100000001490116119384765625) * s.x) * (1.0 - (0.5 * length(p)))), mix(pal(param_8, F), pal(param_9, F), float3(h)), float3(h));
+    float param_10 = 0.1500000059604644775390625 + v;
+    base = mix(base, hot(param_10, F) * 1.25, float3(ink * h));
+    float3 c = (base * (0.119999997317790985107421875 + (1.0499999523162841796875 * df))) * mix(0.449999988079071044921875, 1.0, h);
+    float3 param_11 = r;
+    float param_12 = n.z;
+    float param_13 = 1.60000002384185791015625 + (2.0 * v);
+    c += (((env(param_11, F) * (0.0500000007450580596923828125 + (0.300000011920928955078125 * pow(1.0 - n.z, 2.0)))) * mix(float3(1.0), film(param_12, param_13) * 1.7000000476837158203125, float3(0.699999988079071044921875))) * (0.300000011920928955078125 + h));
+    float param_14 = dot(r, float3(-0.46244537830352783203125, 0.616593837738037109375, 0.637147009372711181640625));
+    c += (((float3(1.39999997615814208984375, 1.2999999523162841796875, 1.2000000476837158203125) * pow(sat(param_14), 36.0)) * (0.4000000059604644775390625 + (0.89999997615814208984375 * F.hit.x))) * h);
+    float front = ((s.x * v) * v) * 28.0;
+    float param_15 = 0.60000002384185791015625;
+    return c + (((hot(param_15, F) * front) * (0.119999997317790985107421875 + (0.5 * F.hit.x))) * (1.0 + ink));
+}
+
+static inline __attribute__((always_inline))
+float3 hyperbolic(thread const float2& p, constant Frame& F, texture2d<uint> uText, sampler uTextSmplr, thread float& PX)
+{
+    float s = F.clock.x * 0.449999988079071044921875;
+    float2 w = (float2(p.x, p.y) * 3.1415927410125732421875) * 0.5;
+    float cs = fast::max(cos(w.y), 0.0040000001899898052215576171875);
+    float x = mod((w.x + s) + 1.4490749835968017578125, 2.898149967193603515625) - 1.4490749835968017578125;
+    float den = fast::cosh(x) + cos(w.y);
+    float2 z = float2(fast::sinh(x), sin(w.y)) / float2(den);
+    float k = 0.0;
+    for (int i = 0; i < 40; i++)
+    {
+        bool m = false;
+        if (z.y < 0.0)
+        {
+            z.y = -z.y;
+            k += 1.0;
+            m = true;
+        }
+        float a = dot(z, float2(-0.433883726596832275390625, 0.900968849658966064453125));
+        if (a > 0.0)
+        {
+            z -= (float2(-0.433883726596832275390625, 0.900968849658966064453125) * (2.0 * a));
+            k += 1.0;
+            m = true;
+        }
+        float2 o = z - float2(2.012192249298095703125, 0.0);
+        float q = dot(o, o);
+        if (q < 3.048917293548583984375)
+        {
+            z = float2(2.012192249298095703125, 0.0) + ((o * 3.048917293548583984375) / float2(q));
+            k += 1.0;
+            m = true;
+        }
+        if (!m)
+        {
+            break;
+        }
+    }
+    float cf = 2.0 / fast::max(1.0 - dot(z, z), 0.001000000047497451305389404296875);
+    float px = ((PX * 3.1415927410125732421875) * 0.5) / cs;
+    float de = abs(length(z - float2(2.012192249298095703125, 0.0)) - 1.74611485004425048828125) * cf;
+    float da = abs(z.y) * cf;
+    float db = abs(dot(z, float2(-0.433883726596832275390625, 0.900968849658966064453125))) * cf;
+    float ch = mod(k, 2.0);
+    float far = smoothstep(0.100000001490116119384765625, 0.449999988079071044921875, px);
+    float r = 2.0 * atanh(fast::min(length(z), 0.999000012874603271484375));
+    float param = abs(p.x) / 1.7999999523162841796875;
+    float _13790 = specAt(param, F);
+    float lv = _13790;
+    ch = mix(ch, 0.5, smoothstep(0.0199999995529651641845703125, 0.20000000298023223876953125, px));
+    float param_1 = 0.02999999932944774627685546875;
+    float param_2 = 0.36000001430511474609375 + (0.0500000007450580596923828125 * sin(s));
+    float3 c = mix(pal(param_1, F) * 0.3499999940395355224609375, pal(param_2, F) * 0.60000002384185791015625, float3(smoothstep(0.60000002384185791015625, 0.0500000007450580596923828125, r) * (0.25 + (0.89999997615814208984375 * lv))));
+    c *= (0.550000011920928955078125 + (0.75 * ch));
+    float param_3 = 0.680000007152557373046875;
+    c += (((pal(param_3, F) * 0.1599999964237213134765625) * smoothstep(0.100000001490116119384765625 + px, 0.100000001490116119384765625, abs((r - 0.300000011920928955078125) - (0.100000001490116119384765625 * F.hit.x)))) * (1.0 - far));
+    float param_4 = 0.20000000298023223876953125 + (p.x * 0.100000001490116119384765625);
+    float param_5 = fast::max(de - 0.01200000010430812835693359375, 0.0);
+    float param_6 = 0.017999999225139617919921875 + (px * 0.4000000059604644775390625);
+    float param_7 = fast::min(da, db);
+    float param_8 = 0.008000000379979610443115234375 + (px * 0.4000000059604644775390625);
+    c += (hot(param_4, F) * ((glow(param_5, param_6) * 0.75) + ((0.100000001490116119384765625 * glow(param_7, param_8)) * (1.0 - far))));
+    float param_9 = 0.699999988079071044921875;
+    float param_10 = fast::min(r, 1.0);
+    float param_11 = 0.0500000007450580596923828125;
+    c += ((hot(param_9, F) * glow(param_10, param_11)) * (0.4000000059604644775390625 + ((3.0 * F.clock.y) * F.hit.x)));
+    float param_12 = 0.36000001430511474609375;
+    c = mix(c, pal(param_12, F) * 0.2800000011920928955078125, float3(far));
+    float H = 1.14999997615814208984375;
+    float adv = (6.0 * H) / 7.0;
+    int L = int(F.txt.x);
+    float2 g = float2(mod(w.x + s, float(L) * adv), w.y);
+    float2 param_13 = g;
+    int param_14 = 0;
+    int param_15 = 0;
+    int param_16 = L;
+    float param_17 = H;
+    float param_18 = (PX * 3.1415927410125732421875) * 0.5;
+    float t = textRow(param_13, param_14, param_15, param_16, param_17, param_18, uText, uTextSmplr);
+    float2 param_19 = g + float2(-0.0500000007450580596923828125, 0.0599999986588954925537109375);
+    int param_20 = 0;
+    int param_21 = 0;
+    int param_22 = L;
+    float param_23 = H;
+    float param_24 = 0.0500000007450580596923828125;
+    float sh = textRow(param_19, param_20, param_21, param_22, param_23, param_24, uText, uTextSmplr);
+    float2 param_25 = g;
+    int param_26 = 0;
+    int param_27 = 0;
+    int param_28 = L;
+    float param_29 = H;
+    float param_30 = 0.0900000035762786865234375;
+    float ha = textRow(param_25, param_26, param_27, param_28, param_29, param_30, uText, uTextSmplr);
+    c *= (1.0 - (0.800000011920928955078125 * fast::max(sh, ha)));
+    float param_31 = 0.0;
+    float3 cr = mix(hot(param_31, F) * 0.800000011920928955078125, float3(1.5, 1.4500000476837158203125, 1.35000002384185791015625), float3(smoothstep(-0.5, 0.449999988079071044921875, w.y / H)));
+    float param_32 = 0.60000002384185791015625;
+    float param_33 = (1.5 + w.y) + (F.clock.x * 0.100000001490116119384765625);
+    cr = mix(cr, cr * (film(param_32, param_33) * 1.60000002384185791015625), float3(0.449999988079071044921875));
+    float param_34 = 0.300000011920928955078125;
+    return mix(c, cr, float3(t)) + ((hot(param_34, F) * fast::max(ha - t, 0.0)) * (0.5 + (1.5 * F.hit.x)));
+}
+
+static inline __attribute__((always_inline))
+float3 waveFunction(thread const float2& p, constant Frame& F, texture2d<uint> uText, sampler uTextSmplr, thread float& PX, thread float2& uv, texture2d<float> uSim, sampler uSimSmplr)
+{
+    float2 param = uv;
+    float4 param_1;
+    float4 param_2;
+    float4 _14020 = state(param, param_1, param_2, uSim, uSimSmplr);
+    float4 gx = param_1;
+    float4 gy = param_2;
+    float4 s = _14020;
+    float2 q = s.xy;
+    float P = dot(q, q);
+    float a = precise::atan2(q.y, q.x) / 6.283185482025146484375;
+    float m = sqrt(P);
+    float param_3 = a;
+    float3 ph = mix(rainbow(param_3), mix(float3(1.0, 0.07999999821186065673828125, 0.5), float3(0.1500000059604644775390625, 0.800000011920928955078125, 1.0), float3(0.5 + (0.5 * cos(6.283185482025146484375 * a)))), float3(0.300000011920928955078125));
+    float param_4 = 0.0199999995529651641845703125;
+    float3 c = ((pal(param_4, F) * 0.119999997317790985107421875) + ((ph * ph) * ((m * 0.75) + (P * 0.89999997615814208984375)))) + ((float3(1.2000000476837158203125, 1.14999997615814208984375, 1.10000002384185791015625) * smoothstep(1.0, 3.0, m)) * 0.60000002384185791015625);
+    float2 param_5 = p;
+    float param_6 = PX;
+    float t = scrollInk(param_5, param_6, F, uText, uTextSmplr);
+    float2 param_7 = p;
+    float param_8 = 0.0350000001490116119384765625;
+    float e = scrollInk(param_7, param_8, F, uText, uTextSmplr);
+    float2 param_9 = p + float2(0.01200000010430812835693359375, -0.01400000043213367462158203125);
+    float param_10 = PX;
+    float in2 = scrollInk(param_9, param_10, F, uText, uTextSmplr);
+    float param_11 = 0.699999988079071044921875;
+    c = mix(c, (c * 1.14999997615814208984375) + (pal(param_11, F) * 0.070000000298023223876953125), float3(t));
+    float param_12 = 0.300000011920928955078125;
+    float param_13 = P * 2.0;
+    float param_14 = t - in2;
+    c += (((hot(param_12, F) * fast::max(e - t, 0.0)) * ((0.449999988079071044921875 + (1.39999997615814208984375 * F.hit.x)) + (1.2000000476837158203125 * sat(param_13)))) + ((float3(1.10000002384185791015625) * sat(param_14)) * 0.3499999940395355224609375));
+    return c;
+}
+
+static inline __attribute__((always_inline))
+float4 toS3(thread const float3& x)
+{
+    float r = dot(x, x);
+    return float4(x * 2.0, r - 1.0) / float4(1.0 + r);
+}
+
+static inline __attribute__((always_inline))
+float taper(thread const float3& x, thread float3& eye)
+{
+    return smoothstep(0.1500000059604644775390625, 1.5, length(x - eye));
+}
+
+static inline __attribute__((always_inline))
+float hopfDE(thread const float3& x, constant Frame& F, thread float3& eye, thread float& hopfHue, thread float2& hopfAt)
+{
+    float3 param = x;
+    float4 q = toS3(param);
+    float3 h = float3(2.0 * ((q.x * q.z) + (q.y * q.w)), 2.0 * ((q.y * q.z) - (q.x * q.w)), (((q.x * q.x) + (q.y * q.y)) - (q.z * q.z)) - (q.w * q.w));
+    float ti = 0.37999999523162841796875 * sin(F.flow.x * 0.23000000417232513427734375);
+    float param_1 = ti;
+    float3 _14223 = h;
+    float2 _14225 = _14223.yz * rot(param_1);
+    h.y = _14225.x;
+    h.z = _14225.y;
+    float param_2 = 0.300000011920928955078125 * sin(F.flow.x * 0.17000000178813934326171875);
+    float3 _14237 = h;
+    float2 _14239 = _14237.xz * rot(param_2);
+    h.x = _14239.x;
+    h.z = _14239.y;
+    float best = 9.0;
+    float lo = precise::atan2(h.y, h.x);
+    float3 param_3 = x;
+    float tp = taper(param_3, eye);
+    float _14269;
+    for (int k = 0; k < 3; k++)
+    {
+        float f = float(k);
+        if (k == 0)
+        {
+            _14269 = 0.699999988079071044921875;
+        }
+        else
+        {
+            _14269 = (k == 1) ? 0.0500000007450580596923828125 : (-0.519999980926513671875);
+        }
+        float la = _14269;
+        float n = (k == 1) ? 14.0 : 9.0;
+        float sp = ((F.flow.x * 0.119999997317790985107421875) * ((k == 1) ? (-1.0) : 1.0)) + f;
+        float id = floor((((lo - sp) / 6.283185482025146484375) * n) + 0.5);
+        float b = ((id / n) * 6.283185482025146484375) + sp;
+        float3 c = float3(float2(cos(b), sin(b)) * cos(la), sin(la));
+        float a = ((2.0 * asin(fast::min(length(h - c) * 0.5, 1.0))) * 0.5) - ((((k == 1) ? 0.0500000007450580596923828125 : 0.061999998986721038818359375) * (1.0 + (0.25 * F.hit.x))) * tp);
+        if (a < best)
+        {
+            best = a;
+            hopfHue = (mod(id, n) / n) + (f * 0.310000002384185791015625);
+        }
+    }
+    hopfAt = float2(precise::atan2(q.y, q.x), precise::atan2(q.w, q.z));
+    return (best * (1.0 + dot(x, x))) * 0.5;
+}
+
+static inline __attribute__((always_inline))
+float cell120(thread const float3& x, constant Frame& F, thread float3& eye, thread float& cellNode)
+{
+    float3 param = x;
+    float4 q = toS3(param);
+    float a = F.flow.x * 0.20999999344348907470703125;
+    float b = F.flow.x * 0.12999999523162841796875;
+    float param_1 = a;
+    float4 _14398 = q;
+    float2 _14400 = _14398.xw * rot(param_1);
+    q.x = _14400.x;
+    q.w = _14400.y;
+    float param_2 = a;
+    float4 _14408 = q;
+    float2 _14410 = _14408.yz * rot(param_2);
+    q.y = _14410.x;
+    q.z = _14410.y;
+    float param_3 = b;
+    float4 _14418 = q;
+    float2 _14420 = _14418.xy * rot(param_3);
+    q.x = _14420.x;
+    q.y = _14420.y;
+    float param_4 = (-b) * 0.699999988079071044921875;
+    float4 _14430 = q;
+    float2 _14432 = _14430.zw * rot(param_4);
+    q.z = _14432.x;
+    q.w = _14432.y;
+    for (int i = 0; i < 12; i++)
+    {
+        float4 o = q;
+        q.x = abs(q.x);
+        q -= (float4(-0.809017002582550048828125, 0.587785243988037109375, 0.0, 0.0) * (2.0 * fast::min(0.0, dot(q, float4(-0.809017002582550048828125, 0.587785243988037109375, 0.0, 0.0)))));
+        q -= (float4(0.0, -0.850650787353515625, 0.52573108673095703125, 0.0) * (2.0 * fast::min(0.0, dot(q, float4(0.0, -0.850650787353515625, 0.52573108673095703125, 0.0)))));
+        q -= (float4(0.0, 0.0, -0.951056540012359619140625, 0.309017002582550048828125) * (2.0 * fast::min(0.0, dot(q, float4(0.0, 0.0, -0.951056540012359619140625, 0.309017002582550048828125)))));
+        if (dot(q, o) > 0.999998986721038818359375)
+        {
+            break;
+        }
+    }
+    float A = dot(q, float4(0.1350453794002532958984375, 0.1858740150928497314453125, 0.3007504940032958984375, 0.925614774227142333984375));
+    float B = dot(q, float4(0.990839421749114990234375, -0.02533349953591823577880859375, -0.0409904606640338897705078125, -0.12615565955638885498046875));
+    float e = length((q - (float4(0.1350453794002532958984375, 0.1858740150928497314453125, 0.3007504940032958984375, 0.925614774227142333984375) * A)) - (float4(0.990839421749114990234375, -0.02533349953591823577880859375, -0.0409904606640338897705078125, -0.12615565955638885498046875) * B));
+    float s = length(q - float4(0.1350453794002532958984375, 0.1858740150928497314453125, 0.3007504940032958984375, 0.925614774227142333984375));
+    cellNode = s;
+    float m = (1.0 + dot(x, x)) * 0.5;
+    float3 param_5 = x;
+    float w = fast::min(m, 2.400000095367431640625) * taper(param_5, eye);
+    return fast::min((asin(fast::min(e, 1.0)) * m) - (0.012500000186264514923095703125 * w), ((2.0 * asin(fast::min(s * 0.5, 1.0))) * m) - ((0.034000001847743988037109375 * w) * (1.0 + (0.3499999940395355224609375 * F.hit.x))));
+}
+
+static inline __attribute__((always_inline))
+float mapS3(thread const float3& x, constant Frame& F, thread float3& eye, thread float& hopfHue, thread float2& hopfAt, thread float& cellNode)
+{
+    float _14564;
+    if (_14563)
+    {
+        float3 param = x;
+        float _14569 = hopfDE(param, F, eye, hopfHue, hopfAt);
+        _14564 = _14569;
+    }
+    else
+    {
+        float3 param_1 = x;
+        float _14573 = cell120(param_1, F, eye, cellNode);
+        _14564 = _14573;
+    }
+    return _14564;
+}
+
+static inline __attribute__((always_inline))
+float3 s3Scene(thread const float2& p, constant Frame& F, thread float3& eye, thread float& hopfHue, thread float2& hopfAt, thread float& cellNode)
+{
+    bool H = _14578;
+    float an = F.flow.w * (H ? 0.3499999940395355224609375 : 0.2199999988079071044921875);
+    float3 _14587;
+    if (H)
+    {
+        _14587 = float3(sin(an) * 4.599999904632568359375, (1.89999997615814208984375 * sin(F.flow.x * 0.12999999523162841796875)) + 0.800000011920928955078125, cos(an) * 4.599999904632568359375);
+    }
+    else
+    {
+        _14587 = float3(sin(an) * 3.2999999523162841796875, 0.89999997615814208984375 * sin(F.flow.x * 0.10999999940395355224609375), cos(an) * 3.2999999523162841796875);
+    }
+    float3 ro = _14587;
+    eye = ro;
+    float3 param = ro;
+    float3 param_1 = float3(0.0);
+    float2 param_2 = p;
+    float param_3 = H ? 1.5499999523162841796875 : 1.35000002384185791015625;
+    float3 param_4;
+    look3(param, param_1, param_2, param_3, param_4, F);
+    float3 rd = param_4;
+    float3 param_5 = rd;
+    float2 param_6 = (rd.xy * 2.0) + float2(rd.z);
+    float param_7 = 16.0;
+    float param_8 = 0.100000001490116119384765625;
+    float3 bg = (backdrop(param_5, F) * 0.550000011920928955078125) + float3(stars(param_6, param_7, param_8, F) * 0.5);
+    float3 L = float3(0.4969039857387542724609375, 0.795046389102935791015625, 0.34783279895782470703125);
+    float t = 0.3499999940395355224609375;
+    float g = 0.0;
+    bool hit = false;
+    int N = int(70.0 + (50.0 * F.show.w));
+    for (int i = 0; i < N; i++)
+    {
+        float3 param_9 = ro + (rd * t);
+        float _14680 = mapS3(param_9, F, eye, hopfHue, hopfAt, cellNode);
+        float d = _14680;
+        g += exp((-fast::max(d, 0.0)) * (H ? 9.0 : 14.0));
+        if (d < ((0.000600000028498470783233642578125 * t) + 0.00019999999494757503271102905273438))
+        {
+            hit = true;
+            break;
+        }
+        t += (d * (H ? 0.62000000476837158203125 : 0.800000011920928955078125));
+        if (t > 11.0)
+        {
+            break;
+        }
+    }
+    float param_10 = 0.25;
+    float3 gl = ((hot(param_10, F) * g) * (H ? 0.007000000216066837310791015625 : 0.01200000010430812835693359375)) * (1.0 + (2.0 * F.hit.x));
+    if (!hit)
+    {
+        return bg + gl;
+    }
+    float3 x = ro + (rd * t);
+    float3 param_11 = x;
+    float _14742 = mapS3(param_11, F, eye, hopfHue, hopfAt, cellNode);
+    float d0 = _14742;
+    float _14745;
+    if (H)
+    {
+        _14745 = hopfHue;
+    }
+    else
+    {
+        _14745 = 0.5 * length(x);
+    }
+    float hu = _14745;
+    float nd = cellNode;
+    float2 at = hopfAt;
+    float e = 0.00120000005699694156646728515625 * t;
+    float3 param_12 = x + float3(e, 0.0, 0.0);
+    float _14767 = mapS3(param_12, F, eye, hopfHue, hopfAt, cellNode);
+    float3 param_13 = x + float3(0.0, e, 0.0);
+    float _14775 = mapS3(param_13, F, eye, hopfHue, hopfAt, cellNode);
+    float3 param_14 = x + float3(0.0, 0.0, e);
+    float _14783 = mapS3(param_14, F, eye, hopfHue, hopfAt, cellNode);
+    float3 n = fast::normalize(float3(_14767 - d0, _14775 - d0, _14783 - d0));
+    float occ = 1.0;
+    float k = 1.0;
+    for (int i_1 = 1; i_1 < 4; i_1++)
+    {
+        float s = 0.070000000298023223876953125 * float(i_1);
+        float3 param_15 = x + (n * s);
+        float _14810 = mapS3(param_15, F, eye, hopfHue, hopfAt, cellNode);
+        occ -= ((k * fast::max(s - _14810, 0.0)) * 2.2000000476837158203125);
+        k *= 0.60000002384185791015625;
+    }
+    float param_16 = occ;
+    occ = sat(param_16);
+    float param_17 = dot(n, L);
+    float df = sat(param_17);
+    float param_18 = dot(n, -rd);
+    float fr = pow(1.0 - sat(param_18), 4.0);
+    float3 r = reflect(rd, n);
+    float3 _14845;
+    if (H)
+    {
+        int param_19 = int(mod(hu * 7.9899997711181640625, 8.0));
+        float param_20 = 0.4000000059604644775390625;
+        float param_21 = hu;
+        _14845 = mix(palL(param_19, param_20), pal(param_21, F), float3(0.3499999940395355224609375));
+    }
+    else
+    {
+        float param_22 = 0.36000001430511474609375;
+        float param_23 = 0.7200000286102294921875;
+        float param_24 = hu * 0.699999988079071044921875;
+        _14845 = mix(pal(param_22, F), pal(param_23, F), float3(sat(param_24)));
+    }
+    float3 al = _14845;
+    float3 param_25 = r;
+    float param_26 = dot(n, -rd);
+    float param_27 = sat(param_26);
+    float param_28 = 1.7999999523162841796875;
+    float3 c = (((al * al) * (0.100000001490116119384765625 + (1.2999999523162841796875 * df))) * occ) + ((((env(param_25, F) * (H ? 0.3499999940395355224609375 : 0.5)) * mix(al * 1.2999999523162841796875, film(param_27, param_28) * 1.39999997615814208984375, float3(0.4000000059604644775390625))) * ((0.25 + (0.75 * fr)) + 0.25)) * occ);
+    if (H)
+    {
+        float pu = pow(0.5 + (0.5 * cos(((at.x + at.y) - (F.flow.x * 2.2000000476837158203125)) + (hu * 6.283185482025146484375))), 24.0);
+        float param_29 = hu;
+        c += ((hot(param_29, F) * pu) * (1.10000002384185791015625 + (3.0 * F.hit.x)));
+    }
+    else
+    {
+        float param_30 = 0.64999997615814208984375;
+        c += ((hot(param_30, F) * smoothstep(0.0500000007450580596923828125, 0.02999999932944774627685546875, nd)) * (0.89999997615814208984375 + (2.599999904632568359375 * F.hit.x)));
+    }
+    return mix(bg, c, float3(exp((-fast::max(t - (H ? 2.400000095367431640625 : 1.60000002384185791015625), 0.0)) * (H ? 0.1599999964237213134765625 : 0.300000011920928955078125)))) + gl;
+}
+
+static inline __attribute__((always_inline))
+float3 angleHue(thread const float2& a, constant Frame& F)
+{
+    float param = 0.36000001430511474609375 + (0.1599999964237213134765625 * sin(a.y));
+    return (mix(pal(param, F), mix(float3(1.0, 0.60000002384185791015625, 0.1599999964237213134765625), float3(0.039999999105930328369140625, 0.4000000059604644775390625, 1.0), float3(0.5 + (0.5 * cos(a.y)))), float3(0.5)) * (0.100000001490116119384765625 + (0.949999988079071044921875 * pow(0.5 + (0.5 * cos(a.x - a.y)), 1.60000002384185791015625)))) + ((float3(1.10000002384185791015625, 1.0499999523162841796875, 1.0) * pow(0.5 + (0.5 * cos(a.y)), 14.0)) * 0.4000000059604644775390625);
+}
+
+static inline __attribute__((always_inline))
+float3 pendula(thread const float2& p, constant Frame& F, thread float& PX, thread float2& uv, texture2d<float> uSim, sampler uSimSmplr)
+{
+    int2 S = int2(uSim.get_width(), uSim.get_height());
+    float2 param = uv;
+    float2 f = (rt(param) * float2(S)) - float2(0.5);
+    int2 i = int2(floor(f));
+    f = fract(f);
+    spvUnsafeArray<float3, 4> k;
+    for (int j = 0; j < 4; j++)
+    {
+        float4 s = uSim.read(uint2(clamp(i + int2(j & 1, j >> 1), int2(0), S - int2(1))), 0);
+        float2 param_1 = s.xy;
+        k[j] = angleHue(param_1, F);
+    }
+    float3 c = mix(mix(k[0], k[1], float3(f.x)), mix(k[2], k[3], float3(f.x)), float3(f.y));
+    c *= ((0.550000011920928955078125 + (0.449999988079071044921875 * F.tone.z)) + (0.5 * F.hit.x));
+    float asp = F.res.x / F.res.y;
+    float2 G = float2(5.0, 3.0);
+    float2 cell = float2((2.0 * asp) / G.x, 2.0 / G.y);
+    float2 id = fast::clamp(floor((p + float2(asp, 1.0)) / cell), float2(0.0), G - float2(1.0));
+    float2 o = ((id + float2(0.5)) * cell) - float2(asp, 1.0);
+    float2 param_2 = (id + float2(0.5)) / G;
+    float4 s_1 = uSim.read(uint2(int2(rt(param_2) * float2(S))), 0);
+    float2 q = (p - o) - float2(0.0, 0.0199999995529651641845703125);
+    float2 a = float2(sin(s_1.x), -cos(s_1.x)) * 0.1180000007152557373046875;
+    float2 b = a + (float2(sin(s_1.y), -cos(s_1.y)) * 0.1180000007152557373046875);
+    float dk = smoothstep(0.2899999916553497314453125, 0.23499999940395355224609375, length(q));
+    c = mix(c, c * 0.1599999964237213134765625, float3(dk));
+    float param_3 = length(q) - 0.2619999945163726806640625;
+    float param_4 = 0.0040000001899898052215576171875;
+    float rim = glow(param_3, param_4);
+    float param_5 = (id.x * 0.20000000298023223876953125) + (id.y * 0.3300000131130218505859375);
+    c += ((hot(param_5, F) * rim) * (0.699999988079071044921875 + F.hit.x));
+    float2 param_6 = q;
+    float2 param_7 = float2(0.0);
+    float2 param_8 = a;
+    float2 param_9 = q;
+    float2 param_10 = a;
+    float2 param_11 = b;
+    float rod = fast::min(seg(param_6, param_7, param_8), seg(param_9, param_10, param_11));
+    c = mix(c, float3(1.10000002384185791015625, 1.12000000476837158203125, 1.2000000476837158203125), float3(smoothstep(PX, -PX, rod - 0.0054999999701976776123046875)));
+    float2 _15254;
+    if (length(q - a) < length(q - b))
+    {
+        _15254 = q - a;
+    }
+    else
+    {
+        _15254 = q - b;
+    }
+    float2 dd = _15254;
+    float R = 0.02999999932944774627685546875;
+    float l = length(dd) / R;
+    if (l < 1.0)
+    {
+        float3 n = float3(dd / float2(R), sqrt(1.0 - (l * l)));
+        float param_12 = (id.x * 0.20000000298023223876953125) + (id.y * 0.3300000131130218505859375);
+        float3 m = hot(param_12, F);
+        float param_13 = dot(n, float3(-0.507673084735870361328125, 0.609207689762115478515625, 0.609207689762115478515625));
+        float param_14 = dot(n, float3(-0.3562906086444854736328125, 0.4580879509449005126953125, 0.814378559589385986328125));
+        c = mix(c, (m * (0.1500000059604644775390625 + (1.10000002384185791015625 * sat(param_13)))) + (float3(1.60000002384185791015625) * pow(sat(param_14), 40.0)), float3(smoothstep(1.0, 0.920000016689300537109375, l)));
+    }
+    float param_15 = length(q);
+    float param_16 = 0.006000000052154064178466796875;
+    return c + (float3(1.2000000476837158203125) * glow(param_15, param_16));
+}
+
+static inline __attribute__((always_inline))
+float3 phason(thread const float2& p, constant Frame& F, thread float& PX)
+{
+    float Z = 5.19999980926513671875 - (0.5 * F.hit.x);
+    float param = F.flow.w * 0.119999997317790985107421875;
+    float2 z = ((rot(param) * p) * Z) + float2(3.0 * sin(F.flow.x * 0.10999999940395355224609375), 2.0 * cos(F.flow.x * 0.0900000035762786865234375));
+    float2 G = float2(0.0);
+    spvUnsafeArray<float2, 5> e;
+    spvUnsafeArray<float, 5> g;
+    for (int i = 0; i < 5; i++)
+    {
+        float a = (float(i) * 6.283185482025146484375) / 5.0;
+        e[i] = float2(cos(a), sin(a));
+        g[i] = 0.20000000298023223876953125 + (0.4199999868869781494140625 * sin(((F.flow.x * 0.100000001490116119384765625) * (1.0 + (0.23000000417232513427734375 * float(i)))) + (float(i) * 2.400000095367431640625)));
+    }
+    float m = ((((g[0] + g[1]) + g[2]) + g[3]) + g[4]) / 5.0;
+    for (int i_1 = 0; i_1 < 5; i_1++)
+    {
+        g[i_1] -= (m - 0.20000000298023223876953125);
+        G += (e[i_1] * g[i_1]);
+    }
+    float2 X = (z + G) / float2(2.5);
+    float3 c = float3(0.0);
+    float2 _15739;
+    float3 _15836;
+    for (int i_2 = 0; i_2 < 4; i_2++)
+    {
+        int _15469 = i_2 + 1;
+        for (int j = _15469; j < 5; j++)
+        {
+            float dt = (e[i_2].x * e[j].y) - (e[i_2].y * e[j].x);
+            float2 k0 = floor(float2(dot(X, e[i_2]) - g[i_2], dot(X, e[j]) - g[j]) + float2(0.5));
+            for (int n = 0; n < 9; n++)
+            {
+                float2 k = k0 + float2(float((n % 3) - 1), float((n / 3) - 1));
+                float2 h = k + float2(g[i_2], g[j]);
+                float2 x = float2((h.x * e[j].y) - (h.y * e[i_2].y), (h.y * e[i_2].x) - (h.x * e[j].x)) / float2(dt);
+                float2 V = (e[i_2] * k.x) + (e[j] * k.y);
+                float near = 1.0;
+                for (int l = 0; l < 5; l++)
+                {
+                    if ((l != i_2) && (l != j))
+                    {
+                        float y = dot(x, e[l]) - g[l];
+                        V += (e[l] * ceil(y));
+                        near = fast::min(near, abs(y - floor(y + 0.5)));
+                    }
+                }
+                float2 d = z - V;
+                float2 ab = float2((d.x * e[j].y) - (d.y * e[j].x), (d.y * e[i_2].x) - (d.x * e[i_2].y)) / float2(dt);
+                bool _15674 = ab.x < 0.0;
+                bool _15681;
+                if (!_15674)
+                {
+                    _15681 = ab.y < 0.0;
+                }
+                else
+                {
+                    _15681 = _15674;
+                }
+                bool _15688;
+                if (!_15681)
+                {
+                    _15688 = ab.x > 1.0;
+                }
+                else
+                {
+                    _15688 = _15681;
+                }
+                bool _15695;
+                if (!_15688)
+                {
+                    _15695 = ab.y > 1.0;
+                }
+                else
+                {
+                    _15695 = _15688;
+                }
+                if (_15695)
+                {
+                    continue;
+                }
+                bool _15703 = (j - i_2) == 1;
+                bool _15711;
+                if (!_15703)
+                {
+                    _15711 = (j - i_2) == 4;
+                }
+                else
+                {
+                    _15711 = _15703;
+                }
+                bool thick = _15711;
+                float sn = abs(dt);
+                float w = PX * Z;
+                float2 E = fast::min(ab, float2(1.0) - ab) * sn;
+                float ed = fast::min(E.x, E.y);
+                if (E.x < E.y)
+                {
+                    _15739 = (float2(e[j].y, -e[j].x) * ((ab.x < 0.5) ? (-1.0) : 1.0)) * sign(dt);
+                }
+                else
+                {
+                    _15739 = (float2(-e[i_2].y, e[i_2].x) * ((ab.y < 0.5) ? (-1.0) : 1.0)) * sign(dt);
+                }
+                float2 nu = _15739;
+                float bv = smoothstep(0.20999999344348907470703125, 0.119999997317790985107421875, ed);
+                float3 N = fast::normalize(float3((nu * bv) * 0.800000011920928955078125, 1.0));
+                float param_1 = (-F.flow.w) * 0.119999997317790985107421875;
+                float3 _15794 = N;
+                float2 _15796 = rot(param_1) * _15794.xy;
+                N.x = _15796.x;
+                N.y = _15796.y;
+                float2 param_2 = k + (float2(float(i_2), float(j)) * 17.0);
+                float id = h21(param_2);
+                float param_3 = fract((float((i_2 * 2) + j) * 0.12999999523162841796875) + (id * 0.4000000059604644775390625));
+                float _15824 = specAt(param_3, F);
+                float lv = _15824;
+                float param_4 = dot(N, float3(-0.4534134566783905029296875, 0.654930531978607177734375, 0.604551255702972412109375));
+                float df = sat(param_4);
+                if (thick)
+                {
+                    float param_5 = 0.3400000035762786865234375 + (0.07999999821186065673828125 * id);
+                    _15836 = pal(param_5, F);
+                }
+                else
+                {
+                    float param_6 = 0.660000026226043701171875 + (0.07999999821186065673828125 * id);
+                    _15836 = pal(param_6, F);
+                }
+                float3 al = _15836;
+                float3 param_7 = reflect(float3(0.0, 0.0, -1.0), N);
+                c = ((al * (0.119999997317790985107421875 + (0.85000002384185791015625 * df))) * (0.449999988079071044921875 + (1.10000002384185791015625 * lv))) + ((env(param_7, F) * 0.1599999964237213134765625) * (1.0 + bv));
+                float2 dg = ab - float2(0.5);
+                float s = length((e[i_2] * dg.x) + (e[j] * dg.y));
+                float param_8 = 0.20000000298023223876953125 + (id * 0.300000011920928955078125);
+                float param_9 = s - (thick ? 0.2199999988079071044921875 : 0.100000001490116119384765625);
+                float param_10 = 0.01200000010430812835693359375 + (w * 0.4000000059604644775390625);
+                c += ((hot(param_8, F) * glow(param_9, param_10)) * ((0.3499999940395355224609375 + (1.2000000476837158203125 * lv)) + F.hit.x));
+                float fl = exp((-near) * 38.0);
+                float param_11 = 0.75;
+                c += ((hot(param_11, F) * fl) * (1.2000000476837158203125 + (2.0 * F.hit.x)));
+                c *= smoothstep(0.01200000010430812835693359375 - w, 0.02199999988079071044921875 + w, ed);
+                return c;
+            }
+        }
+    }
+    return c;
+}
+
+static inline __attribute__((always_inline))
+float lor(thread const float4& a, thread const float4& b)
+{
+    return dot(a.xyz, b.xyz) - (a.w * b.w);
+}
+
+static inline __attribute__((always_inline))
+float honey(thread float4& q, constant Frame& F, thread float& honeyCell, thread float& honeyNode)
+{
+    honeyCell = 0.0;
+    for (int i = 0; i < 24; i++)
+    {
+        q.x = abs(q.x);
+        q -= (float4(-0.809017002582550048828125, 0.587785243988037109375, 0.0, 0.0) * (2.0 * fast::min(0.0, dot(q, float4(-0.809017002582550048828125, 0.587785243988037109375, 0.0, 0.0)))));
+        q -= (float4(0.0, -0.850650787353515625, 0.52573108673095703125, 0.0) * (2.0 * fast::min(0.0, dot(q, float4(0.0, -0.850650787353515625, 0.52573108673095703125, 0.0)))));
+        q.x = abs(q.x);
+        q -= (float4(-0.809017002582550048828125, 0.587785243988037109375, 0.0, 0.0) * (2.0 * fast::min(0.0, dot(q, float4(-0.809017002582550048828125, 0.587785243988037109375, 0.0, 0.0)))));
+        q -= (float4(0.0, -0.850650787353515625, 0.52573108673095703125, 0.0) * (2.0 * fast::min(0.0, dot(q, float4(0.0, -0.850650787353515625, 0.52573108673095703125, 0.0)))));
+        float4 param = q;
+        float4 param_1 = float4(0.0, 0.0, -1.34499704837799072265625, -0.899453699588775634765625);
+        float a = lor(param, param_1);
+        bool _16018 = a >= (-9.9999997473787516355514526367188e-06);
+        bool _16024;
+        if (_16018)
+        {
+            _16024 = q.x >= 0.0;
+        }
+        else
+        {
+            _16024 = _16018;
+        }
+        bool _16030;
+        if (_16024)
+        {
+            _16030 = dot(q, float4(-0.809017002582550048828125, 0.587785243988037109375, 0.0, 0.0)) >= (-9.9999997473787516355514526367188e-06);
+        }
+        else
+        {
+            _16030 = _16024;
+        }
+        if (_16030)
+        {
+            break;
+        }
+        if (a < 0.0)
+        {
+            q -= (float4(0.0, 0.0, -1.34499704837799072265625, -0.899453699588775634765625) * (2.0 * a));
+            honeyCell += 1.0;
+        }
+    }
+    float4 param_2 = q;
+    float4 param_3 = float4(0.5558929443359375, 0.765121042728424072265625, 1.237991809844970703125, 1.85122954845428466796875);
+    float A = lor(param_2, param_3);
+    float4 param_4 = q;
+    float4 param_5 = float4(1.1441228389739990234375, 0.371748030185699462890625, 0.601500988006591796875, 0.899453699588775634765625);
+    float B = lor(param_4, param_5);
+    honeyNode = acosh(fast::max(-A, 1.0));
+    return fast::min(acosh(fast::max(sqrt(fast::max((A * A) - (B * B), 1.0)), 1.0)) - 0.039999999105930328369140625, honeyNode - (0.104999996721744537353515625 * (1.0 + (0.4000000059604644775390625 * F.hit.x))));
+}
+
+static inline __attribute__((always_inline))
+float3 honeycomb(thread float2& p, constant Frame& F, thread float& honeyCell, thread float& honeyNode)
+{
+    float s = mod(F.flow.x * 0.4199999868869781494140625, 3.23379993438720703125);
+    float4 P = float4(0.0, 0.0, fast::sinh(s), fast::cosh(s));
+    float4 T = float4(0.0, 0.0, fast::cosh(s), fast::sinh(s));
+    float param = F.flow.w * 0.1599999964237213134765625;
+    p = rot(param) * p;
+    float2 yw = float2(0.4199999868869781494140625 * sin(F.flow.x * 0.189999997615814208984375), 0.300000011920928955078125 * sin(F.flow.x * 0.2700000107288360595703125));
+    float3 r = fast::normalize(float3(p, 1.0499999523162841796875));
+    float param_1 = yw.y;
+    float3 _16142 = r;
+    float2 _16144 = _16142.yz * rot(param_1);
+    r.y = _16144.x;
+    r.z = _16144.y;
+    float param_2 = yw.x;
+    float3 _16153 = r;
+    float2 _16155 = _16153.xz * rot(param_2);
+    r.x = _16155.x;
+    r.z = _16155.y;
+    float4 d = float4(r.xy, 0.0, 0.0) + (T * r.z);
+    float3 a = fast::normalize(cross(r, select(float3(1.0, 0.0, 0.0), float3(0.0, 1.0, 0.0), bool3(abs(r.y) < 0.89999997615814208984375))));
+    float3 b = cross(a, r);
+    float4 U = float4(a.xy, 0.0, 0.0) + (T * a.z);
+    float4 W = float4(b.xy, 0.0, 0.0) + (T * b.z);
+    float t = 0.100000001490116119384765625;
+    float g = 0.0;
+    bool hit = false;
+    int N = int(64.0 + (40.0 * F.show.w));
+    for (int i = 0; i < N; i++)
+    {
+        float4 param_3 = (P * fast::cosh(t)) + (d * fast::sinh(t));
+        float _16236 = honey(param_3, F, honeyCell, honeyNode);
+        float h = _16236;
+        g += (exp((-fast::max(h, 0.0)) * 16.0) * exp((-t) * 0.5));
+        if (h < (0.001000000047497451305389404296875 + (0.0007999999797903001308441162109375 * t)))
+        {
+            hit = true;
+            break;
+        }
+        t += (h * 0.89999997615814208984375);
+        if (t > 4.599999904632568359375)
+        {
+            break;
+        }
+    }
+    float param_4 = 0.36000001430511474609375;
+    float param_5 = 0.20000000298023223876953125;
+    float3 fog = mix(pal(param_4, F) * 0.100000001490116119384765625, hot(param_5, F) * 0.4199999868869781494140625, float3(exp((-2.599999904632568359375) * length(p))));
+    float param_6 = 0.300000011920928955078125;
+    float3 gl = ((hot(param_6, F) * g) * 0.0199999995529651641845703125) * (1.0 + (2.0 * F.hit.x));
+    if (!hit)
+    {
+        return fog + gl;
+    }
+    float4 X = (P * fast::cosh(t)) + (d * fast::sinh(t));
+    float4 R = (P * fast::sinh(t)) + (d * fast::cosh(t));
+    float4 param_7 = X;
+    float _16323 = honey(param_7, F, honeyCell, honeyNode);
+    float h0 = _16323;
+    float nd = honeyNode;
+    float cl = honeyCell;
+    float e = 0.0030000000260770320892333984375 + (0.0030000000260770320892333984375 * t);
+    float4 param_8 = (X * fast::cosh(e)) + (U * fast::sinh(e));
+    float _16343 = honey(param_8, F, honeyCell, honeyNode);
+    float4 param_9 = (X * fast::cosh(e)) + (W * fast::sinh(e));
+    float _16356 = honey(param_9, F, honeyCell, honeyNode);
+    float4 param_10 = (X * fast::cosh(e)) + (R * fast::sinh(e));
+    float _16369 = honey(param_10, F, honeyCell, honeyNode);
+    float3 n = fast::normalize(float3(_16343 - h0, _16356 - h0, _16369 - h0) + float3(0.0, 0.0, -9.9999997473787516355514526367188e-06));
+    float param_11 = dot(n, float3(0.3980148732662200927734375, 0.5970222949981689453125, -0.696526050567626953125));
+    float df = sat(param_11);
+    float param_12 = -n.z;
+    float fr = pow(1.0 - sat(param_12), 3.0);
+    float param_13 = 0.36000001430511474609375;
+    float param_14 = 0.699999988079071044921875;
+    float3 al = mix(pal(param_13, F), pal(param_14, F), float3(0.5 + (0.5 * sin((t * 2.2000000476837158203125) - (F.flow.x * 1.39999997615814208984375)))));
+    bool node = nd < 0.1599999964237213134765625;
+    float3 param_15 = reflect(float3(0.0, 0.0, 1.0), n);
+    float param_16 = -n.z;
+    float param_17 = sat(param_16);
+    float param_18 = 1.7999999523162841796875;
+    float3 c = (al * (0.07999999821186065673828125 + (1.0499999523162841796875 * df))) + ((env(param_15, F) * (0.2199999988079071044921875 + (0.800000011920928955078125 * fr))) * mix(float3(1.0), film(param_17, param_18) * 1.60000002384185791015625, float3(0.60000002384185791015625)));
+    if (node)
+    {
+        float param_19 = 0.699999988079071044921875;
+        c = (c * 0.60000002384185791015625) + ((hot(param_19, F) * (0.3499999940395355224609375 + (0.89999997615814208984375 * df))) * (1.0 + (2.2000000476837158203125 * F.hit.x)));
+    }
+    float param_20 = 0.5;
+    c += ((hot(param_20, F) * exp((-pow(fract((t * 0.3499999940395355224609375) - (F.flow.z * 0.800000011920928955078125)) - 0.5, 2.0)) * 260.0)) * (0.25 + (2.0 * F.hit.x)));
+    return mix(fog, c, float3(exp((-fast::max(t - 0.4000000059604644775390625, 0.0)) * 0.519999980926513671875))) + gl;
+}
+
+static inline __attribute__((always_inline))
+float3 skyText(thread const float3& d, thread const float& m, thread const float3& c, thread const float3& k, constant Frame& F, texture2d<uint> uText, sampler uTextSmplr)
+{
+    float a = ((m * precise::atan2(d.z, d.x)) / 6.283185482025146484375) + (F.clock.x * 0.01200000010430812835693359375);
+    int L = int(F.txt.x);
+    float n = ceil(18.0 / float(L));
+    float H = 1.0 / (((n * float(L)) * 6.0) / 7.0);
+    float W = 6.283185482025146484375 * H;
+    float2 g = float2((((fract(a * n) * float(L)) * 6.0) / 7.0) * W, asin(fast::clamp(d.y, -1.0, 1.0)) - 0.0199999995529651641845703125);
+    float2 param = g;
+    int param_1 = 0;
+    int param_2 = 0;
+    int param_3 = L;
+    float param_4 = W;
+    float param_5 = 0.0040000001899898052215576171875;
+    float t = textRow(param, param_1, param_2, param_3, param_4, param_5, uText, uTextSmplr);
+    float2 param_6 = g;
+    int param_7 = 0;
+    int param_8 = 0;
+    int param_9 = L;
+    float param_10 = W;
+    float param_11 = W * 0.0900000035762786865234375;
+    float h = textRow(param_6, param_7, param_8, param_9, param_10, param_11, uText, uTextSmplr);
+    return mix(c, k, float3(t)) + (((k * fast::max(h - t, 0.0)) * 0.4000000059604644775390625) * (1.0 + F.hit.x));
+}
+
+static inline __attribute__((always_inline))
+float3 skyA(thread const float3& d, constant Frame& F, texture2d<uint> uText, sampler uTextSmplr)
+{
+    float2 s = float2(precise::atan2(d.z, d.x) * 2.0, d.y * 2.400000095367431640625);
+    float2 param = ((d.xy * 2.2999999523162841796875) + float2(d.z * 1.7000000476837158203125)) + float2(4.0);
+    int param_1 = 5;
+    float _16609 = fbm(param, param_1);
+    float n = _16609;
+    float2 param_2 = (d.zy * 3.099999904632568359375) - float2(d.x * 1.2999999523162841796875);
+    int param_3 = 4;
+    float _16621 = fbm(param_2, param_3);
+    float m = _16621;
+    float param_4 = ((n * m) * 3.0) - 0.75;
+    float2 param_5 = s;
+    float param_6 = 14.0;
+    float param_7 = 0.300000011920928955078125;
+    float2 param_8 = s + float2(7.0);
+    float param_9 = 31.0;
+    float param_10 = 0.25;
+    float3 c = (((float3(0.021600000560283660888671875, 0.0035999999381601810455322265625, 0.0504000000655651092529296875) + ((mix(float3(1.0, 0.07999999821186065673828125, 0.5), float3(0.039999999105930328369140625, 0.4000000059604644775390625, 1.0), float3(smoothstep(0.300000011920928955078125, 0.699999988079071044921875, m))) * pow(n, 3.2000000476837158203125)) * 2.2000000476837158203125)) + ((float3(1.0, 0.60000002384185791015625, 0.1599999964237213134765625) * pow(sat(param_4), 2.0)) * 1.39999997615814208984375)) + float3(stars(param_5, param_6, param_7, F) * 1.7999999523162841796875)) + float3(stars(param_8, param_9, param_10, F));
+    float3 P = float3(0.717128813266754150390625, 0.28685152530670166015625, 0.635171234607696533203125);
+    float r = length(d - P);
+    float R = 0.300000011920928955078125;
+    if ((dot(d, P) > 0.0) && (r < R))
+    {
+        float3 e = fast::normalize(cross(P, float3(0.0, 1.0, 0.0)));
+        float3 f = cross(e, P);
+        float3 N = float3(dot(d, e) / R, dot(d, f) / R, 0.0);
+        N.z = sqrt(fast::max(1.0 - dot(N.xy, N.xy), 0.0));
+        float param_11 = dot(N, float3(-0.737864792346954345703125, 0.527046263217926025390625, 0.4216370284557342529296875));
+        float l = sat(param_11);
+        float2 param_12 = N.xy * 4.0;
+        int param_13 = 3;
+        float _16739 = fbm(param_12, param_13);
+        float2 param_14 = float2((N.x * 1.39999997615814208984375) + (F.clock.x * 0.0199999995529651641845703125), (N.y * 7.0) + (_16739 * 1.60000002384185791015625));
+        int param_15 = 4;
+        float _16745 = fbm(param_14, param_15);
+        float b = _16745;
+        c = (mix(float3(1.0, 0.60000002384185791015625, 0.1599999964237213134765625), float3(1.0, 0.14000000059604644775390625, 0.0199999995529651641845703125), float3(b)) * (0.0199999995529651641845703125 + (1.2000000476837158203125 * l))) + (((float3(0.5, 0.939999997615814208984375, 1.0) * pow(1.0 - N.z, 3.0)) * l) * 1.2999999523162841796875);
+    }
+    float3 param_16 = d;
+    float param_17 = -1.0;
+    float3 param_18 = c;
+    float3 param_19 = float3(0.625, 1.1749999523162841796875, 1.25);
+    return skyText(param_16, param_17, param_18, param_19, F, uText, uTextSmplr);
+}
+
+static inline __attribute__((always_inline))
+float3 skyB(thread const float3& d, constant Frame& F, texture2d<uint> uText, sampler uTextSmplr)
+{
+    float3 S = float3(-0.907627046108245849609375, 0.13614405691623687744140625, 0.3970868289470672607421875);
+    float w = 0.0;
+    float3 q = d;
+    if (d.y < 0.0)
+    {
+        q.y = -d.y;
+        float z = 1.0 / (q.y + 0.0199999995529651641845703125);
+        float2 param = ((d.xz * z) * 3.0) + float2(F.clock.x);
+        float2 param_1 = ((d.zx * z) * 4.0) - float2(F.clock.x);
+        float2 param_2 = (d.xz * z) * 3.7000000476837158203125;
+        q = fast::normalize(q + ((float3(0.0500000007450580596923828125, 0.100000001490116119384765625, 0.0500000007450580596923828125) * float3(_noise(param), _noise(param_1) - 0.300000011920928955078125, _noise(param_2))) * smoothstep(0.0, 0.100000001490116119384765625, q.y)));
+        w = 1.0;
+    }
+    float3 param_3 = q;
+    float3 param_4 = S;
+    float3 c = (dusk(param_3, param_4, F) * mix(1.0, 0.550000011920928955078125, w)) + (float3(0.0, 0.0199999995529651641845703125, 0.0350000001490116119384765625) * w);
+    float3 _16851;
+    if (w > 0.0)
+    {
+        _16851 = c;
+    }
+    else
+    {
+        float3 param_5 = d;
+        float param_6 = 1.0;
+        float3 param_7 = c;
+        float3 param_8 = float3(1.7999999523162841796875, 1.5, 1.10000002384185791015625);
+        _16851 = skyText(param_5, param_6, param_7, param_8, F, uText, uTextSmplr);
+    }
+    return _16851;
+}
+
+static inline __attribute__((always_inline))
+float3 wormhole(thread float2& p, constant Frame& F, texture2d<uint> uText, sampler uTextSmplr)
+{
+    float T = (F.flow.x * 0.085000000894069671630859375) + 0.119999997317790985107421875;
+    float k = floor(T + 0.5);
+    float l = 3.599999904632568359375 * cos(T * 3.1415927410125732421875);
+    float yaw = 3.1415927410125732421875 * ((k - 1.0) + smoothstep(-0.319999992847442626953125, 0.319999992847442626953125, T - k));
+    float ph = F.flow.x * 0.02999999932944774627685546875;
+    float param = 0.119999997317790985107421875 * sin(F.flow.x * 0.20000000298023223876953125);
+    p = rot(param) * p;
+    float3 r0 = fast::normalize(float3(p, 1.0499999523162841796875));
+    float param_1 = yaw;
+    float3 _16912 = r0;
+    float2 _16914 = _16912.xz * rot(param_1);
+    r0.x = _16914.x;
+    r0.z = _16914.y;
+    float3 er = float3(cos(ph), 0.0, sin(ph));
+    float3 et = float3(-sin(ph), 0.0, cos(ph));
+    float3 v = (et * r0.x) + (float3(0.0, 1.0, 0.0) * r0.y);
+    float pl = -r0.z;
+    float s = length(v);
+    float3 e2 = v / float3(fast::max(s, 9.9999997473787516355514526367188e-06));
+    float r2 = 1.0 + (l * l);
+    float b = s * sqrt(r2);
+    float f = 0.0;
+    float mn = 1000.0;
+    int N = int(70.0 + (40.0 * F.show.w));
+    for (int i = 0; i < N; i++)
+    {
+        r2 = 1.0 + (l * l);
+        float dt = (0.100000001490116119384765625 * sqrt(r2)) * (1.0 + (0.119999997317790985107421875 * abs(l)));
+        float a = ((b * b) * l) / (r2 * r2);
+        float lm = l + ((pl * dt) * 0.5);
+        float pm = pl + ((a * dt) * 0.5);
+        float q = 1.0 + (lm * lm);
+        l += (pm * dt);
+        pl += ((((b * b) * lm) / (q * q)) * dt);
+        f += ((b / q) * dt);
+        mn = fast::min(mn, abs(l));
+        if (abs(l) > 40.0)
+        {
+            break;
+        }
+    }
+    float3 n = (er * cos(f)) + (e2 * sin(f));
+    float3 t = (e2 * cos(f)) - (er * sin(f));
+    float br = b / sqrt(1.0 + (l * l));
+    float _17092;
+    if (l > 0.0)
+    {
+        _17092 = pl;
+    }
+    else
+    {
+        _17092 = -pl;
+    }
+    float3 d = fast::normalize((n * _17092) + (t * br));
+    float3 _17109;
+    if (l > 0.0)
+    {
+        float3 param_2 = d;
+        _17109 = skyA(param_2, F, uText, uTextSmplr);
+    }
+    else
+    {
+        float3 param_3 = d;
+        _17109 = skyB(param_3, F, uText, uTextSmplr);
+    }
+    float3 c = _17109;
+    float ring = exp((-abs(b - 1.0)) * 34.0);
+    c += ((mix(float3(0.5, 0.939999997615814208984375, 1.0), float3(1.0, 0.60000002384185791015625, 0.1599999964237213134765625), float3(0.5 + (0.5 * sin(F.flow.x)))) * ring) * (0.3499999940395355224609375 + (1.60000002384185791015625 * F.hit.x)));
+    return c;
+}
+
+static inline __attribute__((always_inline))
+float staticInk(thread const float2& p, thread const float& px, constant Frame& F, texture2d<uint> uText, sampler uTextSmplr)
+{
+    int n = int(F.txt.x) - 3;
+    float h = fast::min(0.62000000476837158203125, 21.0 / (6.0 * float(n)));
+    float2 param = p + float2((((float(n) * 3.0) * h) / 7.0) - ((0.5 * h) / 7.0), 0.0);
+    int param_1 = 0;
+    int param_2 = 0;
+    int param_3 = n;
+    float param_4 = h;
+    float param_5 = px;
+    return textRow(param, param_1, param_2, param_3, param_4, param_5, uText, uTextSmplr);
+}
+
+static inline __attribute__((always_inline))
+float3 dendrite(thread const float2& p, constant Frame& F, texture2d<uint> uText, sampler uTextSmplr, thread float& PX, thread float2& uv, texture2d<float> uSim, sampler uSimSmplr)
+{
+    float2 param = uv;
+    float4 param_1;
+    float4 param_2;
+    float4 _17154 = state(param, param_1, param_2, uSim, uSimSmplr);
+    float4 gx = param_1;
+    float4 gy = param_2;
+    float4 s = _17154;
+    float ice = smoothstep(0.25, 0.75, s.x);
+    float3 n = fast::normalize(float3((-gx.x) - (gx.y * 0.800000011920928955078125), (-gy.x) - (gy.y * 0.800000011920928955078125), 0.1599999964237213134765625));
+    float3 r = refract(float3(0.0, 0.0, -1.0), n, 0.7599999904632568359375);
+    float2 q = p + (r.xy * 0.3499999940395355224609375);
+    float2 param_3 = (q * 1.5) + float2(F.clock.x * 0.02999999932944774627685546875);
+    int param_4 = 4;
+    float _17198 = fbm(param_3, param_4);
+    float2 param_5 = q;
+    float param_6 = 14.0;
+    float param_7 = 0.119999997317790985107421875;
+    float3 bg = (mix(float3(0.00999999977648258209228515625, 0.02199999988079071044921875, 0.070000000298023223876953125), float3(0.0199999995529651641845703125, 0.100000001490116119384765625, 0.20000000298023223876953125), float3(_17198)) + ((float3(0.0500000007450580596923828125, 0.09399999678134918212890625, 0.100000001490116119384765625) * smoothstep(0.0, 0.800000011920928955078125, s.y)) * (1.0 - ice))) + float3(stars(param_5, param_6, param_7, F) * 0.699999988079071044921875);
+    float param_8 = dot(n, float3(-0.50636970996856689453125, 0.6582806110382080078125, 0.557006657123565673828125));
+    float df = sat(param_8);
+    float age = s.z;
+    float param_9 = n.z;
+    float param_10 = 1.2999999523162841796875 + (1.7999999523162841796875 * fract(age * 0.3499999940395355224609375));
+    float3 fi = film(param_9, param_10);
+    float3 param_11 = reflect(float3(0.0, 0.0, -1.0), n);
+    float param_12 = dot(reflect(float3(0.0, 0.0, -1.0), n), float3(-0.4120209515094757080078125, 0.618031442165374755859375, 0.66953408718109130859375));
+    float3 c = ((((bg * 1.60000002384185791015625) * float3(0.550000011920928955078125, 0.85000002384185791015625, 1.0499999523162841796875)) + (float3(0.0500000007450580596923828125, 0.1500000059604644775390625, 0.23999999463558197021484375) * (0.4000000059604644775390625 + df))) + (((env(param_11, F) * 0.20000000298023223876953125) * fi) * 1.5)) + ((float3(1.5, 1.60000002384185791015625, 1.7999999523162841796875) * pow(sat(param_12), 44.0)) * (0.800000011920928955078125 + F.hit.x));
+    c += (((mix(float3(0.5, 0.939999997615814208984375, 1.0), float3(0.519999980926513671875, 0.119999997317790985107421875, 1.0), float3(0.5 + (0.5 * sin(age * 2.2000000476837158203125)))) * exp((-pow(fract((age * 0.5) - (F.flow.x * 0.3499999940395355224609375)) - 0.5, 2.0)) * 90.0)) * 0.550000011920928955078125) * (0.4000000059604644775390625 + (1.60000002384185791015625 * F.hit.x)));
+    float2 param_13 = p;
+    float param_14 = PX * 2.0;
+    float t = staticInk(param_13, param_14, F, uText, uTextSmplr);
+    c += ((float3(0.550000011920928955078125, 0.89999997615814208984375, 1.2000000476837158203125) * t) * 0.3499999940395355224609375);
+    float e = length(float2(gx.x, gy.x));
+    c = mix(bg, c, float3(ice));
+    float param_15 = e * 6.0;
+    return c + (((float3(0.5, 0.939999997615814208984375, 1.0) * sat(param_15)) * (1.0 - (ice * 0.60000002384185791015625))) * (0.550000011920928955078125 + (1.2000000476837158203125 * F.hit.x)));
+}
+
+static inline __attribute__((always_inline))
+float3 heat(thread const float& T)
+{
+    float t = fast::clamp(T, 0.119999997317790985107421875, 6.0) * 65.0;
+    float3 _17353;
+    if (t <= 66.0)
+    {
+        float param = (0.3900800049304962158203125 * log(t)) - 0.6318399906158447265625;
+        float _17366;
+        if (t < 19.0)
+        {
+            _17366 = 0.0;
+        }
+        else
+        {
+            float param_1 = (0.54321002960205078125 * log(t - 10.0)) - 1.19624996185302734375;
+            _17366 = sat(param_1);
+        }
+        _17353 = float3(1.0, sat(param), _17366);
+    }
+    else
+    {
+        float param_2 = 1.29289996623992919921875 * pow(t - 60.0, -0.13320000469684600830078125);
+        float param_3 = 1.129889965057373046875 * pow(t - 60.0, -0.075510002672672271728515625);
+        _17353 = float3(sat(param_2), sat(param_3), 1.0);
+    }
+    float3 c = _17353;
+    return c * c;
+}
+
+static inline __attribute__((always_inline))
+float3 lightspeed(thread const float2& p, constant Frame& F, texture2d<uint> uText, sampler uTextSmplr, thread float& PX)
+{
+    float be = fast::clamp((0.62000000476837158203125 + (0.3400000035762786865234375 * sin(F.flow.x * 0.310000002384185791015625))) + (0.100000001490116119384765625 * F.hit.x), 0.0500000007450580596923828125, 0.97500002384185791015625);
+    float g = 1.0 / sqrt(1.0 - (be * be));
+    float z = F.flow.x * 3.099999904632568359375;
+    float param = 0.20000000298023223876953125 * sin(F.flow.x * 0.17000000178813934326171875);
+    float3 n = fast::normalize(float3(rot(param) * p, 0.62000000476837158203125));
+    float D = 1.0 / (g * (1.0 - (be * n.z)));
+    float3 d = fast::normalize(float3(n.xy / float2(g * (1.0 - (be * n.z))), (n.z - be) / (1.0 - (be * n.z))));
+    float3 ro = float3(1.5 + (0.3499999940395355224609375 * sin(F.flow.x * 0.23000000417232513427734375)), 1.5 + (0.300000011920928955078125 * cos(F.flow.x * 0.2899999916553497314453125)), z);
+    float t = 0.0500000007450580596923828125;
+    bool hit = false;
+    float3 c = float3(0.0);
+    int N = int(64.0 + (40.0 * F.show.w));
+    float gl = 0.0;
+    for (int i = 0; i < N; i++)
+    {
+        float3 x = ro + (d * t);
+        x -= (floor((x / float3(3.0)) + float3(0.5)) * 3.0);
+        float h = fast::min(fast::min(length(x.xy), fast::min(length(x.yz), length(x.xz))) - 0.07500000298023223876953125, length(x) - (0.20000000298023223876953125 * (1.0 + (0.4000000059604644775390625 * F.hit.x))));
+        gl += (exp((-h) * 7.0) * exp((-t) * 0.0599999986588954925537109375));
+        if (h < ((0.00120000005699694156646728515625 * t) + 0.0005000000237487256526947021484375))
+        {
+            hit = true;
+            break;
+        }
+        t += (h * 0.949999988079071044921875);
+        if (t > 46.0)
+        {
+            break;
+        }
+    }
+    float I = (D * D) * D;
+    I /= (1.0 + (0.3400000035762786865234375 * I));
+    float param_1 = 0.62000000476837158203125 * D;
+    float3 warm = heat(param_1);
+    if (hit)
+    {
+        float3 x_1 = ro + (d * t);
+        float3 o = floor((x_1 / float3(3.0)) + float3(0.5));
+        float3 y = x_1 - (o * 3.0);
+        float h0 = fast::min(fast::min(length(y.xy), fast::min(length(y.yz), length(y.xz))) - 0.07500000298023223876953125, length(y) - (0.20000000298023223876953125 * (1.0 + (0.4000000059604644775390625 * F.hit.x))));
+        float e = (0.00150000001303851604461669921875 * t) + 0.0005000000237487256526947021484375;
+        float3 q = y + float3(e, 0.0, 0.0);
+        float3 r = y + float3(0.0, e, 0.0);
+        float3 w = y + float3(0.0, 0.0, e);
+        float3 _17728 = (float3(fast::min(fast::min(length(q.xy), fast::min(length(q.yz), length(q.xz))) - 0.07500000298023223876953125, length(q) - (0.20000000298023223876953125 * (1.0 + (0.4000000059604644775390625 * F.hit.x)))), fast::min(fast::min(length(r.xy), fast::min(length(r.yz), length(r.xz))) - 0.07500000298023223876953125, length(r) - (0.20000000298023223876953125 * (1.0 + (0.4000000059604644775390625 * F.hit.x)))), fast::min(fast::min(length(w.xy), fast::min(length(w.yz), length(w.xz))) - 0.07500000298023223876953125, length(w) - (0.20000000298023223876953125 * (1.0 + (0.4000000059604644775390625 * F.hit.x))))) - float3(h0)) + float3(1.0000000116860974230803549289703e-07);
+        float3 nn = fast::normalize(_17728);
+        bool node = length(y) < 0.23999999463558197021484375;
+        float param_2 = dot(nn, float3(0.3980148732662200927734375, 0.696526050567626953125, -0.5970222949981689453125));
+        float param_3 = dot(nn, -d);
+        float k = (0.100000001490116119384765625 + (0.75 * sat(param_2))) + (0.3499999940395355224609375 * pow(1.0 - sat(param_3), 3.0));
+        float _17755;
+        if (node)
+        {
+            _17755 = 0.949999988079071044921875;
+        }
+        else
+        {
+            float3 param_4 = o;
+            float _17761 = h31(param_4);
+            _17755 = 0.4199999868869781494140625 + (0.100000001490116119384765625 * _17761);
+        }
+        float T = _17755;
+        float pu = exp((-pow(fract((x_1.z * 0.054999999701976776123046875) - (F.clock.y * 0.25)) - 0.5, 2.0)) * 200.0);
+        float param_5 = T * D;
+        c = ((heat(param_5) * ((k * (node ? 1.7999999523162841796875 : 0.699999988079071044921875)) + (pu * 1.60000002384185791015625))) * I) * exp((-t) * 0.054999999701976776123046875);
+    }
+    c += (((warm * gl) * 0.006000000052154064178466796875) * I);
+    float _17822;
+    for (int i_1 = 0; i_1 < 9; i_1++)
+    {
+        if (d.z > 0.0)
+        {
+            _17822 = float(i_1) + 1.0;
+        }
+        else
+        {
+            _17822 = -float(i_1);
+        }
+        float zk = (floor(z / 9.0) + _17822) * 9.0;
+        float tt = (zk - z) / d.z;
+        bool _17843 = tt < 0.300000011920928955078125;
+        bool _17852;
+        if (!_17843)
+        {
+            _17852 = hit && (tt > t);
+        }
+        else
+        {
+            _17852 = _17843;
+        }
+        if (_17852)
+        {
+            continue;
+        }
+        float3 x_2 = ro + (d * tt);
+        int L = int(F.txt.x);
+        int j = int(mod(zk / 9.0, float(L)));
+        float w_1 = (PX * tt) * 1.5;
+        float2 q_1 = x_2.xy - float2(1.5);
+        int param_6 = j;
+        int param_7 = 0;
+        float2 param_8 = (float2(q_1.x, -q_1.y) * 3.2999999523162841796875) + float2(2.5, 3.5);
+        int param_9 = chr(param_6, param_7, uText, uTextSmplr);
+        float param_10 = fast::clamp(w_1 * 3.2999999523162841796875, 0.02999999932944774627685546875, 0.5);
+        float a = glyph(param_8, param_9, param_10, uText, uTextSmplr);
+        int param_11 = j;
+        int param_12 = 0;
+        float2 param_13 = (float2(q_1.x, -q_1.y) * 3.2999999523162841796875) + float2(2.5, 3.5);
+        int param_14 = chr(param_11, param_12, uText, uTextSmplr);
+        float param_15 = 0.5;
+        float h_1 = glyph(param_13, param_14, param_15, uText, uTextSmplr);
+        float param_16 = 0.800000011920928955078125 * D;
+        c += ((((heat(param_16) * ((a * 1.5) + (h_1 * 0.3499999940395355224609375))) * I) * exp((-tt) * 0.04500000178813934326171875)) * smoothstep(0.300000011920928955078125, 3.0, tt));
+    }
+    float2 param_17 = (d.xy / float2(fast::max(abs(d.z), 0.20000000298023223876953125))) * 1.5;
+    float param_18 = 16.0;
+    float param_19 = 0.14000000059604644775390625;
+    float param_20 = 0.89999997615814208984375 * D;
+    return fast::min(c, float3(9.0)) + ((((heat(param_20) * stars(param_17, param_18, param_19, F)) * I) * 0.3499999940395355224609375) * float(!hit));
+}
+
+static inline __attribute__((always_inline))
+float3 superfluid(thread const float2& p, constant Frame& F, texture2d<uint> uText, sampler uTextSmplr, thread float& PX, thread float2& uv, texture2d<float> uSim, sampler uSimSmplr)
+{
+    float2 param = uv;
+    float4 param_1;
+    float4 param_2;
+    float4 _17983 = state(param, param_1, param_2, uSim, uSimSmplr);
+    float4 gx = param_1;
+    float4 gy = param_2;
+    float4 s = _17983;
+    float n = dot(s.xy, s.xy);
+    float a = precise::atan2(s.y, s.x) / 6.283185482025146484375;
+    float2 param_3 = p;
+    float param_4 = PX;
+    float t = scrollInk(param_3, param_4, F, uText, uTextSmplr);
+    float2 param_5 = p;
+    float param_6 = 0.0500000007450580596923828125;
+    float e = scrollInk(param_5, param_6, F, uText, uTextSmplr);
+    float2 dn = float2(dot(s.xy, gx.xy), dot(s.xy, gy.xy)) * 2.0;
+    float2 j = float2((s.x * gx.y) - (s.y * gx.x), (s.x * gy.y) - (s.y * gy.x)) / float2(fast::max(n, 0.0500000007450580596923828125));
+    float3 N = fast::normalize(float3((-dn) * 1.5, 0.4199999868869781494140625));
+    float sp = length(j);
+    float param_7 = dot(N, float3(-0.507673084735870361328125, 0.609207689762115478515625, 0.609207689762115478515625));
+    float df = sat(param_7);
+    float param_8 = 0.36000001430511474609375 + (0.300000011920928955078125 * cos(6.283185482025146484375 * a));
+    float param_9 = a;
+    float3 h = mix(pal(param_8, F), rainbow(param_9), float3(0.300000011920928955078125));
+    float3 param_10 = reflect(float3(0.0, 0.0, -1.0), N);
+    float param_11 = n;
+    float param_12 = 0.300000011920928955078125;
+    float param_13 = (sp * 2.400000095367431640625) - 0.3499999940395355224609375;
+    float3 c = ((((h * h) * (0.07999999821186065673828125 + (0.62000000476837158203125 * df))) * smoothstep(0.0, 1.0, n)) + ((env(param_10, F) * 0.100000001490116119384765625) * sat(param_11))) + (((hot(param_12, F) * sat(param_13)) * 0.800000011920928955078125) * (1.0 + F.hit.x));
+    float ln = pow(0.5 + (0.5 * cos((6.283185482025146484375 * a) * 4.0)), 24.0);
+    c += (((float3(1.0) * ln) * 0.100000001490116119384765625) * n);
+    float co = smoothstep(0.550000011920928955078125, 0.0199999995529651641845703125, n) * (1.0 - smoothstep(0.0, 0.300000011920928955078125, e));
+    c += ((float3(1.0499999523162841796875, 1.269999980926513671875, 1.2999999523162841796875) * co) * (1.0 + (2.599999904632568359375 * F.hit.x)));
+    float2 param_14 = p + float2(0.01200000010430812835693359375, -0.01400000043213367462158203125);
+    float param_15 = PX;
+    float in2 = scrollInk(param_14, param_15, F, uText, uTextSmplr);
+    float param_16 = 0.0500000007450580596923828125;
+    c = mix(c, float3(0.01200000010430812835693359375, 0.01200000010430812835693359375, 0.02999999932944774627685546875) + (pal(param_16, F) * 0.119999997317790985107421875), float3(t * 0.920000016689300537109375));
+    float param_17 = 0.60000002384185791015625;
+    float2 param_18 = p;
+    float param_19 = 0.02999999932944774627685546875;
+    float param_20 = t - in2;
+    return (c + ((hot(param_17, F) * fast::max(scrollInk(param_18, param_19, F, uText, uTextSmplr) - t, 0.0)) * 1.10000002384185791015625)) + ((float3(1.10000002384185791015625) * sat(param_20)) * 0.5);
+}
+
+static inline __attribute__((always_inline))
+float solDE(thread float3& x, constant Frame& F, thread float3& solId, thread float& solNode)
+{
+    float k = floor((x.z / 0.962423622608184814453125) + 0.5);
+    x.z -= (k * 0.962423622608184814453125);
+    float3 _18209 = x;
+    float2 _18211 = _18209.xy * float2(exp(k * 0.962423622608184814453125), exp((-k) * 0.962423622608184814453125));
+    x.x = _18211.x;
+    x.y = _18211.y;
+    float2 m = x.xy * float2x2(float2(0.850650787353515625, -0.52573108673095703125), float2(0.52573108673095703125, 0.850650787353515625));
+    float2 c = floor(m + float2(0.5));
+    solId = float3(c, k);
+    float2 q = float2x2(float2(0.850650787353515625, -0.52573108673095703125), float2(0.52573108673095703125, 0.850650787353515625)) * (m - c);
+    q *= float2(exp(x.z), exp(-x.z));
+    float rod = length(q) - 0.0500000007450580596923828125;
+    float b = length(float3(q, x.z));
+    solNode = b - (0.17000000178813934326171875 * (1.0 + (0.300000011920928955078125 * F.hit.x)));
+    float ring = length(float2(length(q) - 0.300000011920928955078125, x.z)) - 0.02199999988079071044921875;
+    return fast::min(fast::min(rod, solNode), ring);
+}
+
+static inline __attribute__((always_inline))
+float3 solScene(thread const float2& p, constant Frame& F, thread float3& solId, thread float& solNode)
+{
+    float z = mod(F.flow.x * 0.23999999463558197021484375, 2.88727092742919921875);
+    float3 x = float3(0.688190937042236328125, 0.162459850311279296875, z);
+    float3 r = fast::normalize(float3(p, 0.949999988079071044921875));
+    float param = (-0.550000011920928955078125) + (0.75 * sin(F.flow.x * 0.12999999523162841796875));
+    float3 _18315 = r;
+    float2 _18317 = _18315.yz * rot(param);
+    r.y = _18317.x;
+    r.z = _18317.y;
+    float param_1 = F.flow.w * 0.119999997317790985107421875;
+    float3 _18327 = r;
+    float2 _18329 = _18327.xy * rot(param_1);
+    r.x = _18329.x;
+    r.y = _18329.y;
+    float param_2 = 0.5 * sin(F.flow.x * 0.0900000035762786865234375);
+    float3 _18341 = r;
+    float2 _18343 = _18341.xz * rot(param_2);
+    r.x = _18343.x;
+    r.z = _18343.y;
+    float3 v = float3(r.x, r.z, r.y);
+    float t = 0.0;
+    float g = 0.0;
+    bool hit = false;
+    int N = int(110.0 + (60.0 * F.show.w));
+    for (int i = 0; i < N; i++)
+    {
+        float3 param_3 = x;
+        float _18378 = solDE(param_3, F, solId, solNode);
+        float d = _18378;
+        g += (exp((-fast::max(d, 0.0)) * 13.0) * exp((-t) * 0.3499999940395355224609375));
+        if (d < (0.001000000047497451305389404296875 + (0.00120000005699694156646728515625 * t)))
+        {
+            hit = true;
+            break;
+        }
+        float h = fast::clamp(d * 0.550000011920928955078125, 0.0040000001899898052215576171875, 0.14000000059604644775390625);
+        float3 a = float3((-v.x) * v.z, v.y * v.z, (v.x * v.x) - (v.y * v.y));
+        float3 w = v + ((a * h) * 0.5);
+        float zm = x.z + ((v.z * h) * 0.5);
+        v = fast::normalize(v + (float3((-w.x) * w.z, w.y * w.z, (w.x * w.x) - (w.y * w.y)) * h));
+        x += (float3(exp(-zm) * w.x, exp(zm) * w.y, w.z) * h);
+        t += h;
+        if (t > 7.0)
+        {
+            break;
+        }
+    }
+    float param_4 = 0.02999999932944774627685546875;
+    float param_5 = 0.300000011920928955078125;
+    float3 fog = mix(pal(param_4, F) * 0.300000011920928955078125, hot(param_5, F) * 0.4000000059604644775390625, float3(0.5 + (0.5 * v.z)));
+    float param_6 = 0.550000011920928955078125;
+    float3 gl = ((hot(param_6, F) * g) * 0.01600000075995922088623046875) * (1.0 + (2.0 * F.hit.x));
+    if (!hit)
+    {
+        return (fog * 0.60000002384185791015625) + gl;
+    }
+    float3 param_7 = x;
+    float _18536 = solDE(param_7, F, solId, solNode);
+    float d0 = _18536;
+    float nd = solNode;
+    float e = 0.00150000001303851604461669921875 + (0.00150000001303851604461669921875 * t);
+    float3 id = solId;
+    float3 E = float3(exp(-x.z), exp(x.z), 1.0);
+    float3 param_8 = x + float3(e * E.x, 0.0, 0.0);
+    float _18563 = solDE(param_8, F, solId, solNode);
+    float3 param_9 = x + float3(0.0, e * E.y, 0.0);
+    float _18572 = solDE(param_9, F, solId, solNode);
+    float3 param_10 = x + float3(0.0, 0.0, e);
+    float _18578 = solDE(param_10, F, solId, solNode);
+    float3 n = fast::normalize((float3(_18563, _18572, _18578) - float3(d0)) + float3(1.0000000116860974230803549289703e-07));
+    if (dot(n, v) > 0.0)
+    {
+        n = -n;
+    }
+    float param_11 = dot(n, float3(0.4239991605281829833984375, 0.317999362945556640625, 0.847998321056365966796875));
+    float df = sat(param_11);
+    float param_12 = dot(n, -v);
+    float fr = pow(1.0 - sat(param_12), 3.0);
+    bool node = nd < 0.01200000010430812835693359375;
+    float3 _18617;
+    if (node)
+    {
+        float2 param_13 = id.xy;
+        float param_14 = h21(param_13) * 0.699999988079071044921875;
+        _18617 = hot(param_14, F);
+    }
+    else
+    {
+        float param_15 = 0.36000001430511474609375;
+        float param_16 = 0.699999988079071044921875;
+        _18617 = mix(pal(param_15, F), pal(param_16, F), float3(0.5 + (0.5 * sin(((x.z * 6.283185482025146484375) / 0.962423622608184814453125) - F.flow.x))));
+    }
+    float3 al = _18617;
+    float3 param_17 = reflect(v, n);
+    float param_18 = dot(n, -v);
+    float param_19 = sat(param_18);
+    float param_20 = 1.89999997615814208984375;
+    float3 c = ((al * al) * (0.119999997317790985107421875 + (1.0499999523162841796875 * df))) + ((env(param_17, F) * (0.25 + (0.75 * fr))) * mix(float3(1.0), film(param_19, param_20) * 1.60000002384185791015625, float3(0.60000002384185791015625)));
+    if (node)
+    {
+        float param_21 = 0.699999988079071044921875;
+        c += ((hot(param_21, F) * 0.300000011920928955078125) * (1.0 + (3.0 * F.hit.x)));
+    }
+    return mix(fog * 0.60000002384185791015625, c, float3(exp(((-t) * t) * 0.10999999940395355224609375))) + gl;
+}
+
+static inline __attribute__((always_inline))
+float3 lichtenberg(thread const float2& p, constant Frame& F, texture2d<uint> uText, sampler uTextSmplr, thread float& PX, thread float2& uv, texture2d<float> uSim, sampler uSimSmplr)
+{
+    float2 param = uv;
+    float4 param_1;
+    float4 param_2;
+    float4 _18711 = state(param, param_1, param_2, uSim, uSimSmplr);
+    float4 gx = param_1;
+    float4 gy = param_2;
+    float4 s = _18711;
+    float E = length(float2(gx.x, gy.x));
+    float cd = s.y;
+    float ht = s.z;
+    float2 param_3 = p;
+    float param_4 = PX * 1.5;
+    float t = staticInk(param_3, param_4, F, uText, uTextSmplr);
+    float param_5 = s.x * 1.10000002384185791015625;
+    float3 c = mix(float3(0.006000000052154064178466796875, 0.008000000379979610443115234375, 0.02999999932944774627685546875), float3(0.1143999993801116943359375, 0.0263999998569488525390625, 0.2199999988079071044921875), float3(sat(param_5)));
+    float iso = abs(fract((s.x * 14.0) - (F.clock.x * 0.25)) - 0.5);
+    c += ((float3(0.004800000227987766265869140625, 0.048000000417232513427734375, 0.119999997317790985107421875) * smoothstep(0.4699999988079071044921875 - (E * 7.0), 0.5, iso)) * (1.0 - cd));
+    float param_6 = E * 14.0;
+    float param_7 = E * 9.0;
+    c += (((mix(float3(0.519999980926513671875, 0.119999997317790985107421875, 1.0), float3(0.5, 0.939999997615814208984375, 1.0), float3(sat(param_6))) * sat(param_7)) * 0.550000011920928955078125) * (1.0 + F.hit.y));
+    float param_8 = ht * 1.2999999523162841796875;
+    float3 hotc = mix(float3(0.41600000858306884765625, 0.09600000083446502685546875, 0.800000011920928955078125), float3(1.7000000476837158203125, 1.7999999523162841796875, 2.2000000476837158203125), float3(sat(param_8)));
+    float param_9 = cd * 1.89999997615814208984375;
+    c += ((hotc * sat(param_9)) * ((0.4000000059604644775390625 + ((1.89999997615814208984375 * ht) * ht)) + (1.0 * F.hit.x)));
+    float param_10 = cd;
+    c += (((float3(0.300000011920928955078125, 0.56400001049041748046875, 0.60000002384185791015625) * sat(param_10)) * exp((-ht) * 3.0)) * 0.3499999940395355224609375);
+    c = mix(c, (float3(1.5, 1.60000002384185791015625, 1.89999997615814208984375) * (0.550000011920928955078125 + (0.800000011920928955078125 * F.hit.x))) + float3(0.125, 0.23499999940395355224609375, 0.25), float3(t));
+    return c;
+}
+
+static inline __attribute__((always_inline))
+float lev(thread const int& k)
+{
+    float _19031;
+    if (k == 1)
+    {
+        _19031 = 2.0;
+    }
+    else
+    {
+        float _19040;
+        if ((k == 0) || (k == 3))
+        {
+            _19040 = 3.0;
+        }
+        else
+        {
+            _19040 = (k == 4) ? 5.0 : 4.0;
+        }
+        _19031 = _19040;
+    }
+    float n = _19031;
+    return (-0.5) / (n * n);
+}
+
+static inline __attribute__((always_inline))
+float2 cm(thread const float2& a, thread const float2& b)
+{
+    return float2((a.x * b.x) - (a.y * b.y), (a.x * b.y) + (a.y * b.x));
+}
+
+static inline __attribute__((always_inline))
+float2 orb(thread const int& k, thread const float3& x, thread const float& r)
+{
+    float2 z1 = x.xy;
+    float2 param = z1;
+    float2 param_1 = z1;
+    float2 z2 = cm(param, param_1);
+    if (k == 0)
+    {
+        return (float2(((3.0 * x.z) * x.z) - (r * r), 0.0) * exp((-r) / 3.0)) * 0.00284400000236928462982177734375;
+    }
+    if (k == 1)
+    {
+        return (float2(x.z, 0.0) * exp((-r) * 0.5)) * 0.0997399985790252685546875;
+    }
+    if (k == 2)
+    {
+        return ((z2 * x.z) * exp((-r) * 0.25)) * 0.00022489999537356197834014892578125;
+    }
+    if (k == 3)
+    {
+        return ((z1 * x.z) * exp((-r) / 3.0)) * 0.0069650001823902130126953125;
+    }
+    if (k == 4)
+    {
+        float2 param_2 = z2;
+        float2 param_3 = z2;
+        return (cm(param_2, param_3) * exp((-r) * 0.20000000298023223876953125)) * 1.5120000398383126594126224517822e-06;
+    }
+    if (k == 5)
+    {
+        return (float2(x.z * ((80.0 - (20.0 * r)) + (r * r)), 0.0) * exp((-r) * 0.25)) * 0.000492900027893483638763427734375;
+    }
+    if (k == 6)
+    {
+        return (float2(x.z * (((5.0 * x.z) * x.z) - ((3.0 * r) * r)), 0.0) * exp((-r) * 0.25)) * 8.214000263251364231109619140625e-05;
+    }
+    return ((z2 * (12.0 - r)) * exp((-r) * 0.25)) * 0.00022499999613501131534576416015625;
+}
+
+static inline __attribute__((always_inline))
+float3 hydrogen(thread const float2& p, constant Frame& F, thread float4& gl_FragCoord)
+{
+    float u = F.clock.x / 6.5;
+    float f = fract(u);
+    int i0 = int(floor(u)) % 6;
+    float w = 1.57079637050628662109375 * (0.5 - (0.37999999523162841796875 * cos(6.283185482025146484375 * f)));
+    float env1 = smoothstep(0.0, 0.100000001490116119384765625, f) * smoothstep(1.0, 0.89999997615814208984375, f);
+    float S = _19088[i0];
+    float an = F.flow.w * 0.5;
+    float3 ro = float3(sin(an) * 3.0, 1.10000002384185791015625 * sin(F.flow.x * 0.20999999344348907470703125), cos(an) * 3.0);
+    float3 param = ro;
+    float3 param_1 = float3(0.0);
+    float2 param_2 = p;
+    float param_3 = 2.5;
+    float3 param_4;
+    look3(param, param_1, param_2, param_3, param_4, F);
+    float3 rd = param_4;
+    ro = ro.xzy;
+    rd = rd.xzy;
+    float b = dot(ro, rd);
+    float h = ((b * b) - dot(ro, ro)) + 1.4500000476837158203125;
+    float2 param_5 = p;
+    float param_6 = 18.0;
+    float param_7 = 0.100000001490116119384765625;
+    float3 bg = ((mix(float3(0.100000001490116119384765625, 0.0199999995529651641845703125, 0.3499999940395355224609375), float3(0.0199999995529651641845703125, 0.100000001490116119384765625, 0.20000000298023223876953125), float3(0.5 + (0.5 * p.x))) * 0.1599999964237213134765625) * (1.2000000476837158203125 - (0.5 * length(p)))) + float3(stars(param_5, param_6, param_7, F) * 0.60000002384185791015625);
+    if (h < 0.0)
+    {
+        return bg;
+    }
+    h = sqrt(h);
+    int N = int(56.0 + (40.0 * F.show.w));
+    float dt = (2.0 * h) / float(N);
+    float2 param_8 = gl_FragCoord.xy + float2(fract(F.clock.x) * 61.0);
+    float t = ((-b) - h) + (dt * h21(param_8));
+    float3 c = float3(0.0);
+    float T = 1.0;
+    float w0 = F.clock.x * 62.0;
+    int param_9 = _19207[i0];
+    float pa = w0 * lev(param_9);
+    int param_10 = _19218[i0];
+    float pb = w0 * lev(param_10);
+    float2 ea = float2(cos(pa), -sin(pa)) * cos(w);
+    float2 eb = float2(cos(pb), -sin(pb)) * sin(w);
+    for (int i = 0; i < N; i++)
+    {
+        float3 x = (ro + (rd * t)) * S;
+        x *= (1.0 - (0.0599999986588954925537109375 * F.hit.x));
+        float r = length(x);
+        int param_11 = _19207[i0];
+        float3 param_12 = x;
+        float param_13 = r;
+        float2 param_14 = orb(param_11, param_12, param_13);
+        float2 param_15 = ea;
+        int param_16 = _19218[i0];
+        float3 param_17 = x;
+        float param_18 = r;
+        float2 param_19 = orb(param_16, param_17, param_18);
+        float2 param_20 = eb;
+        float2 q = cm(param_14, param_15) + cm(param_19, param_20);
+        float P = (dot(q, q) * _19312[i0]) * env1;
+        if (P > 0.0040000001899898052215576171875)
+        {
+            float a = precise::atan2(q.y, q.x);
+            float param_21 = (a / 6.283185482025146484375) + 0.0500000007450580596923828125;
+            float3 k = mix(rainbow(param_21), mix(float3(1.0, 0.07999999821186065673828125, 0.5), float3(0.1500000059604644775390625, 0.800000011920928955078125, 1.0), float3(0.5 + (0.5 * cos(a)))), float3(0.449999988079071044921875));
+            float sh = pow(0.5 + (0.5 * cos(((log2(P) * 6.283185482025146484375) * 0.800000011920928955078125) - (F.flow.x * 1.5))), 10.0);
+            float d = fast::min(P, 1.60000002384185791015625);
+            float o = 1.0 - exp(((-d) * dt) * 9.0);
+            c += (((k * (((d * dt) * 4.5) + ((((sh * smoothstep(0.00999999977648258209228515625, 0.119999997317790985107421875, P)) * dt) * 2.400000095367431640625) * (1.0 + (1.5 * F.hit.x))))) + (((float3(1.10000002384185791015625) * pow(d, 3.0)) * dt) * 0.5)) * T);
+            T *= (1.0 - (o * 0.75));
+            if (T < 0.02999999932944774627685546875)
+            {
+                break;
+            }
+        }
+        t += dt;
+    }
+    return (bg * T) + c;
 }
 
 fragment scene_fs_out scene_fs(scene_fs_in in [[stage_in]], constant Frame& F [[buffer(0)]], texture2d<uint> uText [[texture(1)]], texture2d_array<float> uLogo [[texture(2)]], texture2d<float> uHist [[texture(3)]], texture2d<float> uSim [[texture(4)]], sampler uTextSmplr [[sampler(1)]], sampler uLogoSmplr [[sampler(2)]], sampler uHistSmplr [[sampler(3)]], sampler uSimSmplr [[sampler(4)]], float4 gl_FragCoord [[position]])
@@ -3752,6 +5379,14 @@ fragment scene_fs_out scene_fs(scene_fs_in in [[stage_in]], constant Frame& F [[
     float PX = 2.0 / F.res.y;
     float3 c = float3(0.0);
     float matId;
+    float3 eye;
+    float hopfHue;
+    float2 hopfAt;
+    float cellNode;
+    float honeyCell;
+    float honeyNode;
+    float3 solId;
+    float solNode;
     switch (kScene)
     {
         case 0:
@@ -3769,8 +5404,8 @@ fragment scene_fs_out scene_fs(scene_fs_in in [[stage_in]], constant Frame& F [[
         case 2:
         {
             float2 param_2 = p;
-            float3 _13155 = balls(param_2, F, matId);
-            c = _13155;
+            float3 _19497 = balls(param_2, F, matId);
+            c = _19497;
             break;
         }
         case 3:
@@ -3788,29 +5423,29 @@ fragment scene_fs_out scene_fs(scene_fs_in in [[stage_in]], constant Frame& F [[
         case 5:
         {
             float2 param_5 = p;
-            float3 _13167 = fractal(param_5, F, matId);
-            c = _13167;
+            float3 _19509 = fractal(param_5, F, matId);
+            c = _19509;
             break;
         }
         case 6:
         {
             float2 param_6 = p;
-            float3 _13171 = gridScene(param_6, F, PX);
-            c = _13171;
+            float3 _19513 = gridScene(param_6, F, PX);
+            c = _19513;
             break;
         }
         case 7:
         {
             float2 param_7 = p;
-            float3 _13175 = rings(param_7, F, matId);
-            c = _13175;
+            float3 _19517 = rings(param_7, F, matId);
+            c = _19517;
             break;
         }
         case 8:
         {
             float2 param_8 = p;
-            float3 _13179 = kaleido(param_8, F);
-            c = _13179;
+            float3 _19521 = kaleido(param_8, F);
+            c = _19521;
             break;
         }
         case 9:
@@ -3864,8 +5499,8 @@ fragment scene_fs_out scene_fs(scene_fs_in in [[stage_in]], constant Frame& F [[
         case 17:
         {
             float2 param_17 = p;
-            float3 _13215 = icosa(param_17, F, matId);
-            c = _13215;
+            float3 _19557 = icosa(param_17, F, matId);
+            c = _19557;
             break;
         }
         case 18:
@@ -3901,8 +5536,8 @@ fragment scene_fs_out scene_fs(scene_fs_in in [[stage_in]], constant Frame& F [[
         case 23:
         {
             float2 param_23 = p;
-            float3 _13239 = quantum(param_23, F, matId);
-            c = _13239;
+            float3 _19581 = quantum(param_23, F, matId);
+            c = _19581;
             break;
         }
         case 24:
@@ -3962,8 +5597,8 @@ fragment scene_fs_out scene_fs(scene_fs_in in [[stage_in]], constant Frame& F [[
         case 33:
         {
             float2 param_33 = p;
-            float3 _13279 = cavern(param_33, F, matId);
-            c = _13279;
+            float3 _19621 = cavern(param_33, F, matId);
+            c = _19621;
             break;
         }
         case 34:
@@ -3976,6 +5611,95 @@ fragment scene_fs_out scene_fs(scene_fs_in in [[stage_in]], constant Frame& F [[
         {
             float2 param_35 = p;
             c = glenz(param_35, F);
+            break;
+        }
+        case 36:
+        {
+            float2 param_36 = p;
+            c = turing(param_36, F, uText, uTextSmplr, in.uv, uSim, uSimSmplr);
+            break;
+        }
+        case 37:
+        {
+            float2 param_37 = p;
+            c = hyperbolic(param_37, F, uText, uTextSmplr, PX);
+            break;
+        }
+        case 38:
+        {
+            float2 param_38 = p;
+            c = waveFunction(param_38, F, uText, uTextSmplr, PX, in.uv, uSim, uSimSmplr);
+            break;
+        }
+        case 39:
+        case 42:
+        {
+            float2 param_39 = p;
+            float3 _19645 = s3Scene(param_39, F, eye, hopfHue, hopfAt, cellNode);
+            c = _19645;
+            break;
+        }
+        case 40:
+        {
+            float2 param_40 = p;
+            c = pendula(param_40, F, PX, in.uv, uSim, uSimSmplr);
+            break;
+        }
+        case 41:
+        {
+            float2 param_41 = p;
+            c = phason(param_41, F, PX);
+            break;
+        }
+        case 43:
+        {
+            float2 param_42 = p;
+            float3 _19657 = honeycomb(param_42, F, honeyCell, honeyNode);
+            c = _19657;
+            break;
+        }
+        case 44:
+        {
+            float2 param_43 = p;
+            float3 _19661 = wormhole(param_43, F, uText, uTextSmplr);
+            c = _19661;
+            break;
+        }
+        case 45:
+        {
+            float2 param_44 = p;
+            c = dendrite(param_44, F, uText, uTextSmplr, PX, in.uv, uSim, uSimSmplr);
+            break;
+        }
+        case 46:
+        {
+            float2 param_45 = p;
+            c = lightspeed(param_45, F, uText, uTextSmplr, PX);
+            break;
+        }
+        case 47:
+        {
+            float2 param_46 = p;
+            c = superfluid(param_46, F, uText, uTextSmplr, PX, in.uv, uSim, uSimSmplr);
+            break;
+        }
+        case 48:
+        {
+            float2 param_47 = p;
+            float3 _19677 = solScene(param_47, F, solId, solNode);
+            c = _19677;
+            break;
+        }
+        case 49:
+        {
+            float2 param_48 = p;
+            c = lichtenberg(param_48, F, uText, uTextSmplr, PX, in.uv, uSim, uSimSmplr);
+            break;
+        }
+        case 50:
+        {
+            float2 param_49 = p;
+            c = hydrogen(param_49, F, gl_FragCoord);
             break;
         }
     }

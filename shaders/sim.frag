@@ -19,8 +19,15 @@ vec3 shape(int k,vec4 h){                      // targets the particle cloud mor
   if(k==3){vec3 c=vec3(h.x,h.y,h.z)*2.-1.;float m=max(abs(c.x),max(abs(c.y),abs(c.z)));return c/m*.85;}
   float t=h.x*8.-4.;float b=t*2.2+(h.y<.5?0.:PI);return h.z<.18?vec3(mix(-cos(t*2.2),cos(t*2.2),h.y)*.55,t*.42,mix(-sin(t*2.2),sin(t*2.2),h.y)*.55):vec3(cos(b)*.55,t*.42,sin(b)*.55);}
 
+ivec2 i_;                                      // this texel
+#define TX(a,b) texelFetch(uS0,clamp(i_+ivec2(a,b),ivec2(0),textureSize(uS0,0)-1),0)
+vec3 ice(int x,int y){                         // anisotropic gradient energy with six-fold symmetry: eps^2, eps eps' f_y, eps eps' f_x
+  vec2 g=vec2(TX(x+1,y).x-TX(x-1,y).x,TX(x,y+1).x-TX(x,y-1).x)/.06;float th=dot(g,g)>1e-8?atan(g.y,g.x):0.,ep=.01*(1.+.040*cos(6.*(th-1.5708))),de=-.01*.240*sin(6.*(th-1.5708));return vec3(ep*ep,ep*de*g.y,ep*de*g.x);}
+vec4 swing(vec4 s){float d=s.x-s.y,k=3.-cos(2.*d),g=9.81,sd=sin(d),cd=cos(d);
+  return vec4(s.zw,(-3.*g*sin(s.x)-g*sin(s.x-2.*s.y)-2.*sd*(s.w*s.w+s.z*s.z*cd))/k,2.*sd*(2.*s.z*s.z+2.*g*cos(s.x)+s.w*s.w*cd)/k);}
+
 void main(){
-  int pass=kScene&15;bool fire=kScene>=16;A2=vec2(F.res.z/F.res.w,1.)*2.;
+  i_=ivec2(gl_FragCoord.xy);int pass=kScene&15;bool fire=kScene>=16;A2=vec2(F.res.z/F.res.w,1.)*2.;
   vec2 p=(uv-.5)*A2,e=1./vec2(textureSize(uS0,0));float h=2.*e.y;vec4 o=vec4(0,0,0,1);
   if(pass==0){                                 // velocity: RK2 advection, vorticity confinement, forces
     vec2 v=S0(uv).xy;v=S0(uv-v*DT*.5/A2).xy;v=S0(back(uv,v)).xy;
@@ -54,6 +61,43 @@ void main(){
     vec2 k=(h22(vec2(floor(uTime/1.92),3.))-.5)*A2*.8;n-=dt*dt*300.*blob(p-k,.10)*uKick;
     vec2 s=smoothstep(vec2(0),vec2(.05),uv)*smoothstep(vec2(0),vec2(.05),1.-uv);float k2=mix(.985,1.,s.x*s.y);   // sponge: walls absorb most of the wave
     o.xy=vec2(clamp(n,-2.,2.),c.x)*k2;
+  }else if(pass==8){                           // Gray-Scott reaction: two chemicals, one eats the other; the scroller feeds it
+    ivec2 i=ivec2(gl_FragCoord.xy),S=textureSize(uS0,0)-1;vec4 s=texelFetch(uS0,i,0);if(s.w<.5)s=vec4(1,0,0,1);
+    vec4 n1=TX(1,0),n2=TX(-1,0),n3=TX(0,1),n4=TX(0,-1),n5=TX(1,1),n6=TX(-1,1),n7=TX(1,-1),n8=TX(-1,-1);
+    vec2 l=(n1.w<.5?vec2(0):.2*(n1.xy+n2.xy+n3.xy+n4.xy)+.05*(n5.xy+n6.xy+n7.xy+n8.xy)-s.xy);float ink=scrollInk(p,.02),z=noise(p*1.3+vec2(uTime*.10,-uTime*.07));
+    float f=mix(.030+.026*z,.0545,ink),k=mix(.0610+.0045*smoothstep(.40,.85,z),.0620,ink),r=s.x*s.y*s.y;      // spots, worms or slow death around the letters, coral inside
+    s.xy+=vec2(l.x-r+f*(1.-s.x),.5*l.y+r-(f+k)*s.y);float seed=ink*step(.985,h21(vec2(i)+floor(uTime*7.)*13.));s.y=mix(s.y,.6,seed);
+    s.y*=1.-.05*uKick*smoothstep(.07,.0,abs(length(p)-uPhase*2.4));o=vec4(clamp(s.xy,0.,1.),0,1);
+  }else if(pass==9||pass==10){                 // i psi_t = -1/2 lap psi + V psi, Visscher's leapfrog: real part, then imaginary
+    ivec2 i=ivec2(gl_FragCoord.xy),S=textureSize(uS0,0)-1;vec4 s=texelFetch(uS0,i,0);const float dt=.44,K=.55,E=.14748;
+    vec2 sum=TX(1,0).xy+TX(-1,0).xy+TX(0,1).xy+TX(0,-1).xy;vec2 x=(uv-.5)*vec2(S+1);float V=.115*scrollInk(p,.02);vec2 Hs=(2.+V)*s.xy-.5*sum;
+    float hh=float(S.y+1),T=s.z*dt*E;vec2 a=x-vec2(0.,-.40*hh),b=x-vec2(-.42*float(S.x+1),0.);                                          // two guns: up on the kick, right on the snare
+    float ga=exp(-a.y*a.y/180.-a.x*a.x/(hh*hh*.30))*(.10+1.*uKick)*.045,gb=exp(-b.x*b.x/180.-b.y*b.y/(hh*hh*.05))*(.10+1.2*uSnare)*.045;
+    if(pass==9){s.x+=dt*(Hs.y+ga*cos(K*a.y-T)+gb*cos(K*b.x-T));}else{s.y+=dt*(-Hs.x+ga*sin(K*a.y-T)+gb*sin(K*b.x-T));s.z=mod(s.z+1.,TAU*8./(dt*E));}
+    vec2 w=min(uv,1.-uv)*vec2(S+1);float ab=1.-.030*(1.-smoothstep(0.,44.,min(w.x,w.y)));s.xy=clamp(s.xy*ab,-6.,6.);o=s;                   // absorbing frame
+  }else if(pass==11){                          // double pendulum (equal rods and masses), two RK4 steps
+    vec4 s=texelFetch(uS0,ivec2(gl_FragCoord.xy),0);float cyc=fract(uTime/13.);if(dot(s,s)==0.||cyc*13.<.10)s=vec4((uv-.5)*vec2(TAU*1.25,TAU),0,0);
+    for(int n=0;n<2;n++){vec4 a=swing(s),b=swing(s+a*DT*.25),c=swing(s+b*DT*.25),d=swing(s+c*DT*.5);s+=(a+2.*b+2.*c+d)*DT/12.;}s.xy=mod(s.xy+PI,TAU)-PI;o=s;
+  }else if(pass==12){                          // Kobayashi's phase field: x ice, y temperature (0 = undercooled, 1 = melting point), z when it froze
+    vec4 s=TX(0,0);float seed=staticInk(p,.012),cyc=fract(uTime/14.);bool melt=cyc>.94;if(s.w<.5)s=vec4(seed,0,0,1);
+    const float H=.03,TAUF=3e-4,D2=1.6e-4;vec3 a=ice(1,0),b=ice(-1,0),c=ice(0,1),d=ice(0,-1),m0=ice(0,0);vec4 E=TX(1,0),W=TX(-1,0),N=TX(0,1),S1_=TX(0,-1);
+    if(E.w<.5){o=s;}else{vec2 l=((E.xy+W.xy+N.xy+S1_.xy)*(2./3.)+(TX(1,1).xy+TX(-1,1).xy+TX(1,-1).xy+TX(-1,-1).xy)/6.-s.xy*(10./3.))/(H*H);vec2 g=vec2(E.x-W.x,N.x-S1_.x)/(2.*H);
+      float mm=melt?-.49:.9/PI*atan(10.*(1.-s.y)),r=h21(vec2(i_)+fract(uTime*7.3)*311.)-.5,f=s.x;
+      float df=D2/TAUF*(-(a.y-b.y)/(2.*H)+(c.z-d.z)/(2.*H)+m0.x*l.x+dot(vec2(a.x-b.x,c.x-d.x)/(2.*H),g)+f*(1.-f)*(f-.5+mm+.02*r));
+      f=clamp(f+df,0.,1.);if(!melt)f=max(f,seed);float T=s.y+D2*l.y+1.75*(f-s.x);if(melt)T=mix(T,cyc>.985?0.:1.2,.02);s.z=s.x<.5&&f>=.5?cyc*14.:s.z;o=vec4(f,clamp(T,-.5,2.),s.z,1);}
+  }else if(pass==13||pass==14){                // Gross-Pitaevskii: Schrodinger plus repulsion between the atoms, slightly damped
+    vec4 s=TX(0,0);const float dt=.42,mu=.09,ga=.035;float ink=scrollInk(p,.045);if(s.w<.5)s=vec4(1.-ink,0,0,1);
+    vec4 n1=TX(1,0),n2=TX(-1,0),n3=TX(0,1),n4=TX(0,-1);if(n1.w<.5){o=s;}else{vec2 k=p-(h22(vec2(floor(uBeat/4.),9.))-.5)*A2*.8;
+    float V=.30*ink+.10*uKick*blob(k,.07);vec2 Hs=(2.+V-mu+mu*dot(s.xy,s.xy))*s.xy-.5*(n1.xy+n2.xy+n3.xy+n4.xy);
+    if(pass==13)s.x+=dt*(Hs.y-ga*Hs.x);else s.y-=dt*(Hs.x+ga*Hs.y);s.xy=clamp(s.xy,-3.,3.);o=s;}
+  }else if(pass==15){                          // dielectric breakdown: relax the potential, let sparks jump where it is steep
+    vec4 s=TX(0,0);float el=staticInk(p,.012),cyc=fract(uTime/9.),edge=min(min(uv.x,1.-uv.x)*A2.x,min(uv.y,1.-uv.y)*A2.y);if(s.w<.5||cyc*9.<.12)s=vec4((1.-el)*(1.-.9*min(edge,1.)),0,0,1);
+    vec4 n1=TX(1,0),n2=TX(-1,0),n3=TX(0,1),n4=TX(0,-1),n5=TX(1,1),n6=TX(-1,1),n7=TX(1,-1),n8=TX(-1,-1);
+    float f=n1.w<.5?s.x:.2*(n1.x+n2.x+n3.x+n4.x)+.05*(n5.x+n6.x+n7.x+n8.x);float near=n1.y+n2.y+n3.y+n4.y+n5.y+n6.y+n7.y+n8.y,el2=near>.5?0.:staticInk(p,.03);          // sparks around this texel; the electrode counts too
+    if(el>.5||s.y>.5)f=0.;else if(edge<e.y*3.)f=1.;
+    if(mod(s.w,6.)<.5&&s.y<.5&&el<.5&&(el2>.12||near>.5&&near<1.5)){float w=cyc*9.<.5?0.:min(40.*f*f*f,.13)*(.45+.9*uKick+.4*uEnergy)*(near<.5?.012:1.);if(h21(vec2(i_)+vec2(s.w*1.37,floor(uTime*60.)*.731))<w){s.y=1.;s.z=1.6;f=0.;}}
+    float hn=max(max(max(n1.z,n2.z),max(n3.z,n4.z)),max(max(n5.z,n6.z),max(n7.z,n8.z)));if(s.y>.5)s.z=max(s.z*.996,hn*.978);                     // a new branch heats the channel behind it
+    o=vec4(f,s.y,s.z,1.+mod(s.w,4000.));
   }else{                                       // particles: texel = body, no filtering
     ivec2 id=ivec2(gl_FragCoord.xy);vec4 x=texelFetch(uS0,id,0),v=texelFetch(uS1,id,0);vec2 q=vec2(id);vec4 r=vec4(h22(q+.5),h22(q*1.7+91.));
     if(pass==6){if(x.w<.5){o=vec4(0,0,0,1);}

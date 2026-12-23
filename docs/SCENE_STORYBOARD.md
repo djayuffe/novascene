@@ -40,3 +40,18 @@ A chapter lasts at least 32 beats and ends where the music starts a new pattern.
 | 34 | Cavern | Flight through a gyroid cave |
 | 35 | Ocean | Sunset sea, Fresnel, sun glitter |
 | 36 | Glenz | Bouncing translucent icosahedra |
+| 37 | Turing | Gray-Scott reaction-diffusion grown from the scroll text |
+| 38 | Hyperbolic | {7,3} tiling in the band model, the scroller moves by an isometry |
+| 39 | Wave function | Schrodinger equation; the scroll text is a potential the wave refracts through |
+| 40 | Hopf fibres | Linked great circles of the 3-sphere, stereographic projection |
+| 41 | Double pendula | One chaotic pendulum per texel, fifteen of them drawn |
+| 42 | Phason | Penrose rhombs from five sliding grids; tiles really flip |
+| 43 | 120-cell | The 4D polytope turning, folded by its symmetry group |
+| 44 | Honeycomb | Flight through {5,3,4}, geodesic rays in hyperbolic space |
+| 45 | Wormhole | Ellis wormhole, ray-traced null geodesics, the camera flies through to a second sky |
+| 46 | Dendrite | Kobayashi phase-field ice growing from the scroll text, then melting |
+| 47 | Lightspeed | Lattice flight at up to 0.975 c: exact aberration, Doppler, beaming |
+| 48 | Superfluid | Gross-Pitaevskii condensate; moving letters shed quantised vortices |
+| 49 | Sol geometry | Geodesic rays in Thurston's Sol geometry |
+| 50 | Lichtenberg | Dielectric breakdown: sparks from the letters along a solved potential |
+| 51 | Hydrogen | Volume-rendered superpositions of exact eigenstates |

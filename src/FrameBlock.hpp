@@ -11,7 +11,7 @@ struct alignas(16) FrameBlock {
   float wave[128]{};
 };
 static_assert(sizeof(FrameBlock) == 16 * (16 + 16 + 32) && offsetof(FrameBlock, spec) == 256);
-inline constexpr int kTextW = 512, kTextH = 16;   // R8UI: greetings, ticker, font, strings
+inline constexpr int kTextW = 512, kTextH = 16;   // R8UI: scroll text, font, strings
 inline constexpr int kHistW = 64, kHistH = 64;    // R16: spectrum history, row 0 = newest
 struct FrameInput {
   FrameBlock block;

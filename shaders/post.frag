@@ -23,8 +23,8 @@ void main(){
   float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.12);c=pow(max(c,0.),vec3(.88));
   if(F.logo.w>.5){                                                          // HUD: name card, ticker, progress
     float H=.052,y=-.955,adv=6.*H/7.;float a=smoothstep(-.885,-.93,p.y);c*=1.-.55*a;
-    float L=F.txt.y,x=mod(p.x+uTime*.16,L*adv);float t=textRow(vec2(x,p.y-y),0,1,int(L),H,px);float cell=floor(x/adv);
-    float on=step(F.txt.z,cell)*step(cell,F.txt.z+F.txt.w-1.);vec3 hc=palL(look(int(F.ids.x)),.5);
+    float L=F.txt.x,x=mod(p.x+uTime*.16,L*adv);float t=textRow(vec2(x,p.y-y),0,0,int(L),H,px);
+    float on=exp(-6.*fract(uPhase));vec3 hc=palL(look(int(F.ids.x)),.5);
     c=mix(c,mix(vec3(.55,.60,.72),hc*.6+.55,on),t*(.55+.45*on)*smoothstep(asp,asp-.25,abs(p.x)));
     float pr=(F.ids.x+uLocal)/F.ids.z*2.-1.;float bar=step(p.y,-1.+px*3.);c=mix(c,mix(vec3(.12),hc,step(uv.x*2.-1.,pr)),bar);
     float u=uLocal,s=smoothstep(.015,.05,u)*(1.-smoothstep(.17,.21,u));
