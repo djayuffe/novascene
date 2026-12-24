@@ -61,9 +61,14 @@ void ember(int i){float f=float(i);vec2 h=h22(vec2(i,5));float life=1.6+1.8*h.y,
   #define EM(t) vec2((g.x-.5)*F.res.x/F.res.y*1.25+.10*sin(t*3.1+f)+.16*(g.y-.5)*t*t,-.60+t*(.55+.45*g.y)-.05*t*t)
   a=EM(t);b=EM(max(t-.035,0.));w=.0032*(.6+h.y);float c=1.-t/life;col=vec3(3.,.95*c+.15,.25*c*c)*c*(.35+1.1*uKick+.5*uEnergy);}
 
+void bohm(int i){ivec2 id=ivec2(i%256,i/256);vec4 x=texelFetch(uPPos,id,0),v=texelFetch(uPVel,id,0);if(x.w<.5){hide();return;}
+  float age=max(uTime-v.w,0.),k=exp(-age*age*22.),k2=exp(-(age-.035)*(age-.035)*22.);if(age<.035)k2=1.;vec3 c=vec3(QG)*.5,ro,ta;qCam(ro,ta);float z,z2,h=h11(float(i)+.5);          // on a measurement the whole cloud collapses to one place
+  a=proj3((x.xyz+v.xyz*k-c)*QS,ro,ta,2.0,0.,z);b=proj3((x.xyz+v.xyz*k2-c)*QS,ro,ta,2.0,0.,z2);if(z<.2){hide();return;}float ph=fract(x.w);
+  w=.0050*(.45+.9*h*h)*3.7/z;col=qCol(.35+.6*h,TAU*ph)*(.06+.42*pow(.5+.5*cos(TAU*ph),6.))*(.55+1.0*uKick)+mix(LC[1],vec3(1.3,1.1,.9),h)*k*.075;col*=step(h,.55+.45*uQ)/(1.+5.*length(a-b));}
+
 void main(){
   int i=VERTEX_ID/6,c=VERTEX_ID%6;a=b=vec2(0);w=0.;col=vec3(0);
-  if(kScene==4)bodies(i);else if(kScene==15)starflight(i,1.);else if(kScene==13||kScene==14)starflight(i,.55);else if(kScene==25)galaxyStar(i);
+  if(kScene==4)bodies(i);else if(kScene==51)bohm(i);else if(kScene==15)starflight(i,1.);else if(kScene==13||kScene==14)starflight(i,.55);else if(kScene==25)galaxyStar(i);
   else if(kScene==26)spark(i);else if(kScene==24)facetLight(i);else if(kScene==10)ember(i);else hide();
   vec2 k=vec2(c==1||c==2||c==4?1.:-1.,c==2||c==4||c==5?1.:-1.);
   if(kScene==19){caustic(i,k*.5+.5);gl_Position=vec4(uv/vec2(F.res.x/F.res.y,1.),0.,1.);return;}

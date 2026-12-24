@@ -55,3 +55,5 @@ A chapter lasts at least 32 beats and ends where the music starts a new pattern.
 | 49 | Sol geometry | Geodesic rays in Thurston's Sol geometry |
 | 50 | Lichtenberg | Dielectric breakdown: sparks from the letters along a solved potential |
 | 51 | Hydrogen | Volume-rendered superpositions of exact eigenstates |
+| 52 | Pilot wave | 3D Schrodinger equation around solid scroll-text letters, 65,536 Bohmian particles, a measurement every bar |
+| 53 | Eigenstate | Exact hydrogen states up to n = 12, cut open, driven from one to the next by laser light |

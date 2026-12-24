@@ -1,6 +1,6 @@
 # NovaScene
 
-A music-driven demo for macOS (Metal or OpenGL 4.1) and Linux (OpenGL 4.1): 51 chapters,
+A music-driven demo for macOS (Metal or OpenGL 4.1) and Linux (OpenGL 4.1): 53 chapters,
 with classic scene modules mixed beat by beat, and lit by their real spectrum.
 
 Copyright (c) 2026 Ulf Bertilsson. MIT licensed; dependencies and music keep their own licenses.

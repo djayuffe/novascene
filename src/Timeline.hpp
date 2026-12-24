@@ -8,7 +8,7 @@ enum class SceneId:int{
   MirrorBall,Galaxy,Fireworks,Waveform,Spectrum,Nebula,
   Copper,Twister,Blackhole,Cavern,Ocean,Glenz,
   Turing,Hyperbolic,WaveFunction,Hopf,Pendula,Phason,Cell120,Honeycomb,
-  Wormhole,Dendrite,Lightspeed,Superfluid,Sol,Lichtenberg,Hydrogen,Count
+  Wormhole,Dendrite,Lightspeed,Superfluid,Sol,Lichtenberg,Hydrogen,PilotWave,Eigenstate,Count
 };
 struct SceneState{
   SceneId current{SceneId::Plasma},previous{SceneId::Plasma};

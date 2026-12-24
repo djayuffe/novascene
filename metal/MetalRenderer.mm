@@ -16,7 +16,7 @@ struct MetalRenderer::Impl {
   id<MTLDevice> dev = nil; id<MTLCommandQueue> queue = nil; dispatch_semaphore_t gate = nil;
   id<MTLSamplerState> smp = nil; NSMutableDictionary<NSString*, id<MTLLibrary>>* libs = nil;
   std::array<PSO, size_t(Timeline::kSceneCount)> scene{};
-  std::array<PSO, size_t(Timeline::kSceneCount)> points{}; std::array<PSO, 32> sim{};
+  std::array<PSO, size_t(Timeline::kSceneCount)> points{}; std::array<PSO, kSimSlots> sim{};
   struct State { Tex t[2] = {nil, nil}; int cur = 0; bool live = false; } buf[kBufCount]; SimClock clock; int owner[kBufCount]{};
   PSO comp = nil, down0 = nil, down = nil, up = nil, post = nil;
   Tex a = nil, b = nil, mix[2] = {nil, nil}, bloom[kLevels] = {}, logo = nil, shot = nil;

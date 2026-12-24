@@ -127,6 +127,11 @@ int main(int argc, char** argv) {
     for (int b = 0; b < ss::kBufCount; ++b) CHECK(wrote[b] == ss::usesBuf(id, b));
   }
   for (int id = 0; id < ss::Timeline::kSceneCount; ++id) CHECK(!(ss::usesBuf(id, ss::kState) && ss::usesBuf((id + 1) % ss::Timeline::kSceneCount, ss::kState)));   // neighbours cross-fade
+  {   // the beat count rises by one per beat and survives the phase wrap
+    ss::FrameBuilder b(0); ss::MusicalControls c; ss::SceneState s; float last = -1;
+    for (int i = 0; i < 400; ++i) { c.beatPhase = float(i % 25) / 25.f; const float n = b.build(c, s, 1 / 50.f, 64, 36, 64, 36, 1.f).block.txt.y; CHECK(n > last && n - last < 1.5f); last = n; }
+    CHECK(last > 15.9f && last < 16.f);
+  }
   // --- Scroll text ---
   {
     ss::FrameBuilder b(0); ss::MusicalControls c; ss::SceneState s; const auto& in = b.build(c, s, 0, 64, 36, 64, 36, 1.f);

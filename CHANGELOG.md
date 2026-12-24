@@ -1,3 +1,22 @@
+# v5.7.0 - NovaScene
+
+## Added
+- Chapter 53, Eigenstate: ten exact hydrogen wave functions with n from 5 to 12, evaluated per pixel instead
+  of on a grid. Glass shells of equal probability, a cutaway with contour lines, and coherent transitions
+  that follow the dipole selection rules and beat at the true (slowed-down) energy difference.
+
+# v5.6.0 - NovaScene
+
+## Added
+- Chapter 52, Pilot wave: the Schrodinger equation solved in a 160 x 80 x 80 box and drawn as a lit volume.
+  The scroll text is solid: glass walls for two bars, attractive wells for two bars.
+- 65,536 particles follow the probability current (Bohmian mechanics). Every bar one of them is picked as
+  a measurement, the wave collapses there and the cloud is pulled in.
+- A running beat count for shaders (`uCount`).
+
+## Fixed
+- Lightspeed pulses and Superfluid stirring used the beat pulse where they needed the beat count.
+
 # v5.5.0 - NovaScene
 
 ## Added

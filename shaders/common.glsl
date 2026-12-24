@@ -12,7 +12,7 @@ const int kScene=SCENE_ID;
 // Mirrors ss::FrameBlock (src/FrameBlock.hpp). vec4 only: std140 == C layout.
 BLOCK(0) uniform Frame{
   vec4 res;    // scene target w,h ; output w,h
-  vec4 clock;  // seconds, beat, beatPhase, seed
+  vec4 clock;  // seconds, beat pulse, beatPhase, seed
   vec4 hit;    // kick, snare, hat, drop
   vec4 tone;   // bass, melody, energy, pan
   vec4 band;   // low, mid, high, level
@@ -20,7 +20,7 @@ BLOCK(0) uniform Frame{
   vec4 ids;    // current, previous, count, transition kind
   vec4 logo;   // cards, aspect, valid, hud
   vec4 flow;   // integrated phases: energy, bass, kick, spin
-  vec4 txt;    // scroll text length, unused
+  vec4 txt;    // scroll text length, beats counted
   vec4 camP;   // position, roll
   vec4 camR;   // right, dt
   vec4 camU;   // up, wipe
@@ -33,6 +33,7 @@ BLOCK(0) uniform Frame{
 #define uTime F.clock.x
 #define uBeat F.clock.y
 #define uPhase F.clock.z
+#define uCount F.txt.y
 #define uSeed F.clock.w
 #define uKick F.hit.x
 #define uSnare F.hit.y
@@ -117,6 +118,22 @@ float lampLevel(int k){return .45+1.3*spec(k*11+2)+.5*uKick;}
 vec3 facet(float ix,float iy,float n,out vec3 at){float la=(iy+.5)/22.*PI,lo=(ix+.5)/n*TAU;at=vec3(cos(la)*cos(lo),sin(la),cos(la)*sin(lo));
   vec2 h=h22(vec2(ix,iy)+60.)-.5;vec3 m=normalize(at+vec3(h.x,h.y,h.x*h.y)*.10);at.xz*=rot(uSpin*1.2);at.yz*=rot(-.32);m.xz*=rot(uSpin*1.2);m.yz*=rot(-.32);return m;}
 
+// Chapter 52: a 160 x 80 x 80 quantum box, z slices tiled in one texture. Row 800 holds the last measurement.
+const ivec3 QG=ivec3(160,80,80);const float QS=.021;                                                            // world units per cell
+ivec2 qat(ivec3 g){return ivec2(g.x+160*(g.z&7),g.y+80*(g.z>>3));}
+float qEpoch(){return mod(floor(uCount/4.),1000.)+1.;}                                                           // a measurement every bar
+bool qWell(){return mod(qEpoch(),4.)<1.5;}                                                                      // two bars of walls, two bars of wells
+float qGain(float age){float t=age*5.714;return min(pow(1.+t*t,1.5),800.);}                                  // free spreading of the packet, until it fills the box
+void qCam(out vec3 ro,out vec3 ta){float a=.55*sin(uSpin*.28)+.25*sin(uFlow*.07);ro=vec3(sin(a)*3.0,.75*sin(uFlow*.12)+.35,cos(a)*3.0);ta=vec3(0);}
+
+// Wave colours by strength s and phase a: fire against ice letters, then ice against golden ones.
+vec3 qCol(float s,float a){bool w=qWell();vec3 A=w?vec3(.02,.05,.75):vec3(.30,.01,.80),B=w?vec3(.0,.55,.95):vec3(1.,.03,.38),C=w?vec3(.35,1.,.62):vec3(1.,.48,.06);
+  s=sat(s+.10*sin(a));vec3 c=s<.5?mix(A,B,smoothstep(0.,1.,s*2.)):mix(B,C,smoothstep(0.,1.,s*2.-1.));return c;}
+
+// Chapter 53: ten hydrogen states (n, l, m). Each step obeys the dipole rules: l changes by one, m by at most one.
+vec3 oState(int k){const vec3 S[10]=vec3[10](vec3(5,3,2),vec3(8,4,2),vec3(7,5,3),vec3(10,6,3),vec3(9,7,4),vec3(12,8,4),vec3(10,7,3),vec3(9,6,3),vec3(11,5,2),vec3(7,4,2));return S[(k+10)%10];}
+float oRmax(vec3 s){return s.x*s.x*(1.+sqrt(1.-s.y*(s.y+1.)/(s.x*s.x)))*1.32+8.;}                               // a little outside the classical turning point, in Bohr radii
+
 #ifndef VERTEX_STAGE
 // ---- text: uText row 0 scroll text, 2-8 font rows, 9 = 16-char strings ----
 TEX(1) uniform usampler2D uText;
@@ -136,6 +153,12 @@ float textRow(vec2 p,int x0,int y0,int n,float h,float px){
 float scrollInk(vec2 p,float px){const float H=.86,adv=6.*H/7.;int L=int(F.txt.x);return textRow(vec2(mod(p.x+1.4+uTime*.24,float(L)*adv),p.y-.02),0,0,L,H,px);}
 // The scroll text standing still and centred, as large as fits: seeds for chapters 46 and 50.
 float staticInk(vec2 p,float px){int n=int(F.txt.x)-3;float h=min(.62,3.0*7./(6.*float(n)));return textRow(p+vec2(float(n)*3.*h/7.-.5*h/7.,0.),0,0,n,h,px);}
+// The scroll text as solid letters in the quantum box: font pixels are whole cells, so solver and picture agree exactly.
+int qLen(){return max(int(F.txt.x)-3,1);}
+float qPix(){return max(floor(min(5.,150./(6.*float(qLen())-1.))),1.);}
+vec3 qFont(vec3 g){float s=qPix();return vec3((g.x-80.)/s+.5*(6.*float(qLen())-1.),(floor(40.+3.5*s)-g.y)/s,(g.z-40.)/s);}
+float qBit(ivec2 c){int n=qLen();if(c.x<0||c.y<0||c.y>6||c.x>=6*n)return 0.;return gbit(ivec2(c.x%6,c.y),chr(c.x/6,0));}
+float qInk(vec3 g){vec3 f=qFont(g);return abs(f.z)<1.2?qBit(ivec2(floor(f.xy))):0.;}
 int slen(int s){return chr(s*16+15,9);}
 float label(vec2 p,int s,float h,float px){int n=slen(s);
   return textRow(p+vec2(float(n)*3.*h/7.-.5*h/7.,0.),s*16,9,n,h,px);}

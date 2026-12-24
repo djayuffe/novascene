@@ -26,7 +26,7 @@ private:
   Ui ui_; bool uiDirty_{};
   FrameInput in_; float seed_; bool hud_{true}; int cards_{0}; float aspect_{16.f / 9.f};
   double energy_{}, bass_{}, kick_{}, spin_{}, histAcc_{}; float eSmooth_{}; int textScene_{-1};
-  int scrollLen_{};
+  int scrollLen_{}, beats_{}; float lastPhase_{};
   uint8_t text_[kTextW * kTextH]{}; uint16_t hist_[kHistW * kHistH]{};
 };
 // Follows the audio clock without its 10 ms callback steps, so motion does not judder.

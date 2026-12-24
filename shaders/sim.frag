@@ -19,6 +19,13 @@ vec3 shape(int k,vec4 h){                      // targets the particle cloud mor
   if(k==3){vec3 c=vec3(h.x,h.y,h.z)*2.-1.;float m=max(abs(c.x),max(abs(c.y),abs(c.z)));return c/m*.85;}
   float t=h.x*8.-4.;float b=t*2.2+(h.y<.5?0.:PI);return h.z<.18?vec3(mix(-cos(t*2.2),cos(t*2.2),h.y)*.55,t*.42,mix(-sin(t*2.2),sin(t*2.2),h.y)*.55):vec3(cos(b)*.55,t*.42,sin(b)*.55);}
 
+// The Born rule for free: the particles are distributed as |psi|^2, so picking one of them is a measurement of position.
+vec3 qMeasure(sampler2D bodies,float ep){vec4 x=texelFetch(bodies,ivec2(h22(vec2(ep,7.3))*256.),0);return x.w<.5?vec3(24.,40.,40.):clamp(x.xyz,vec3(15.),vec3(QG)-15.);}
+vec3 qKick(vec3 X,float ep){vec3 h=vec3(h22(vec2(ep,1.7)),h11(ep+.31))-.5,d=vec3(QG)*.5+h*vec3(50.,30.,30.)-X;return normalize(d*vec3(1.,1.,.8)+h*4.)*(qWell()?.45:.72);}
+vec3 qBody(vec3 X,ivec2 id,float ep){vec2 a=h22(vec2(id)+ep*3.1),b=h22(vec2(id)*1.3+ep*5.7+31.);float r=sqrt(-2.*log(max(a.x,1e-6))),s=sqrt(-2.*log(max(b.x,1e-6)));return clamp(X+2.9698*vec3(r*cos(TAU*a.y),r*sin(TAU*a.y),s*cos(TAU*b.y)),vec3(1.),vec3(QG)-1.);}
+vec2 qbody(ivec3 g){return any(lessThan(g,ivec3(0)))||any(greaterThanEqual(g,QG))?vec2(0):texelFetch(uS1,qat(g),0).xy;}
+#define QT(a,b,c) qpsi(g+ivec3(a,b,c))
+vec2 qpsi(ivec3 g){return any(lessThan(g,ivec3(0)))||any(greaterThanEqual(g,QG))?vec2(0):texelFetch(uS0,qat(g),0).xy;}
 ivec2 i_;                                      // this texel
 #define TX(a,b) texelFetch(uS0,clamp(i_+ivec2(a,b),ivec2(0),textureSize(uS0,0)-1),0)
 vec3 ice(int x,int y){                         // anisotropic gradient energy with six-fold symmetry: eps^2, eps eps' f_y, eps eps' f_x
@@ -27,7 +34,7 @@ vec4 swing(vec4 s){float d=s.x-s.y,k=3.-cos(2.*d),g=9.81,sd=sin(d),cd=cos(d);
   return vec4(s.zw,(-3.*g*sin(s.x)-g*sin(s.x-2.*s.y)-2.*sd*(s.w*s.w+s.z*s.z*cd))/k,2.*sd*(2.*s.z*s.z+2.*g*cos(s.x)+s.w*s.w*cd)/k);}
 
 void main(){
-  i_=ivec2(gl_FragCoord.xy);int pass=kScene&15;bool fire=kScene>=16;A2=vec2(F.res.z/F.res.w,1.)*2.;
+  i_=ivec2(gl_FragCoord.xy);int pass=kScene>=32?kScene:kScene&15;bool fire=kScene==16||kScene==20;A2=vec2(F.res.z/F.res.w,1.)*2.;
   vec2 p=(uv-.5)*A2,e=1./vec2(textureSize(uS0,0));float h=2.*e.y;vec4 o=vec4(0,0,0,1);
   if(pass==0){                                 // velocity: RK2 advection, vorticity confinement, forces
     vec2 v=S0(uv).xy;v=S0(uv-v*DT*.5/A2).xy;v=S0(back(uv,v)).xy;
@@ -87,7 +94,7 @@ void main(){
       f=clamp(f+df,0.,1.);if(!melt)f=max(f,seed);float T=s.y+D2*l.y+1.75*(f-s.x);if(melt)T=mix(T,cyc>.985?0.:1.2,.02);s.z=s.x<.5&&f>=.5?cyc*14.:s.z;o=vec4(f,clamp(T,-.5,2.),s.z,1);}
   }else if(pass==13||pass==14){                // Gross-Pitaevskii: Schrodinger plus repulsion between the atoms, slightly damped
     vec4 s=TX(0,0);const float dt=.42,mu=.09,ga=.035;float ink=scrollInk(p,.045);if(s.w<.5)s=vec4(1.-ink,0,0,1);
-    vec4 n1=TX(1,0),n2=TX(-1,0),n3=TX(0,1),n4=TX(0,-1);if(n1.w<.5){o=s;}else{vec2 k=p-(h22(vec2(floor(uBeat/4.),9.))-.5)*A2*.8;
+    vec4 n1=TX(1,0),n2=TX(-1,0),n3=TX(0,1),n4=TX(0,-1);if(n1.w<.5){o=s;}else{vec2 k=p-(h22(vec2(floor(uCount/4.),9.))-.5)*A2*.8;
     float V=.30*ink+.10*uKick*blob(k,.07);vec2 Hs=(2.+V-mu+mu*dot(s.xy,s.xy))*s.xy-.5*(n1.xy+n2.xy+n3.xy+n4.xy);
     if(pass==13)s.x+=dt*(Hs.y-ga*Hs.x);else s.y-=dt*(Hs.x+ga*Hs.y);s.xy=clamp(s.xy,-3.,3.);o=s;}
   }else if(pass==15){                          // dielectric breakdown: relax the potential, let sparks jump where it is steep
@@ -98,6 +105,33 @@ void main(){
     if(mod(s.w,6.)<.5&&s.y<.5&&el<.5&&(el2>.12||near>.5&&near<1.5)){float w=cyc*9.<.5?0.:min(40.*f*f*f,.13)*(.45+.9*uKick+.4*uEnergy)*(near<.5?.012:1.);if(h21(vec2(i_)+vec2(s.w*1.37,floor(uTime*60.)*.731))<w){s.y=1.;s.z=1.6;f=0.;}}
     float hn=max(max(max(n1.z,n2.z),max(n3.z,n4.z)),max(max(n5.z,n6.z),max(n7.z,n8.z)));if(s.y>.5)s.z=max(s.z*.996,hn*.978);                     // a new branch heats the channel behind it
     o=vec4(f,s.y,s.z,1.+mod(s.w,4000.));
+  }else if(pass==32||pass==33){                // Schrodinger in 3D: seven-point Laplacian, letters as walls or wells, hard box
+    vec4 s=texelFetch(uS0,i_,0);float ep=qEpoch();bool fresh=pass==32&&abs(s.w-ep)>.5;vec3 X=vec3(0);if(fresh)X=qMeasure(uS1,ep);
+    if(i_.y>=800){if(fresh)s=i_.x==1?vec4(uTime,0,0,ep):vec4(X,ep);o=s;}
+    else{ivec3 g=ivec3(i_.x%160,i_.y%80,i_.x/160+8*(i_.y/80));vec3 c=vec3(g)+.5;
+      if(fresh){vec3 d=c-X;vec3 k=qKick(X,ep);float A=exp(-dot(d,d)/35.28),ph=dot(k,d);o=vec4(A*cos(ph),A*sin(ph),qInk(c)*(qWell()?-.42:.55),ep);}                // sigma 4.2 cells, now moving with momentum k
+      else{const float dt=.28;vec2 l=QT(1,0,0)+QT(-1,0,0)+QT(0,1,0)+QT(0,-1,0)+QT(0,0,1)+QT(0,0,-1);vec2 Hs=(3.+s.z)*s.xy-.5*l;if(pass==32)s.x+=dt*Hs.y;else s.y-=dt*Hs.x;o=s;}}
+  }else if(pass==34){                          // what the picture needs: psi, light reaching each cell from above, afterglow
+    vec4 s=texelFetch(uS0,i_,0);if(i_.y>=800)o=vec4(i_.x==1?vec3(max(uTime-s.x,0.)):s.xyz/160.,1);
+    else{int y=i_.y%80;float P=dot(s.xy,s.xy),G=qGain(max(uTime-texelFetch(uS0,ivec2(1,800),0).x,0.)),S=0.;for(int k=1;k<5;k++)if(y+k<80){vec2 q=texelFetch(uS0,i_+ivec2(0,k),0).xy;S+=dot(q,q);}
+      float up=y+4<80?texelFetch(uS1,i_+ivec2(0,4),0).z:1.;vec4 v=texelFetch(uS1,i_,0);o=vec4(s.xy*sqrt(G),up*exp(-.045*min(S*G,20.)),max(P*G,v.w*.93));}
+  }else if(pass==35){                          // where each particle was torn from, and when
+    ivec2 id=i_;vec4 x=texelFetch(uS0,id,0),v=texelFetch(uS1,id,0);float ep=qEpoch();if(abs(floor(x.w)-ep)>.5){vec3 n=qBody(qMeasure(uS0,ep),id,ep);v=vec4(x.w<.5?vec3(0):x.xyz-n,uTime);}o=v;
+  }else if(pass==36){                          // Bohmian mechanics: every particle follows the probability current, so the cloud stays |psi|^2
+    ivec2 id=i_;vec4 x=texelFetch(uS0,id,0);float ep=qEpoch(),ph=.5;if(abs(floor(x.w)-ep)>.5)x.xyz=qBody(qMeasure(uS0,ep),id,ep);
+    else for(int n=0;n<2;n++){vec3 y=clamp(x.xyz-.5,vec3(-.499),vec3(QG)-.501),e;ivec3 b=ivec3(floor(y));vec3 f=y-vec3(b);float P=0.;vec2 q=vec2(0);
+      for(int k=0;k<8;k++){ivec3 h=ivec3(k&1,(k>>1)&1,k>>2);vec3 w=mix(1.-f,f,vec3(h));vec2 z=qbody(b+h);float m=w.x*w.y*w.z;P+=m*dot(z,z);q+=m*z;}
+      for(int d=0;d<3;d++){ivec3 u=ivec3(d==0,d==1,d==2);vec3 g=y-.5*vec3(u);ivec3 c=ivec3(floor(g));vec3 r=g-vec3(c);float J=0.;                                        // current through the faces between cells, as the solver moves it
+        for(int k=0;k<8;k++){ivec3 h=ivec3(k&1,(k>>1)&1,k>>2);vec3 w=mix(1.-r,r,vec3(h));vec2 z0=qbody(c+h),z1=qbody(c+h+u);J+=w.x*w.y*w.z*(z0.x*z1.y-z0.y*z1.x);}e[d]=J/max(P,1e-12);}
+      x.xyz=clamp(x.xyz+clamp(e,vec3(-3.),vec3(3.))*.42,vec3(.02),vec3(QG)-.02);ph=atan(q.y,q.x)/TAU+.5;}
+    o=vec4(x.xyz,ep+.05+.9*ph);
+  }else if(pass==37){                          // tables of r R_nl(r) and of the normalised associated Legendre function, for this state and the next
+    vec3 s=oState(int(floor(uCount/8.))+i_.y/2);float u=float(i_.x)/2047.,v;
+    if(i_.y%2==0){float r=u*oRmax(s),q=2.*r/s.x,N=s.x-s.y-1.,al=2.*s.y+1.,L0=1.,L1=1.+al-q,lg=0.;if(N<.5)L1=1.;for(float k=1.;k<N-.5;k+=1.){float L2=((2.*k+1.+al-q)*L1-(k+al)*L0)/(k+1.);L0=L1;L1=L2;}
+      for(float k=N+1.;k<s.x+s.y+.5;k+=1.)lg-=log(k);lg=.5*(lg+3.*log(2./s.x)-log(2.*s.x));v=r*L1*exp(s.y*log(max(q,1e-9))-.5*q+lg);}
+    else{float x=u*2.-1.,m=s.z,a=1.;for(float k=1.;k<m+.5;k+=1.)a*=(2.*k+1.)/(2.*k);float P0=sqrt(a)*pow(max(1.-x*x,0.),.5*m),P1=x*sqrt(2.*m+3.)*P0;                 // normalised so that the mean of |Y|^2 over the sphere is 1
+      for(float l=m+2.;l<s.y+.5;l+=1.){float c=sqrt((4.*l*l-1.)/(l*l-m*m)),d=sqrt(((l-1.)*(l-1.)-m*m)/(4.*(l-1.)*(l-1.)-1.));float P2=c*(x*P1-d*P0);P0=P1;P1=P2;}v=P1;}
+    o=vec4(v,0,0,1);
   }else{                                       // particles: texel = body, no filtering
     ivec2 id=ivec2(gl_FragCoord.xy);vec4 x=texelFetch(uS0,id,0),v=texelFetch(uS1,id,0);vec2 q=vec2(id);vec4 r=vec4(h22(q+.5),h22(q*1.7+91.));
     if(pass==6){if(x.w<.5){o=vec4(0,0,0,1);}

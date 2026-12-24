@@ -48,6 +48,8 @@ const FrameInput& FrameBuilder::build(const MusicalControls& c, const SceneState
   FrameBlock& b = in_.block;
   const float t = float(c.seconds);
   b.res = {float(sw), float(sh), float(ow), float(oh)};
+  if (c.beatPhase < lastPhase_ - .5f) beats_ = (beats_ + 1) % 4000;   // whole bars, small enough for a float
+  lastPhase_ = c.beatPhase;
   b.clock = {t, c.beat, c.beatPhase, seed_};
   b.hit = {c.kick, c.snare, c.hat, c.drop};
   b.tone = {c.bass, c.melody, eSmooth_, c.pan};
@@ -56,7 +58,7 @@ const FrameInput& FrameBuilder::build(const MusicalControls& c, const SceneState
   b.ids = {float(int(s.current)), float(int(s.previous)), float(Timeline::kSceneCount), float((int(s.current) * 5 + 1) % 6)};
   b.logo = {float(cards_), aspect_, cards_ > 0 ? 1.f : 0.f, hud_ ? 1.f : 0.f};
   b.flow = {float(energy_), float(bass_), float(kick_), float(spin_)};
-  b.txt = {float(scrollLen_), 0.f, 0.f, 0.f};
+  b.txt = {float(scrollLen_), float(beats_) + c.beatPhase, 0.f, 0.f};
   const float a = float(spin_) * .4f, R = 3.2f - .5f * c.drop, roll = .05f * std::sin(float(energy_) * .23f) + .05f * c.kick * std::exp(-5.f * c.beatPhase) + .04f * c.pan;
   const V3 ro{std::sin(a) * R, 1.f + .3f * std::sin(float(energy_) * .17f), std::cos(a) * R}, f = norm(sub({0, .1f, 0}, ro)), r = norm(cross(f, {0, 1, 0})), u = cross(r, f);
   b.camP = {ro.x, ro.y, ro.z, roll}; b.camR = {r.x, r.y, r.z, float(std::clamp(dt, 0.0, .1))}; b.camU = {u.x, u.y, u.z, s.transitionSpeed}; b.camF = {f.x, f.y, f.z, 1.5f + .1f * c.kick};

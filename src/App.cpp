@@ -8,7 +8,7 @@ void usage(){
   std::cout<<"Usage: NovaScene [module or directory ...] [options]\n"
     "  --track N        start with track N of the list\n  --list           print the track list with BPM, exit\n  --no-mix         stay on the chosen track, do not mix on by itself\n"
     "  --logo PATH      UBER card image, or a directory of cards\n  --no-logo        use the shader-drawn wordmark\n"
-    "  --chapter N      start at chapter 1..51\n  --scroll TEXT    scroll text (default UBER)\n  --fullscreen     start fullscreen\n  --size WxH       window size\n"
+    "  --chapter N      start at chapter 1..53\n  --scroll TEXT    scroll text (default UBER)\n  --fullscreen     start fullscreen\n  --size WxH       window size\n"
     "  --no-hud         hide the ticker and chapter cards\n  --no-hidpi       render at logical resolution\n  --nosync         no vsync\n"
     "  --gl             OpenGL instead of Metal (macOS)\n  --capture DIR    render every chapter to DIR/NN_NAME.ppm, print timings, exit\n"
     "Keys: M music list (UP/DOWN, ENTER mix in, SHIFT+ENTER cut)  [ ] previous/next track  A automix\n"

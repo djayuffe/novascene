@@ -59,6 +59,11 @@ contains one effect. `ResolutionGovernor` lowers only the chapter resolution und
   Dye and heat ride on a 512-row grid.
 - **Interference:** the 2D wave equation, 4 substeps per step, nine-point Laplacian, absorbing border.
 - **Particles:** 65536 bodies with position and velocity in float textures.
+- **Quantum box:** psi lives in a 1280 x 801 float texture, 80 slices of 160 x 80 plus one row that stores
+  the last measurement. Real and imaginary part leapfrog at dt 0.28. Particles use the solver's own
+  current between cells, so the cloud stays distributed as |psi|^2 to within a few percent.
+- **Eigenstate tables:** a 2048 x 4 float texture with r R(r) and the normalised Legendre function for the
+  current state and the next. The volume is evaluated from these per pixel; there is no 3D grid.
 - **State:** one 32-bit float buffer shared by Gray-Scott, the Schrodinger equation (real and imaginary
   part leapfrogged, absorbing border), the double pendula, ice growth, the superfluid and the sparks. It is cleared when its owner changes, so two
   neighbouring chapters must not both use it.

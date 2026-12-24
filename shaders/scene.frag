@@ -1,4 +1,4 @@
-// The 51 chapters. Compiled once per chapter with kScene constant, so every
+// The 53 chapters. Compiled once per chapter with kScene constant, so every
 // branch on kScene folds away and each program carries only its own effect.
 TEX(2) uniform sampler2DArray uLogo;
 TEX(3) uniform sampler2D uHist;     // 64 bands x 64 frames of spectrum, row = age
@@ -639,7 +639,7 @@ vec3 lightspeed(vec2 p){                                           // exact spec
   for(int i=0;i<N;i++){vec3 x=ro+d*t;x=x-3.*floor(x/3.+.5);float h=LAT(x);gl+=exp(-h*7.)*exp(-t*.06);if(h<.0012*t+.0005){hit=true;break;}t+=h*.95;if(t>46.)break;}
   float I=D*D*D;I=I/(1.+.34*I);vec3 warm=heat(.62*D);
   if(hit){vec3 x=ro+d*t,o=floor(x/3.+.5);vec3 y=x-3.*o;float h0=LAT(y),e=.0015*t+.0005;vec3 q=y+vec3(e,0,0),r=y+vec3(0,e,0),w=y+vec3(0,0,e);vec3 nn=normalize(vec3(LAT(q),LAT(r),LAT(w))-h0+1e-7);
-    bool node=length(y)<.24;float k=.10+.75*sat(dot(nn,normalize(vec3(.4,.7,-.6))))+.35*pow(1.-sat(dot(nn,-d)),3.);float T=node?.95:.42+.10*h31(o);float pu=exp(-pow(fract(x.z*.055-uBeat*.25)-.5,2.)*200.);
+    bool node=length(y)<.24;float k=.10+.75*sat(dot(nn,normalize(vec3(.4,.7,-.6))))+.35*pow(1.-sat(dot(nn,-d)),3.);float T=node?.95:.42+.10*h31(o);float pu=exp(-pow(fract(x.z*.055-uCount*.25)-.5,2.)*200.);
     c=heat(T*D)*(k*(node?1.8:.7)+pu*1.6)*I*exp(-t*.055);}
   c+=warm*gl*.006*I;
   for(int i=0;i<9;i++){float zk=(floor(z/9.)+(d.z>0.?float(i)+1.:-float(i)))*9.,tt=(zk-z)/d.z;if(tt<.3||(hit&&tt>t))continue;vec3 x=ro+d*tt;int L=int(F.txt.x);int j=int(mod(zk/9.,float(L)));float w=PX*tt*1.5;
@@ -690,6 +690,86 @@ vec3 hydrogen(vec2 p){                                             // two states
       float o=1.-exp(-d*dt*9.);c+=T*(k*(d*dt*4.5+sh*smoothstep(.01,.12,P)*dt*2.4*(1.+1.5*uKick))+vec3(1.1)*pow(d,3.)*dt*.5);T*=1.-o*.75;if(T<.03)break;}t+=dt;}
   return bg*T+c;}
 
+// ---- chapter 52: a wave function in three dimensions ----
+vec4 qvol(vec3 g){g=clamp(g,vec3(.5),vec3(QG)-.5);float z=g.z-.5,k=min(floor(z),float(QG.z-2));vec2 S=vec2(textureSize(uSim,0));ivec3 a=ivec3(0,0,int(k));return mix(texture(uSim,(vec2(qat(a))+g.xy)/S),texture(uSim,(vec2(qat(a+ivec3(0,0,1)))+g.xy)/S),z-k);}
+bool qBox(vec3 o,vec3 d,out float t0,out float t1){vec3 a=-o/d,b=(vec3(QG)-o)/d,m=min(a,b),M=max(a,b);t0=max(max(m.x,m.y),max(m.z,0.));t1=min(M.x,min(M.y,M.z));return t1>t0;}
+// Walk the font pixels the ray crosses. n = face, f = hit point in font pixels.
+float qLetters(vec3 o,vec3 d,out vec3 n,out vec3 f){vec3 O=qFont(o),D=vec3(d.x,-d.y,d.z)/qPix();n=vec3(0);f=vec3(0);float W=6.*float(qLen());vec3 a=(vec3(0,0,-1.2)-O)/D,b=(vec3(W,7,1.2)-O)/D,m=min(a,b),M=max(a,b);
+  float t=max(m.x,max(m.y,m.z)),e=min(M.x,min(M.y,M.z));if(e<=max(t,0.))return -1.;vec3 N=t==m.z?vec3(0,0,-sign(D.z)):t==m.x?vec3(-sign(D.x),0,0):vec3(0,-sign(D.y),0);if(t<0.)t=0.;
+  vec2 q=O.xy+D.xy*(t+1e-3),c=floor(q),st=sign(D.xy),dt=abs(1./D.xy),tn=t+(st*(c-O.xy-D.xy*t)+max(st,0.))*dt;
+  for(int i=0;i<64;i++){if(qBit(ivec2(c))>.5){f=O+D*t;n=vec3(N.x,-N.y,N.z);return t;}if(tn.x<tn.y){t=tn.x;tn.x+=dt.x;c.x+=st.x;N=vec3(-st.x,0,0);}else{t=tn.y;tn.y+=dt.y;c.y+=st.y;N=vec3(0,-st.y,0);}if(t>e)break;}return -1.;}
+// Emission and absorption along a ray through the wave.
+vec3 qMarch(vec3 o,vec3 d,float t0,float t1,int N,float jit,inout float T){
+  vec3 c=vec3(0);float dt=(t1-t0)/float(N),t=t0+dt*jit;const vec3 L=vec3(1.6,2.2,1.4);
+  for(int i=0;i<N;i++){vec3 g=o+d*t;vec4 v=qvol(g);float P=dot(v.xy,v.xy),tr=max(v.w-P,0.);
+    if(P+tr>.02){float D=P*P/(P+.35),a=atan(v.y,v.x);vec4 u=qvol(g+L);float rim=sat(.45+1.3*(P-dot(u.xy,u.xy))/(P+.15)),cr=pow(.5+.5*cos(a),5.);
+      float s=1.-exp(-P*.75);vec3 e=qCol(s+.24*sin(g.x*.045+g.y*.07-g.z*.05+uFlow),a)*(.10+1.75*cr)*(.18+1.15*rim*rim)*(.25+.75*v.z)*D;e+=vec3(1.2,1.1,1.)*cr*pow(s,6.)*.35*D+qCol(.1,0.)*tr*.03;
+      c+=T*e*dt*.075*(1.+.8*uKick);T*=exp(-D*(.30+1.0*cr)*dt*.060);if(T<.02)break;}
+    t+=dt;}
+  return c;}
+vec3 quantumBox(vec2 p){
+  vec3 ro,ta,rd;qCam(ro,ta);look3(ro,ta,p,2.0,rd);vec3 C=vec3(QG)*.5,o=ro/QS+C,X=texelFetch(uSim,ivec2(0,800),0).xyz*160.;float age=texelFetch(uSim,ivec2(1,800),0).x,t0,t1,J=h21(gl_FragCoord.xy+fract(uTime*7.)*91.);bool well=qWell();
+  vec3 bg=mix(LA[0],LA[3],.5+.5*rd.x)*.10+stars(rd.xy*2.5+rd.z,17.,.12)*.6,c=vec3(0);float T=1.;
+  if(qBox(o,rd,t0,t1)){int N=int(60.+44.*uQ);vec3 n,f;float th=qLetters(o,rd,n,f);
+    vec3 q=o+rd*t1,e=min(q,vec3(QG)-q),w=e.x<=e.y&&e.x<=e.z?vec3(1,0,0):e.y<=e.z?vec3(0,1,0):vec3(0,0,1);                                      // back wall: a detector, lit by what arrives there
+    vec3 in3=q-w*sign(q-C)*2.5;vec4 s=qvol(in3);float P=dot(s.xy,s.xy),er=min(max(min(e.x,e.y),min(max(e.x,e.y),e.z)),9.);bg+=qCol(1.-exp(-P),atan(s.y,s.x))*(.3+.7*pow(.5+.5*cos(atan(s.y,s.x)),4.))*min(P*P/(P+.2),1.5)*.40;
+    vec2 gr=w.x>.5?q.yz:w.y>.5?q.xz:q.xy;vec2 gl=abs(fract(gr/10.-.5)-.5)*10.;bg+=LB[4]*.05*glow(min(gl.x,gl.y),.16)+LC[7]*glow(er,.45)*(.16+.5*uKick);
+    if(th>0.&&th<t1){c=qMarch(o,rd,t0,th,N/2+8,J,T);vec3 g=o+rd*th,N3=n,r=reflect(rd,N3);
+      vec2 cell=floor(f.xy-vec2(n.x,-n.y)*.01),fr=f.xy-cell;float s1=qPix(),ed;                                                            // distance to the nearest real edge of the letter
+      if(abs(n.z)>.5){ed=9.;if(qBit(ivec2(cell)+ivec2(-1,0))<.5)ed=min(ed,fr.x);if(qBit(ivec2(cell)+ivec2(1,0))<.5)ed=min(ed,1.-fr.x);if(qBit(ivec2(cell)+ivec2(0,-1))<.5)ed=min(ed,fr.y);if(qBit(ivec2(cell)+ivec2(0,1))<.5)ed=min(ed,1.-fr.y);}else ed=1.2-abs(f.z);
+      ed*=s1;vec4 v=qvol(g+N3*2.);float Pc=dot(v.xy,v.xy),k=pow(1.-sat(dot(-rd,N3)),4.);
+      vec3 m=vec3(.012,.012,.03)+env(r)*(.10+.7*k)*mix(vec3(1),film(sat(dot(-rd,N3)),1.6)*1.5,.7);m+=qCol(1.-exp(-Pc),atan(v.y,v.x))*min(Pc,2.5)*.45*pow(.5+.5*cos(atan(v.y,v.x)),3.);                          // the wave pressed against the glass
+      float R=1.,a0,a1;if(qBox(g+N3*.6,r,a0,a1))m+=qMarch(g+N3*.6,r,0.,a1,18,J,R)*(.45+.55*k);
+      m+=(well?LC[0]:LC[1])*(glow(ed,.40)*1.5+glow(ed,1.8)*.30)*(.9+1.8*uKick);c+=T*m;T*=well?.72:.10;t0=th;}
+    else N=N+8;
+    c+=qMarch(o,rd,t0,t1,th>0.?N/2+8:N,J,T);}
+  vec3 oc=X-o;float b=length(oc-rd*dot(oc,rd)),R=age*190.;float fl=exp(-age*5.);c+=(vec3(1.5,1.3,1.1)*glow(b,3.+R*.05)*2.2+LC[1]*exp(-pow((b-R)/(1.2+R*.022),2.))*1.6)*fl;                               // measured here
+  return bg*T+c;}
+
+// ---- chapter 53: exact hydrogen eigenstates of high order, driven from one to the next ----
+// No grid: radial and polar parts come from tables of the closed formulas, the azimuth is computed on the spot.
+vec4 olut(float x,int row){float f=clamp(x,0.,1.)*2047.;int i=int(min(floor(f),2046.));return mix(texelFetch(uSim,ivec2(i,row),0),texelFetch(uSim,ivec2(i+1,row),0),f-float(i));}
+vec3 oA,oB,oK;vec2 oPa,oPb;float oS;                               // quantum numbers, mixing, phases, a0 per unit
+void oInit(){float u=uCount/8.;int k=int(floor(u));oA=oState(k);oB=oState(k+1);float w=PI*.5*smoothstep(.40,1.,fract(u)),t=uTime*500.;
+  float ea=.5/(oA.x*oA.x)*t,eb=.5/(oB.x*oB.x)*t;oPa=cos(w)*vec2(cos(ea),sin(ea));oPb=sin(w)*vec2(cos(eb),sin(eb));oK=vec3(w,fract(u),0);float ra=log(oRmax(oA)),rb=log(oRmax(oB)),rp=log(oRmax(oState(k-1))),f=fract(u);oS=exp(mix(mix(max(rp,ra),ra,smoothstep(0.,.30,f)),max(ra,rb),smoothstep(.30,.46,f)));}
+vec2 oMul(vec2 a,vec2 b){return vec2(a.x*b.x-a.y*b.y,a.x*b.y+a.y*b.x);}
+vec2 oAz(float m,float ph,float t){float a=m*ph,b=m*t*.10;return vec2(.80*cos(a-b)+.60*cos(-a+b),.80*sin(a-b)+.60*sin(-a+b));}  // +m and -m, split by a weak magnetic field: the petals precess
+vec2 psiH(vec3 x){float r=length(x),ct=x.y/max(r,1e-5),ph=atan(x.z,x.x),R=r*oS;                                   // x in units where the cloud has radius 1; returns r psi
+  vec2 a=vec2(0),b=vec2(0);if(oK.x<1.5707)a=oMul(oAz(oA.z,ph,uTime),oPa)*olut(R/oRmax(oA),0).x*olut(ct*.5+.5,1).x*step(R,oRmax(oA));if(oK.x>1e-4)b=oMul(oAz(oB.z,ph,uTime),oPb)*olut(R/oRmax(oB),2).x*olut(ct*.5+.5,3).x*step(R,oRmax(oB));return (a+b)*sqrt(oS);}
+float dH(vec3 x){vec2 q=psiH(x);return dot(q,q);}
+vec3 oCol(vec2 q,float s){float a=atan(q.y,q.x);vec3 k=mix(mix(vec3(.10,.05,1.),vec3(1.,.02,.42),smoothstep(-.9,.5,cos(a))),vec3(1.,.52,.08),smoothstep(.45,1.,cos(a)));return mix(k,vec3(.0,.70,.95),.45*pow(.5-.5*cos(a+.9),3.))*(.6+.6*s);}
+vec3 oGrad(vec3 x,float d){const float e=.0022;return vec3(dH(x+vec3(e,0,0))-d,dH(x+vec3(0,e,0))-d,dH(x+vec3(0,0,e))-d)/e;}
+vec3 oGlyphs(vec2 p){vec3 q=oK.y<.7?oA:oB;int c[10]=int[10](46,29,int(q.x)/10+16,int(q.x)%10+16,44,29,int(q.y)+16,45,29,int(q.z)+16);if(c[2]==16)c[2]=0;float h=.050,x=p.x+F.res.x/F.res.y-.07,s=h/7.,t=0.,X=0.;   // N= L= M=
+  for(int i=0;i<10;i++){if(i==4||i==7)X+=4.*s;vec2 g=vec2((x-X)/s,3.5-(p.y+.80)/s);if(g.x>-1.&&g.x<6.)t=max(t,glyph(g,c[i],clamp(PX/s,.05,.5)));X+=6.*s;}return LC[1]*t*.9;}
+vec3 eigenstate(vec2 p){
+  oInit();float an=uSpin*.34,ds=3.05-.12*uKick;vec3 ro=vec3(sin(an)*cos(.35),sin(.38+.42*sin(uFlow*.15)),cos(an)*cos(.35));ro=normalize(ro)*ds;vec3 rd;look3(ro,vec3(0),p,3.05,rd);
+  float tw=oK.y,drive=smoothstep(.36,.5,tw)*smoothstep(1.,.93,tw);vec3 bg=mix(vec3(.004,.006,.022),vec3(.03,.008,.05),.5+.5*rd.y)+stars(rd.xy*2.4+rd.z,17.,.12)*.6;
+  bg+=mix(LC[1],LB[4],.5)*drive*pow(.5+.5*cos(p.x*46.-uTime*22.),12.)*exp(-p.y*p.y*14.)*(.10+.35*uKick);                                        // the laser that drives the transition
+  float b=dot(ro,rd),h=b*b-dot(ro,ro)+1.;vec3 c=vec3(0);float T=1.;float core=length(ro-rd*b);
+  if(h>0.){h=sqrt(h);float t0=-b-h,t1=-b+h;const vec3 L=vec3(-.46,.70,.54);
+    float wa=an+.62+.25*sin(uFlow*.11),op=.80+.10*sin(uFlow*.21);vec3 n1=vec3(-cos(wa+op),0,sin(wa+op)),n2=vec3(cos(wa-op),0,-sin(wa-op));                                  // open wedge: points with n1.x > 0 and n2.x > 0 are cut away
+    float a1=dot(n1,ro),d1=dot(n1,rd),a2=dot(n2,ro),d2=dot(n2,rd),c0=-1e3,c1=1e3;float x1=-a1/d1,x2=-a2/d2;if(d1>0.)c0=max(c0,x1);else c1=min(c1,x1);if(d2>0.)c0=max(c0,x2);else c1=min(c1,x2);vec3 fn=d1>0.?(d2>0.?n1:n2):(d2>0.?n1:(x1<x2?n1:n2));if(d1<0.&&d2>=0.)fn=n1;if(d2<0.&&d1>=0.)fn=n2;
+    bool cut=c0<c1&&c1>t0&&c0<t1;int N=int(110.+70.*uQ);float dt=(t1-t0)/float(N),t=t0,dp=0.,iso=.62;bool faced=!cut;if(cut&&c0<=t0){t=c1;}
+    for(int i=0;i<N;i++){
+      if(!faced&&t>=c0-1e-5){if(t<c1)t=c1;faced=true;dp=0.;vec3 x=ro+rd*t;if(t<t1&&dot(x,x)<1.){                                                       // the cut face: the wave function laid open
+          vec2 q=psiH(x);float D=dot(q,q),g=length(oGrad(x,D)-fn*dot(oGrad(x,D),fn)),px=PX*t/3.05,l=log2(D+1e-7),lw=g/(D+1e-6)*1.4427*px,A=smoothstep(.004,.05,D);
+          float cn=1.-smoothstep(.0,1.,(abs(fract(l*.5)-.5)*2.-(1.-lw*1.6-.05))*-1./max(lw*1.4,.03));vec3 f=oCol(q,sat(D))*(.08+1.15*D/(D+.75))+vec3(1.1,.85,.6)*pow(D/(D+4.),2.)*.7;
+          float a=atan(q.y,q.x);f*=.72+.45*cos(a*2.-uTime*2.);f+=mix(LC[1],vec3(1.),.3)*sat(cn)*.09*exp(-lw*1.2);f+=LC[1]*smoothstep(iso*.10+g*px*1.5,0.,abs(D-iso))*.9;f+=hot(.6)*exp(-abs(length(x)-fract(uCount)*1.1)*26.)*.6*uKick*sat(D*3.);
+          c+=T*f*A;T*=1.-.93*A;if(T<.02)break;}}
+      if(t>=t1)break;vec3 x=ro+rd*t;vec2 q=psiH(x);float D=dot(q,q);
+      if(D>iso&&dp<iso&&dp>=0.){float lo=t-dt,hi=t;if(i==0||dp==0.&&i>0&&t-dt<c1&&t>=c1&&cut)lo=t;for(int k=0;k<5;k++){float m=.5*(lo+hi);if(dH(ro+rd*m)>iso)hi=m;else lo=m;}                    // a sheet of equal probability
+        vec3 y=ro+rd*hi;q=psiH(y);float Dy=dot(q,q);vec3 g=oGrad(y,Dy),n=-normalize(g+1e-6);if(dot(n,rd)>0.)n=-n;float ndv=sat(dot(n,-rd)),fr=pow(1.-ndv,4.),df=sat(dot(n,L)),sh=1.;
+        for(int k=1;k<7;k++){vec3 s=y+L*(.030+.055*float(k));if(dot(n1,s)>0.&&dot(n2,s)>0.)continue;sh*=1.-.34*smoothstep(iso*.5,iso*1.8,dH(s));}
+        float ao=1.;for(int k=1;k<4;k++){float e=.022*float(k);ao*=1.-.30*smoothstep(iso*.3,iso*1.2,dH(y+n*e));}
+        float a=atan(q.y,q.x),st=pow(.5+.5*cos(a),10.);vec3 al=oCol(q,.7),r=reflect(rd,n),hv=normalize(L-rd);
+        vec3 f=al*al*(.10*ao+1.35*df*sh)+al*.16*pow(sat(dot(rd,L)*.5+.5),2.)*ao;f+=env(r)*(.10+.95*fr)*mix(vec3(1),film(ndv,1.4+.6*length(y))*1.7,.75)*ao;f+=vec3(1.5,1.4,1.3)*(pow(sat(dot(n,hv)),90.)*1.3+pow(sat(dot(n,hv)),14.)*.12)*sh;
+        f+=(al+.25)*st*(.22+1.1*uKick);f+=LB[4]*fr*.35;float o=mix(.74,.97,fr);c+=T*f*o;T*=1.-o;if(T<.03)break;}
+      float cr=pow(.5+.5*cos(atan(q.y,q.x)),4.);c+=T*oCol(q,.5)*min(D,3.)*(.20+cr)*dt*.55*(1.+uKick);T*=exp(-min(D,3.)*dt*.35);dp=D;t+=dt;}
+  }
+  c+=bg*T;c+=vec3(1.4,1.2,1.)*glow(core,.006)*(.35+.9*uKick)*mix(.15,1.,T);                                                                       // the proton
+  float fl=fract(uCount/8.)*8./2.;c+=mix(LC[1],vec3(1.),.4)*exp(-pow((length(p)-fl*2.2)/(.012+fl*.03),2.))*exp(-fl*3.2)*.8;                        // photon leaves when the jump is complete
+  return c+oGlyphs(p);}
+
 void main(){
   vec2 p=(uv*2.-1.)*vec2(F.res.x/F.res.y,1.);PX=2./F.res.y;vec3 c=vec3(0);
   switch(kScene){
@@ -700,7 +780,7 @@ void main(){
     case 24:c=mirrorBall(p);break;case 25:c=galaxy(p);break;case 26:c=fireworks(p);break;case 27:c=waveform(p);break;case 28:c=spectrum3d(p);break;case 29:c=nebula(p);break;
     case 30:c=copper(p);break;case 31:c=twister(p);break;case 32:c=blackhole(p);break;case 33:c=cavern(p);break;case 34:c=ocean(p);break;case 35:c=glenz(p);break;
     case 36:c=turing(p);break;case 37:c=hyperbolic(p);break;case 38:c=waveFunction(p);break;case 39:case 42:c=s3Scene(p);break;case 40:c=pendula(p);break;case 41:c=phason(p);break;case 43:c=honeycomb(p);break;
-    case 44:c=wormhole(p);break;case 45:c=dendrite(p);break;case 46:c=lightspeed(p);break;case 47:c=superfluid(p);break;case 48:c=solScene(p);break;case 49:c=lichtenberg(p);break;case 50:c=hydrogen(p);break;
+    case 44:c=wormhole(p);break;case 45:c=dendrite(p);break;case 46:c=lightspeed(p);break;case 47:c=superfluid(p);break;case 48:c=solScene(p);break;case 49:c=lichtenberg(p);break;case 50:c=hydrogen(p);break;case 51:c=quantumBox(p);break;case 52:c=eigenstate(p);break;
   }
   fragColor=vec4(clamp(c,0.,48.),1.);   // clamp also turns a stray NaN into 0 before it can reach bloom/feedback
 }

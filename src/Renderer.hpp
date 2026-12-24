@@ -33,7 +33,7 @@ private:
   std::filesystem::path dir_; SDL_Window* win_{}; bool live_{}, histValid_{};
   std::array<GLuint, size_t(Timeline::kSceneCount)> scene_{};
   std::array<GLuint, size_t(Timeline::kSceneCount)> points_{};
-  std::array<GLuint, 32> sim_{};
+  std::array<GLuint, kSimSlots> sim_{};
   State buf_[kBufCount]; SimClock clock_; int owner_[kBufCount]{}; bool simLive_[kBufCount]{};
   GLuint comp_{}, down0_{}, down_{}, up_{}, post_{}, vao_{}, ubo_{}, text_{}, hist_{}, logo_{};
   Target a_, b_, mix_[2], bloom_[kLevels]; int cur_{}, last_{-1};

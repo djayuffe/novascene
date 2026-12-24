@@ -76,12 +76,17 @@ struct Frame
 
 constant int kScene_tmp [[function_constant(0)]];
 constant int kScene = is_function_constant_defined(kScene_tmp) ? kScene_tmp : 0;
-constant int _1277 = (kScene & 15);
-constant bool _1280 = (kScene >= 16);
+constant bool _1771 = (kScene >= 32);
+constant int _1773 = (kScene & 15);
+constant int _1774 = _1771 ? kScene : _1773;
+constant bool _1777 = (kScene == 16);
+constant bool _1779 = (kScene == 20);
+constant bool _1780 = (_1777 || _1779);
 
-constant spvUnsafeArray<float3, 8> _332 = spvUnsafeArray<float3, 8>({ float3(0.100000001490116119384765625, 0.0199999995529651641845703125, 0.3499999940395355224609375), float3(0.00999999977648258209228515625, 0.0500000007450580596923828125, 0.2199999988079071044921875), float3(0.180000007152557373046875, 0.00999999977648258209228515625, 0.0199999995529651641845703125), float3(0.0199999995529651641845703125, 0.100000001490116119384765625, 0.20000000298023223876953125), float3(0.119999997317790985107421875, 0.0199999995529651641845703125, 0.2800000011920928955078125), float3(0.00999999977648258209228515625, 0.100000001490116119384765625, 0.119999997317790985107421875), float3(0.100000001490116119384765625, 0.02999999932944774627685546875, 0.14000000059604644775390625), float3(0.02999999932944774627685546875, 0.039999999105930328369140625, 0.1599999964237213134765625) });
-constant spvUnsafeArray<float3, 8> _355 = spvUnsafeArray<float3, 8>({ float3(1.0, 0.07999999821186065673828125, 0.5), float3(0.039999999105930328369140625, 0.4000000059604644775390625, 1.0), float3(1.0, 0.14000000059604644775390625, 0.0199999995529651641845703125), float3(0.039999999105930328369140625, 0.89999997615814208984375, 0.519999980926513671875), float3(0.519999980926513671875, 0.119999997317790985107421875, 1.0), float3(0.449999988079071044921875, 1.0, 0.100000001490116119384765625), float3(1.0, 0.2800000011920928955078125, 0.4000000059604644775390625), float3(0.949999988079071044921875, 0.20000000298023223876953125, 0.800000011920928955078125) });
-constant spvUnsafeArray<float3, 8> _378 = spvUnsafeArray<float3, 8>({ float3(1.0, 0.60000002384185791015625, 0.1599999964237213134765625), float3(0.5, 0.939999997615814208984375, 1.0), float3(1.0, 0.7200000286102294921875, 0.2199999988079071044921875), float3(0.4199999868869781494140625, 0.3400000035762786865234375, 1.0), float3(1.0, 0.699999988079071044921875, 0.2800000011920928955078125), float3(0.0, 0.7200000286102294921875, 0.87999999523162841796875), float3(0.5, 0.7799999713897705078125, 1.0), float3(0.1500000059604644775390625, 0.800000011920928955078125, 1.0) });
+constant spvUnsafeArray<float3, 8> _417 = spvUnsafeArray<float3, 8>({ float3(0.100000001490116119384765625, 0.0199999995529651641845703125, 0.3499999940395355224609375), float3(0.00999999977648258209228515625, 0.0500000007450580596923828125, 0.2199999988079071044921875), float3(0.180000007152557373046875, 0.00999999977648258209228515625, 0.0199999995529651641845703125), float3(0.0199999995529651641845703125, 0.100000001490116119384765625, 0.20000000298023223876953125), float3(0.119999997317790985107421875, 0.0199999995529651641845703125, 0.2800000011920928955078125), float3(0.00999999977648258209228515625, 0.100000001490116119384765625, 0.119999997317790985107421875), float3(0.100000001490116119384765625, 0.02999999932944774627685546875, 0.14000000059604644775390625), float3(0.02999999932944774627685546875, 0.039999999105930328369140625, 0.1599999964237213134765625) });
+constant spvUnsafeArray<float3, 8> _440 = spvUnsafeArray<float3, 8>({ float3(1.0, 0.07999999821186065673828125, 0.5), float3(0.039999999105930328369140625, 0.4000000059604644775390625, 1.0), float3(1.0, 0.14000000059604644775390625, 0.0199999995529651641845703125), float3(0.039999999105930328369140625, 0.89999997615814208984375, 0.519999980926513671875), float3(0.519999980926513671875, 0.119999997317790985107421875, 1.0), float3(0.449999988079071044921875, 1.0, 0.100000001490116119384765625), float3(1.0, 0.2800000011920928955078125, 0.4000000059604644775390625), float3(0.949999988079071044921875, 0.20000000298023223876953125, 0.800000011920928955078125) });
+constant spvUnsafeArray<float3, 8> _463 = spvUnsafeArray<float3, 8>({ float3(1.0, 0.60000002384185791015625, 0.1599999964237213134765625), float3(0.5, 0.939999997615814208984375, 1.0), float3(1.0, 0.7200000286102294921875, 0.2199999988079071044921875), float3(0.4199999868869781494140625, 0.3400000035762786865234375, 1.0), float3(1.0, 0.699999988079071044921875, 0.2800000011920928955078125), float3(0.0, 0.7200000286102294921875, 0.87999999523162841796875), float3(0.5, 0.7799999713897705078125, 1.0), float3(0.1500000059604644775390625, 0.800000011920928955078125, 1.0) });
+constant spvUnsafeArray<float3, 10> _586 = spvUnsafeArray<float3, 10>({ float3(5.0, 3.0, 2.0), float3(8.0, 4.0, 2.0), float3(7.0, 5.0, 3.0), float3(10.0, 6.0, 3.0), float3(9.0, 7.0, 4.0), float3(12.0, 8.0, 4.0), float3(10.0, 7.0, 3.0), float3(9.0, 6.0, 3.0), float3(11.0, 5.0, 2.0), float3(7.0, 4.0, 2.0) });
 
 struct sim_fs_out
 {
@@ -178,10 +183,10 @@ float specAt(thread float& x, constant Frame& F)
     x = fast::clamp(x, 0.0, 1.0) * 63.0;
     int i = int(x);
     int param = i;
-    float _174 = spec(param, F);
+    float _244 = spec(param, F);
     int param_1 = i + 1;
-    float _179 = spec(param_1, F);
-    return mix(_174, _179, fract(x));
+    float _249 = spec(param_1, F);
+    return mix(_244, _249, fract(x));
 }
 
 static inline __attribute__((always_inline))
@@ -194,29 +199,29 @@ static inline __attribute__((always_inline))
 float3 palL(thread const int& l, thread const float& t)
 {
     float x = fract(t) * 3.0;
-    float3 a = _332[l];
-    float3 b = _355[l];
-    float3 c = _378[l];
+    float3 a = _417[l];
+    float3 b = _440[l];
+    float3 c = _463[l];
     float f = smoothstep(0.0, 1.0, fract(x));
-    float3 _390;
+    float3 _474;
     if (x < 1.0)
     {
-        _390 = mix(a, b, float3(f));
+        _474 = mix(a, b, float3(f));
     }
     else
     {
-        float3 _401;
+        float3 _485;
         if (x < 2.0)
         {
-            _401 = mix(b, c, float3(f));
+            _485 = mix(b, c, float3(f));
         }
         else
         {
-            _401 = mix(c, a, float3(f));
+            _485 = mix(c, a, float3(f));
         }
-        _390 = _401;
+        _474 = _485;
     }
-    return _390;
+    return _474;
 }
 
 static inline __attribute__((always_inline))
@@ -236,35 +241,35 @@ int chr(thread const int& x, thread const int& y, texture2d<uint> uText, sampler
 static inline __attribute__((always_inline))
 float gbit(thread const int2& c, thread const int& ch, texture2d<uint> uText, sampler uTextSmplr)
 {
-    bool _450 = c.x < 0;
-    bool _458;
-    if (!_450)
+    bool _640 = c.x < 0;
+    bool _648;
+    if (!_640)
     {
-        _458 = c.x > 4;
+        _648 = c.x > 4;
     }
     else
     {
-        _458 = _450;
+        _648 = _640;
     }
-    bool _465;
-    if (!_458)
+    bool _655;
+    if (!_648)
     {
-        _465 = c.y < 0;
+        _655 = c.y < 0;
     }
     else
     {
-        _465 = _458;
+        _655 = _648;
     }
-    bool _473;
-    if (!_465)
+    bool _663;
+    if (!_655)
     {
-        _473 = c.y > 6;
+        _663 = c.y > 6;
     }
     else
     {
-        _473 = _465;
+        _663 = _655;
     }
-    if (_473)
+    if (_663)
     {
         return 0.0;
     }
@@ -276,44 +281,44 @@ float gbit(thread const int2& c, thread const int& ch, texture2d<uint> uText, sa
 static inline __attribute__((always_inline))
 float glyph(thread const float2& q, thread const int& ch, thread const float& w, texture2d<uint> uText, sampler uTextSmplr)
 {
-    bool _493 = ch == 0;
-    bool _501;
-    if (!_493)
+    bool _683 = ch == 0;
+    bool _691;
+    if (!_683)
     {
-        _501 = q.x < (-1.0);
+        _691 = q.x < (-1.0);
     }
     else
     {
-        _501 = _493;
+        _691 = _683;
     }
-    bool _509;
-    if (!_501)
+    bool _698;
+    if (!_691)
     {
-        _509 = q.x > 6.0;
+        _698 = q.x > 6.0;
     }
     else
     {
-        _509 = _501;
+        _698 = _691;
     }
-    bool _516;
-    if (!_509)
+    bool _705;
+    if (!_698)
     {
-        _516 = q.y < (-1.0);
+        _705 = q.y < (-1.0);
     }
     else
     {
-        _516 = _509;
+        _705 = _698;
     }
-    bool _523;
-    if (!_516)
+    bool _712;
+    if (!_705)
     {
-        _523 = q.y > 8.0;
+        _712 = q.y > 8.0;
     }
     else
     {
-        _523 = _516;
+        _712 = _705;
     }
-    if (_523)
+    if (_712)
     {
         return 0.0;
     }
@@ -337,26 +342,26 @@ float textRow(thread const float2& p, thread const int& x0, thread const int& y0
     float s = 7.0 / h;
     float2 q = (float2(p.x, -p.y) * s) + float2(0.0, 3.5);
     int c = int(floor(q.x / 6.0));
-    bool _609 = (c < 0) || (c >= n);
-    bool _616;
-    if (!_609)
+    bool _797 = (c < 0) || (c >= n);
+    bool _804;
+    if (!_797)
     {
-        _616 = q.y < (-1.0);
+        _804 = q.y < (-1.0);
     }
     else
     {
-        _616 = _609;
+        _804 = _797;
     }
-    bool _623;
-    if (!_616)
+    bool _811;
+    if (!_804)
     {
-        _623 = q.y > 8.0;
+        _811 = q.y > 8.0;
     }
     else
     {
-        _623 = _616;
+        _811 = _804;
     }
-    if (_623)
+    if (_811)
     {
         return 0.0;
     }
@@ -410,19 +415,237 @@ static inline __attribute__((always_inline))
 float3 ice(thread const int& x, thread const int& y, texture2d<float> uS0, sampler uS0Smplr, thread int2& i_)
 {
     float2 g = float2(uS0.read(uint2(clamp(i_ + int2(x + 1, y), int2(0), int2(uS0.get_width(), uS0.get_height()) - int2(1))), 0).x - uS0.read(uint2(clamp(i_ + int2(x - 1, y), int2(0), int2(uS0.get_width(), uS0.get_height()) - int2(1))), 0).x, uS0.read(uint2(clamp(i_ + int2(x, y + 1), int2(0), int2(uS0.get_width(), uS0.get_height()) - int2(1))), 0).x - uS0.read(uint2(clamp(i_ + int2(x, y - 1), int2(0), int2(uS0.get_width(), uS0.get_height()) - int2(1))), 0).x) / float2(0.0599999986588954925537109375);
-    float _1137;
+    float _1631;
     if (dot(g, g) > 9.9999999392252902907785028219223e-09)
     {
-        _1137 = precise::atan2(g.y, g.x);
+        _1631 = precise::atan2(g.y, g.x);
     }
     else
     {
-        _1137 = 0.0;
+        _1631 = 0.0;
     }
-    float th = _1137;
+    float th = _1631;
     float ep = 0.00999999977648258209228515625 * (1.0 + (0.039999999105930328369140625 * cos(6.0 * (th - 1.57079994678497314453125))));
     float de = (-0.0024000001139938831329345703125) * sin(6.0 * (th - 1.57079994678497314453125));
     return float3(ep * ep, (ep * de) * g.y, (ep * de) * g.x);
+}
+
+static inline __attribute__((always_inline))
+float qEpoch(constant Frame& F)
+{
+    return mod(floor(F.txt.y / 4.0), 1000.0) + 1.0;
+}
+
+static inline __attribute__((always_inline))
+float3 qMeasure(texture2d<float> bodies, sampler bodiesSmplr, thread const float& ep)
+{
+    float2 param = float2(ep, 7.30000019073486328125);
+    float4 x = bodies.read(uint2(int2(h22(param) * 256.0)), 0);
+    float3 _1374;
+    if (x.w < 0.5)
+    {
+        _1374 = float3(24.0, 40.0, 40.0);
+    }
+    else
+    {
+        _1374 = fast::clamp(x.xyz, float3(15.0), float3(145.0, 65.0, 65.0));
+    }
+    return _1374;
+}
+
+static inline __attribute__((always_inline))
+float h11(thread float& p)
+{
+    p = fract(p * 0.103100001811981201171875);
+    p *= (p + 33.3300018310546875);
+    p *= (p + p);
+    return fract(p);
+}
+
+static inline __attribute__((always_inline))
+bool qWell(constant Frame& F)
+{
+    return mod(qEpoch(F), 4.0) < 1.5;
+}
+
+static inline __attribute__((always_inline))
+float3 qKick(thread const float3& X, thread const float& ep, constant Frame& F)
+{
+    float2 param = float2(ep, 1.7000000476837158203125);
+    float param_1 = ep + 0.310000002384185791015625;
+    float _1401 = h11(param_1);
+    float3 h = float3(h22(param), _1401) - float3(0.5);
+    float3 d = (float3(80.0, 40.0, 40.0) + (h * float3(50.0, 30.0, 30.0))) - X;
+    return fast::normalize((d * float3(1.0, 1.0, 0.800000011920928955078125)) + (h * 4.0)) * (qWell(F) ? 0.449999988079071044921875 : 0.7200000286102294921875);
+}
+
+static inline __attribute__((always_inline))
+int qLen(constant Frame& F)
+{
+    return max((int(F.txt.x) - 3), 1);
+}
+
+static inline __attribute__((always_inline))
+float qPix(constant Frame& F)
+{
+    return fast::max(floor(fast::min(5.0, 150.0 / ((6.0 * float(qLen(F))) - 1.0))), 1.0);
+}
+
+static inline __attribute__((always_inline))
+float3 qFont(thread const float3& g, constant Frame& F)
+{
+    float s = qPix(F);
+    return float3(((g.x - 80.0) / s) + (0.5 * ((6.0 * float(qLen(F))) - 1.0)), (floor(40.0 + (3.5 * s)) - g.y) / s, (g.z - 40.0) / s);
+}
+
+static inline __attribute__((always_inline))
+float qBit(thread const int2& c, constant Frame& F, texture2d<uint> uText, sampler uTextSmplr)
+{
+    int n = qLen(F);
+    bool _967 = c.x < 0;
+    bool _974;
+    if (!_967)
+    {
+        _974 = c.y < 0;
+    }
+    else
+    {
+        _974 = _967;
+    }
+    bool _981;
+    if (!_974)
+    {
+        _981 = c.y > 6;
+    }
+    else
+    {
+        _981 = _974;
+    }
+    bool _990;
+    if (!_981)
+    {
+        _990 = c.x >= (6 * n);
+    }
+    else
+    {
+        _990 = _981;
+    }
+    if (_990)
+    {
+        return 0.0;
+    }
+    int param = c.x / 6;
+    int param_1 = 0;
+    int2 param_2 = int2(c.x % 6, c.y);
+    int param_3 = chr(param, param_1, uText, uTextSmplr);
+    return gbit(param_2, param_3, uText, uTextSmplr);
+}
+
+static inline __attribute__((always_inline))
+float qInk(thread const float3& g, constant Frame& F, texture2d<uint> uText, sampler uTextSmplr)
+{
+    float3 param = g;
+    float3 f = qFont(param, F);
+    float _1020;
+    if (abs(f.z) < 1.2000000476837158203125)
+    {
+        int2 param_1 = int2(floor(f.xy));
+        _1020 = qBit(param_1, F, uText, uTextSmplr);
+    }
+    else
+    {
+        _1020 = 0.0;
+    }
+    return _1020;
+}
+
+static inline __attribute__((always_inline))
+int2 qat(thread const int3& g)
+{
+    return int2(g.x + (160 * (g.z & 7)), g.y + (80 * (g.z >> 3)));
+}
+
+static inline __attribute__((always_inline))
+float2 qpsi(thread const int3& g, texture2d<float> uS0, sampler uS0Smplr)
+{
+    bool _1529 = any(g < int3(0));
+    bool _1536;
+    if (!_1529)
+    {
+        _1536 = any(g >= int3(160, 80, 80));
+    }
+    else
+    {
+        _1536 = _1529;
+    }
+    float2 _1537;
+    if (_1536)
+    {
+        _1537 = float2(0.0);
+    }
+    else
+    {
+        int3 param = g;
+        _1537 = uS0.read(uint2(qat(param)), 0).xy;
+    }
+    return _1537;
+}
+
+static inline __attribute__((always_inline))
+float qGain(thread const float& age)
+{
+    float t = age * 5.714000225067138671875;
+    return fast::min(pow(1.0 + (t * t), 1.5), 800.0);
+}
+
+static inline __attribute__((always_inline))
+float3 qBody(thread const float3& X, thread const int2& id, thread const float& ep)
+{
+    float2 param = float2(id) + float2(ep * 3.099999904632568359375);
+    float2 a = h22(param);
+    float2 param_1 = ((float2(id) * 1.2999999523162841796875) + float2(ep * 5.69999980926513671875)) + float2(31.0);
+    float2 b = h22(param_1);
+    float r = sqrt((-2.0) * log(fast::max(a.x, 9.9999999747524270787835121154785e-07)));
+    float s = sqrt((-2.0) * log(fast::max(b.x, 9.9999999747524270787835121154785e-07)));
+    return fast::clamp(X + (float3(r * cos(6.283185482025146484375 * a.y), r * sin(6.283185482025146484375 * a.y), s * cos(6.283185482025146484375 * b.y)) * 2.96979999542236328125), float3(1.0), float3(159.0, 79.0, 79.0));
+}
+
+static inline __attribute__((always_inline))
+float2 qbody(thread const int3& g, texture2d<float> uS1, sampler uS1Smplr)
+{
+    bool _1503 = any(g < int3(0));
+    bool _1511;
+    if (!_1503)
+    {
+        _1511 = any(g >= int3(160, 80, 80));
+    }
+    else
+    {
+        _1511 = _1503;
+    }
+    float2 _1512;
+    if (_1511)
+    {
+        _1512 = float2(0.0);
+    }
+    else
+    {
+        int3 param = g;
+        _1512 = uS1.read(uint2(qat(param)), 0).xy;
+    }
+    return _1512;
+}
+
+static inline __attribute__((always_inline))
+float3 oState(thread const int& k)
+{
+    return _586[(k + 10) % 10];
+}
+
+static inline __attribute__((always_inline))
+float oRmax(thread const float3& s)
+{
+    return (((s.x * s.x) * (1.0 + sqrt(1.0 - ((s.y * (s.y + 1.0)) / (s.x * s.x))))) * 1.32000005245208740234375) + 8.0;
 }
 
 static inline __attribute__((always_inline))
@@ -456,16 +679,16 @@ float3 shape(thread const int& k, thread const float4& h)
     }
     float t_1 = (h.x * 8.0) - 4.0;
     float b_2 = (t_1 * 2.2000000476837158203125) + ((h.y < 0.5) ? 0.0 : 3.1415927410125732421875);
-    float3 _1016;
+    float3 _1318;
     if (h.z < 0.180000007152557373046875)
     {
-        _1016 = float3(mix(-cos(t_1 * 2.2000000476837158203125), cos(t_1 * 2.2000000476837158203125), h.y) * 0.550000011920928955078125, t_1 * 0.4199999868869781494140625, mix(-sin(t_1 * 2.2000000476837158203125), sin(t_1 * 2.2000000476837158203125), h.y) * 0.550000011920928955078125);
+        _1318 = float3(mix(-cos(t_1 * 2.2000000476837158203125), cos(t_1 * 2.2000000476837158203125), h.y) * 0.550000011920928955078125, t_1 * 0.4199999868869781494140625, mix(-sin(t_1 * 2.2000000476837158203125), sin(t_1 * 2.2000000476837158203125), h.y) * 0.550000011920928955078125);
     }
     else
     {
-        _1016 = float3(cos(b_2) * 0.550000011920928955078125, t_1 * 0.4199999868869781494140625, sin(b_2) * 0.550000011920928955078125);
+        _1318 = float3(cos(b_2) * 0.550000011920928955078125, t_1 * 0.4199999868869781494140625, sin(b_2) * 0.550000011920928955078125);
     }
-    return _1016;
+    return _1318;
 }
 
 static inline __attribute__((always_inline))
@@ -480,8 +703,8 @@ fragment sim_fs_out sim_fs(sim_fs_in in [[stage_in]], constant Frame& F [[buffer
 {
     sim_fs_out out = {};
     int2 i_ = int2(gl_FragCoord.xy);
-    int pass = _1277;
-    bool fire = _1280;
+    int pass = _1774;
+    bool fire = _1780;
     float2 A2 = float2(F.res.z / F.res.w, 1.0) * 2.0;
     float2 p = (in.uv - float2(0.5)) * A2;
     float2 e = float2(1.0) / float2(int2(uS0.get_width(), uS0.get_height()));
@@ -538,8 +761,8 @@ fragment sim_fs_out sim_fs(sim_fs_in in [[stage_in]], constant Frame& F [[buffer
                 float2 param_25 = p - c;
                 float param_26 = 0.12999999523162841796875;
                 int param_27 = (i * 9) + 2;
-                float _1501 = spec(param_27, F);
-                v += (((dir * 0.01666666753590106964111328125) * blob(param_25, param_26)) * (9.0 + (16.0 * _1501)));
+                float _2000 = spec(param_27, F);
+                v += (((dir * 0.01666666753590106964111328125) * blob(param_25, param_26)) * (9.0 + (16.0 * _2000)));
             }
             float2 param_28 = p;
             float param_29 = 0.449999988079071044921875;
@@ -548,9 +771,9 @@ fragment sim_fs_out sim_fs(sim_fs_in in [[stage_in]], constant Frame& F [[buffer
         }
         float2 b = smoothstep(float2(0.0), e * 3.0, in.uv) * smoothstep(float2(0.0), e * 3.0, float2(1.0) - in.uv);
         v *= float2(b.x, b.y);
-        float2 _1554 = fast::clamp(v, float2(-6.0), float2(6.0));
-        o.x = _1554.x;
-        o.y = _1554.y;
+        float2 _2052 = fast::clamp(v, float2(-6.0), float2(6.0));
+        o.x = _2052.x;
+        o.y = _2052.y;
     }
     else
     {
@@ -586,9 +809,9 @@ fragment sim_fs_out sim_fs(sim_fs_in in [[stage_in]], constant Frame& F [[buffer
                     float2 param_42 = in.uv - float2(e.x, 0.0);
                     float2 param_43 = in.uv + float2(0.0, e.y);
                     float2 param_44 = in.uv - float2(0.0, e.y);
-                    float2 _1715 = S0(param_40, uS0, uS0Smplr).xy - (float2(S1(param_41, uS1, uS1Smplr).x - S1(param_42, uS1, uS1Smplr).x, S1(param_43, uS1, uS1Smplr).x - S1(param_44, uS1, uS1Smplr).x) / float2(2.0 * h));
-                    o.x = _1715.x;
-                    o.y = _1715.y;
+                    float2 _2213 = S0(param_40, uS0, uS0Smplr).xy - (float2(S1(param_41, uS1, uS1Smplr).x - S1(param_42, uS1, uS1Smplr).x, S1(param_43, uS1, uS1Smplr).x - S1(param_44, uS1, uS1Smplr).x) / float2(2.0 * h));
+                    o.x = _2213.x;
+                    o.y = _2213.y;
                 }
                 else
                 {
@@ -610,18 +833,18 @@ fragment sim_fs_out sim_fs(sim_fs_in in [[stage_in]], constant Frame& F [[buffer
                             float2 param_50 = float2(p.x * 6.0, F.clock.x * 2.599999904632568359375);
                             float2 param_51 = float2((p.x * 17.0) + 9.0, F.clock.x * 4.0);
                             float param_52 = abs(p.x) * 0.449999988079071044921875;
-                            float _1828 = specAt(param_52, F);
-                            float fuel = smoothstep(0.36000001430511474609375, 0.75, (((_noise(param_50) * 0.64999997615814208984375) + (_noise(param_51) * 0.3499999940395355224609375)) + (0.300000011920928955078125 * _1828)) + (0.2199999988079071044921875 * F.hit.x));
+                            float _2326 = specAt(param_52, F);
+                            float fuel = smoothstep(0.36000001430511474609375, 0.75, (((_noise(param_50) * 0.64999997615814208984375) + (_noise(param_51) * 0.3499999940395355224609375)) + (0.300000011920928955078125 * _2326)) + (0.2199999988079071044921875 * F.hit.x));
                             T = fast::max(T, (base * fuel) * (1.0499999523162841796875 + (0.449999988079071044921875 * F.hit.x)));
                             o = float4(T, S, 0.0, 1.0);
                         }
                         else
                         {
-                            float4 _1852 = d_1;
-                            float3 _1854 = _1852.xyz * 0.99500000476837158203125;
-                            d_1.x = _1854.x;
-                            d_1.y = _1854.y;
-                            d_1.z = _1854.z;
+                            float4 _2350 = d_1;
+                            float3 _2352 = _2350.xyz * 0.99500000476837158203125;
+                            d_1.x = _2352.x;
+                            d_1.y = _2352.y;
+                            d_1.z = _2352.z;
                             float2 param_54;
                             float2 param_55;
                             for (int i_1 = 0; i_1 < 4; i_1++)
@@ -637,27 +860,27 @@ fragment sim_fs_out sim_fs(sim_fs_in in [[stage_in]], constant Frame& F [[buffer
                                 float2 param_59 = p - c_2;
                                 float param_60 = 0.07500000298023223876953125;
                                 int param_61 = (i_1 * 9) + 2;
-                                float _1911 = spec(param_61, F);
-                                float4 _1915 = d_1;
-                                float3 _1917 = _1915.xyz + (((k * 0.01666666753590106964111328125) * blob(param_59, param_60)) * (6.0 + (9.0 * _1911)));
-                                d_1.x = _1917.x;
-                                d_1.y = _1917.y;
-                                d_1.z = _1917.z;
+                                float _2409 = spec(param_61, F);
+                                float4 _2413 = d_1;
+                                float3 _2415 = _2413.xyz + (((k * 0.01666666753590106964111328125) * blob(param_59, param_60)) * (6.0 + (9.0 * _2409)));
+                                d_1.x = _2415.x;
+                                d_1.y = _2415.y;
+                                d_1.z = _2415.z;
                             }
                             int param_62 = 16;
                             int param_63 = look(param_62, F);
                             float param_64 = 0.62000000476837158203125;
                             float2 param_65 = p;
                             float param_66 = 0.1599999964237213134765625;
-                            float4 _1944 = d_1;
-                            float3 _1946 = _1944.xyz + (((((palL(param_63, param_64) * 0.01666666753590106964111328125) * blob(param_65, param_66)) * 3.5) * F.hit.x) * F.hit.x);
-                            d_1.x = _1946.x;
-                            d_1.y = _1946.y;
-                            d_1.z = _1946.z;
-                            float3 _1956 = fast::min(d_1.xyz, float3(6.0));
-                            o.x = _1956.x;
-                            o.y = _1956.y;
-                            o.z = _1956.z;
+                            float4 _2442 = d_1;
+                            float3 _2444 = _2442.xyz + (((((palL(param_63, param_64) * 0.01666666753590106964111328125) * blob(param_65, param_66)) * 3.5) * F.hit.x) * F.hit.x);
+                            d_1.x = _2444.x;
+                            d_1.y = _2444.y;
+                            d_1.z = _2444.z;
+                            float3 _2454 = fast::min(d_1.xyz, float3(6.0));
+                            o.x = _2454.x;
+                            o.y = _2454.y;
+                            o.z = _2454.z;
                         }
                     }
                     else
@@ -692,9 +915,9 @@ fragment sim_fs_out sim_fs(sim_fs_in in [[stage_in]], constant Frame& F [[buffer
                             n -= ((((dt * dt) * 300.0) * blob(param_81, param_82)) * F.hit.x);
                             float2 s = smoothstep(float2(0.0), float2(0.0500000007450580596923828125), in.uv) * smoothstep(float2(0.0), float2(0.0500000007450580596923828125), float2(1.0) - in.uv);
                             float k2 = mix(0.98500001430511474609375, 1.0, s.x * s.y);
-                            float2 _2207 = float2(fast::clamp(n, -2.0, 2.0), c_3.x) * k2;
-                            o.x = _2207.x;
-                            o.y = _2207.y;
+                            float2 _2703 = float2(fast::clamp(n, -2.0, 2.0), c_3.x) * k2;
+                            o.x = _2703.x;
+                            o.y = _2703.y;
                         }
                         else
                         {
@@ -715,16 +938,16 @@ fragment sim_fs_out sim_fs(sim_fs_in in [[stage_in]], constant Frame& F [[buffer
                                 float4 n6 = uS0.read(uint2(clamp(i_ + int2(-1, 1), int2(0), int2(uS0.get_width(), uS0.get_height()) - int2(1))), 0);
                                 float4 n7 = uS0.read(uint2(clamp(i_ + int2(1, -1), int2(0), int2(uS0.get_width(), uS0.get_height()) - int2(1))), 0);
                                 float4 n8 = uS0.read(uint2(clamp(i_ + int2(-1), int2(0), int2(uS0.get_width(), uS0.get_height()) - int2(1))), 0);
-                                float2 _2344;
+                                float2 _2840;
                                 if (n1.w < 0.5)
                                 {
-                                    _2344 = float2(0.0);
+                                    _2840 = float2(0.0);
                                 }
                                 else
                                 {
-                                    _2344 = (((((n1.xy + n2.xy) + n3.xy) + n4.xy) * 0.20000000298023223876953125) + ((((n5.xy + n6.xy) + n7.xy) + n8.xy) * 0.0500000007450580596923828125)) - s_1.xy;
+                                    _2840 = (((((n1.xy + n2.xy) + n3.xy) + n4.xy) * 0.20000000298023223876953125) + ((((n5.xy + n6.xy) + n7.xy) + n8.xy) * 0.0500000007450580596923828125)) - s_1.xy;
                                 }
-                                float2 l_1 = _2344;
+                                float2 l_1 = _2840;
                                 float2 param_83 = p;
                                 float param_84 = 0.0199999995529651641845703125;
                                 float ink = scrollInk(param_83, param_84, F, uText, uTextSmplr);
@@ -733,12 +956,12 @@ fragment sim_fs_out sim_fs(sim_fs_in in [[stage_in]], constant Frame& F [[buffer
                                 float f = mix(0.02999999932944774627685546875 + (0.026000000536441802978515625 * z), 0.05449999868869781494140625, ink);
                                 float k_2 = mix(0.0610000006854534149169921875 + (0.00449999980628490447998046875 * smoothstep(0.4000000059604644775390625, 0.85000002384185791015625, z)), 0.061999998986721038818359375, ink);
                                 float r = (s_1.x * s_1.y) * s_1.y;
-                                float _2429 = s_1.x;
-                                float _2442 = s_1.y;
-                                float4 _2446 = s_1;
-                                float2 _2448 = _2446.xy + float2((l_1.x - r) + (f * (1.0 - _2429)), ((0.5 * l_1.y) + r) - ((f + k_2) * _2442));
-                                s_1.x = _2448.x;
-                                s_1.y = _2448.y;
+                                float _2925 = s_1.x;
+                                float _2938 = s_1.y;
+                                float4 _2942 = s_1;
+                                float2 _2944 = _2942.xy + float2((l_1.x - r) + (f * (1.0 - _2925)), ((0.5 * l_1.y) + r) - ((f + k_2) * _2938));
+                                s_1.x = _2944.x;
+                                s_1.y = _2944.y;
                                 float2 param_86 = float2(i_2) + float2(floor(F.clock.x * 7.0) * 13.0);
                                 float seed = ink * step(0.98500001430511474609375, h21(param_86));
                                 s_1.y = mix(s_1.y, 0.60000002384185791015625, seed);
@@ -775,10 +998,10 @@ fragment sim_fs_out sim_fs(sim_fs_in in [[stage_in]], constant Frame& F [[buffer
                                     }
                                     float2 w_1 = fast::min(in.uv, float2(1.0) - in.uv) * float2(S_2 + int2(1));
                                     float ab = 1.0 - (0.02999999932944774627685546875 * (1.0 - smoothstep(0.0, 44.0, fast::min(w_1.x, w_1.y))));
-                                    float4 _2769 = s_2;
-                                    float2 _2775 = fast::clamp(_2769.xy * ab, float2(-6.0), float2(6.0));
-                                    s_2.x = _2775.x;
-                                    s_2.y = _2775.y;
+                                    float4 _3263 = s_2;
+                                    float2 _3269 = fast::clamp(_3263.xy * ab, float2(-6.0), float2(6.0));
+                                    s_2.x = _3269.x;
+                                    s_2.y = _3269.y;
                                     o = s_2;
                                 }
                                 else
@@ -787,17 +1010,17 @@ fragment sim_fs_out sim_fs(sim_fs_in in [[stage_in]], constant Frame& F [[buffer
                                     {
                                         float4 s_3 = uS0.read(uint2(int2(gl_FragCoord.xy)), 0);
                                         float cyc = fract(F.clock.x / 13.0);
-                                        bool _2802 = dot(s_3, s_3) == 0.0;
-                                        bool _2809;
-                                        if (!_2802)
+                                        bool _3296 = dot(s_3, s_3) == 0.0;
+                                        bool _3303;
+                                        if (!_3296)
                                         {
-                                            _2809 = (cyc * 13.0) < 0.100000001490116119384765625;
+                                            _3303 = (cyc * 13.0) < 0.100000001490116119384765625;
                                         }
                                         else
                                         {
-                                            _2809 = _2802;
+                                            _3303 = _3296;
                                         }
-                                        if (_2809)
+                                        if (_3303)
                                         {
                                             s_3 = float4((in.uv - float2(0.5)) * float2(7.853981494903564453125, 6.283185482025146484375), 0.0, 0.0);
                                         }
@@ -813,10 +1036,10 @@ fragment sim_fs_out sim_fs(sim_fs_in in [[stage_in]], constant Frame& F [[buffer
                                             float4 d_2 = swing(param_92);
                                             s_3 += (((((a_2 + (b_3 * 2.0)) + (c_4 * 2.0)) + d_2) * 0.01666666753590106964111328125) / float4(12.0));
                                         }
-                                        float4 _2874 = s_3;
-                                        float2 _2881 = mod(_2874.xy + float2(3.1415927410125732421875), float2(6.283185482025146484375)) - float2(3.1415927410125732421875);
-                                        s_3.x = _2881.x;
-                                        s_3.y = _2881.y;
+                                        float4 _3367 = s_3;
+                                        float2 _3374 = mod(_3367.xy + float2(3.1415927410125732421875), float2(6.283185482025146484375)) - float2(3.1415927410125732421875);
+                                        s_3.x = _3374.x;
+                                        s_3.y = _3374.y;
                                         o = s_3;
                                     }
                                     else
@@ -860,16 +1083,16 @@ fragment sim_fs_out sim_fs(sim_fs_in in [[stage_in]], constant Frame& F [[buffer
                                             {
                                                 float2 l_2 = ((((((E.xy + W.xy) + N.xy) + S1_.xy) * 0.666666686534881591796875) + ((((uS0.read(uint2(clamp(i_ + int2(1), int2(0), int2(uS0.get_width(), uS0.get_height()) - int2(1))), 0).xy + uS0.read(uint2(clamp(i_ + int2(-1, 1), int2(0), int2(uS0.get_width(), uS0.get_height()) - int2(1))), 0).xy) + uS0.read(uint2(clamp(i_ + int2(1, -1), int2(0), int2(uS0.get_width(), uS0.get_height()) - int2(1))), 0).xy) + uS0.read(uint2(clamp(i_ + int2(-1), int2(0), int2(uS0.get_width(), uS0.get_height()) - int2(1))), 0).xy) / float2(6.0))) - (s_4.xy * 3.3333332538604736328125)) / float2(0.000899999984540045261383056640625);
                                                 float2 g_1 = float2(E.x - W.x, N.x - S1_.x) / float2(0.0599999986588954925537109375);
-                                                float _3091;
+                                                float _3584;
                                                 if (melt)
                                                 {
-                                                    _3091 = -0.4900000095367431640625;
+                                                    _3584 = -0.4900000095367431640625;
                                                 }
                                                 else
                                                 {
-                                                    _3091 = 0.2864789068698883056640625 * atan(10.0 * (1.0 - s_4.y));
+                                                    _3584 = 0.2864789068698883056640625 * atan(10.0 * (1.0 - s_4.y));
                                                 }
-                                                float mm = _3091;
+                                                float mm = _3584;
                                                 float2 param_105 = float2(i_) + float2(fract(F.clock.x * 7.30000019073486328125) * 311.0);
                                                 float r_1 = h21(param_105) - 0.5;
                                                 float f_1 = s_4.x;
@@ -884,16 +1107,16 @@ fragment sim_fs_out sim_fs(sim_fs_in in [[stage_in]], constant Frame& F [[buffer
                                                 {
                                                     T_2 = mix(T_2, (cyc_1 > 0.98500001430511474609375) ? 0.0 : 1.2000000476837158203125, 0.0199999995529651641845703125);
                                                 }
-                                                float _3215;
+                                                float _3706;
                                                 if ((s_4.x < 0.5) && (f_1 >= 0.5))
                                                 {
-                                                    _3215 = cyc_1 * 14.0;
+                                                    _3706 = cyc_1 * 14.0;
                                                 }
                                                 else
                                                 {
-                                                    _3215 = s_4.z;
+                                                    _3706 = s_4.z;
                                                 }
-                                                s_4.z = _3215;
+                                                s_4.z = _3706;
                                                 o = float4(f_1, fast::clamp(T_2, -0.5, 2.0), s_4.z, 1.0);
                                             }
                                         }
@@ -919,7 +1142,7 @@ fragment sim_fs_out sim_fs(sim_fs_in in [[stage_in]], constant Frame& F [[buffer
                                                 }
                                                 else
                                                 {
-                                                    float2 param_108 = float2(floor(F.clock.y / 4.0), 9.0);
+                                                    float2 param_108 = float2(floor(F.txt.y / 4.0), 9.0);
                                                     float2 k_3 = p - (((h22(param_108) - float2(0.5)) * A2) * 0.800000011920928955078125);
                                                     float2 param_109 = k_3;
                                                     float param_110 = 0.070000000298023223876953125;
@@ -933,10 +1156,10 @@ fragment sim_fs_out sim_fs(sim_fs_in in [[stage_in]], constant Frame& F [[buffer
                                                     {
                                                         s_5.y -= (0.4199999868869781494140625 * (Hs_1.x + (0.0350000001490116119384765625 * Hs_1.y)));
                                                     }
-                                                    float4 _3405 = s_5;
-                                                    float2 _3409 = fast::clamp(_3405.xy, float2(-3.0), float2(3.0));
-                                                    s_5.x = _3409.x;
-                                                    s_5.y = _3409.y;
+                                                    float4 _3896 = s_5;
+                                                    float2 _3900 = fast::clamp(_3896.xy, float2(-3.0), float2(3.0));
+                                                    s_5.x = _3900.x;
+                                                    s_5.y = _3900.y;
                                                     o = s_5;
                                                 }
                                             }
@@ -950,17 +1173,17 @@ fragment sim_fs_out sim_fs(sim_fs_in in [[stage_in]], constant Frame& F [[buffer
                                                     float el = staticInk(param_111, param_112, F, uText, uTextSmplr);
                                                     float cyc_2 = fract(F.clock.x / 9.0);
                                                     float edge = fast::min(fast::min(in.uv.x, 1.0 - in.uv.x) * A2.x, fast::min(in.uv.y, 1.0 - in.uv.y) * A2.y);
-                                                    bool _3465 = s_6.w < 0.5;
-                                                    bool _3472;
-                                                    if (!_3465)
+                                                    bool _3956 = s_6.w < 0.5;
+                                                    bool _3963;
+                                                    if (!_3956)
                                                     {
-                                                        _3472 = (cyc_2 * 9.0) < 0.119999997317790985107421875;
+                                                        _3963 = (cyc_2 * 9.0) < 0.119999997317790985107421875;
                                                     }
                                                     else
                                                     {
-                                                        _3472 = _3465;
+                                                        _3963 = _3956;
                                                     }
-                                                    if (_3472)
+                                                    if (_3963)
                                                     {
                                                         s_6 = float4((1.0 - el) * (1.0 - (0.89999997615814208984375 * fast::min(edge, 1.0))), 0.0, 0.0, 1.0);
                                                     }
@@ -972,40 +1195,40 @@ fragment sim_fs_out sim_fs(sim_fs_in in [[stage_in]], constant Frame& F [[buffer
                                                     float4 n6_1 = uS0.read(uint2(clamp(i_ + int2(-1, 1), int2(0), int2(uS0.get_width(), uS0.get_height()) - int2(1))), 0);
                                                     float4 n7_1 = uS0.read(uint2(clamp(i_ + int2(1, -1), int2(0), int2(uS0.get_width(), uS0.get_height()) - int2(1))), 0);
                                                     float4 n8_1 = uS0.read(uint2(clamp(i_ + int2(-1), int2(0), int2(uS0.get_width(), uS0.get_height()) - int2(1))), 0);
-                                                    float _3583;
+                                                    float _4074;
                                                     if (n1_2.w < 0.5)
                                                     {
-                                                        _3583 = s_6.x;
+                                                        _4074 = s_6.x;
                                                     }
                                                     else
                                                     {
-                                                        _3583 = (0.20000000298023223876953125 * (((n1_2.x + n2_2.x) + n3_2.x) + n4_2.x)) + (0.0500000007450580596923828125 * (((n5_1.x + n6_1.x) + n7_1.x) + n8_1.x));
+                                                        _4074 = (0.20000000298023223876953125 * (((n1_2.x + n2_2.x) + n3_2.x) + n4_2.x)) + (0.0500000007450580596923828125 * (((n5_1.x + n6_1.x) + n7_1.x) + n8_1.x));
                                                     }
-                                                    float f_2 = _3583;
+                                                    float f_2 = _4074;
                                                     float near = ((((((n1_2.y + n2_2.y) + n3_2.y) + n4_2.y) + n5_1.y) + n6_1.y) + n7_1.y) + n8_1.y;
-                                                    float _3642;
+                                                    float _4133;
                                                     if (near > 0.5)
                                                     {
-                                                        _3642 = 0.0;
+                                                        _4133 = 0.0;
                                                     }
                                                     else
                                                     {
                                                         float2 param_113 = p;
                                                         float param_114 = 0.02999999932944774627685546875;
-                                                        _3642 = staticInk(param_113, param_114, F, uText, uTextSmplr);
+                                                        _4133 = staticInk(param_113, param_114, F, uText, uTextSmplr);
                                                     }
-                                                    float el2 = _3642;
-                                                    bool _3652 = el > 0.5;
-                                                    bool _3659;
-                                                    if (!_3652)
+                                                    float el2 = _4133;
+                                                    bool _4143 = el > 0.5;
+                                                    bool _4150;
+                                                    if (!_4143)
                                                     {
-                                                        _3659 = s_6.y > 0.5;
+                                                        _4150 = s_6.y > 0.5;
                                                     }
                                                     else
                                                     {
-                                                        _3659 = _3652;
+                                                        _4150 = _4143;
                                                     }
-                                                    if (_3659)
+                                                    if (_4150)
                                                     {
                                                         f_2 = 0.0;
                                                     }
@@ -1016,48 +1239,48 @@ fragment sim_fs_out sim_fs(sim_fs_in in [[stage_in]], constant Frame& F [[buffer
                                                             f_2 = 1.0;
                                                         }
                                                     }
-                                                    bool _3673 = mod(s_6.w, 6.0) < 0.5;
-                                                    bool _3679;
-                                                    if (_3673)
+                                                    bool _4164 = mod(s_6.w, 6.0) < 0.5;
+                                                    bool _4170;
+                                                    if (_4164)
                                                     {
-                                                        _3679 = s_6.y < 0.5;
+                                                        _4170 = s_6.y < 0.5;
                                                     }
                                                     else
                                                     {
-                                                        _3679 = _3673;
+                                                        _4170 = _4164;
                                                     }
-                                                    bool _3682 = _3679 && (el < 0.5);
-                                                    bool _3696;
-                                                    if (_3682)
+                                                    bool _4173 = _4170 && (el < 0.5);
+                                                    bool _4187;
+                                                    if (_4173)
                                                     {
-                                                        bool _3686 = el2 > 0.119999997317790985107421875;
-                                                        bool _3695;
-                                                        if (!_3686)
+                                                        bool _4177 = el2 > 0.119999997317790985107421875;
+                                                        bool _4186;
+                                                        if (!_4177)
                                                         {
-                                                            _3695 = (near > 0.5) && (near < 1.5);
+                                                            _4186 = (near > 0.5) && (near < 1.5);
                                                         }
                                                         else
                                                         {
-                                                            _3695 = _3686;
+                                                            _4186 = _4177;
                                                         }
-                                                        _3696 = _3695;
+                                                        _4187 = _4186;
                                                     }
                                                     else
                                                     {
-                                                        _3696 = _3682;
+                                                        _4187 = _4173;
                                                     }
-                                                    if (_3696)
+                                                    if (_4187)
                                                     {
-                                                        float _3703;
+                                                        float _4194;
                                                         if ((cyc_2 * 9.0) < 0.5)
                                                         {
-                                                            _3703 = 0.0;
+                                                            _4194 = 0.0;
                                                         }
                                                         else
                                                         {
-                                                            _3703 = (fast::min(((40.0 * f_2) * f_2) * f_2, 0.12999999523162841796875) * ((0.449999988079071044921875 + (0.89999997615814208984375 * F.hit.x)) + (0.4000000059604644775390625 * F.tone.z))) * ((near < 0.5) ? 0.01200000010430812835693359375 : 1.0);
+                                                            _4194 = (fast::min(((40.0 * f_2) * f_2) * f_2, 0.12999999523162841796875) * ((0.449999988079071044921875 + (0.89999997615814208984375 * F.hit.x)) + (0.4000000059604644775390625 * F.tone.z))) * ((near < 0.5) ? 0.01200000010430812835693359375 : 1.0);
                                                         }
-                                                        float w_2 = _3703;
+                                                        float w_2 = _4194;
                                                         float2 param_115 = float2(i_) + float2(s_6.w * 1.37000000476837158203125, floor(F.clock.x * 60.0) * 0.731000006198883056640625);
                                                         if (h21(param_115) < w_2)
                                                         {
@@ -1075,57 +1298,342 @@ fragment sim_fs_out sim_fs(sim_fs_in in [[stage_in]], constant Frame& F [[buffer
                                                 }
                                                 else
                                                 {
-                                                    int2 id = int2(gl_FragCoord.xy);
-                                                    float4 x_1 = uS0.read(uint2(id), 0);
-                                                    float4 v_2 = uS1.read(uint2(id), 0);
-                                                    float2 q = float2(id);
-                                                    float2 param_116 = q + float2(0.5);
-                                                    float2 param_117 = (q * 1.7000000476837158203125) + float2(91.0);
-                                                    float4 r_2 = float4(h22(param_116), h22(param_117));
-                                                    if (pass == 6)
+                                                    if ((pass == 32) || (pass == 33))
                                                     {
-                                                        if (x_1.w < 0.5)
+                                                        float4 s_7 = uS0.read(uint2(i_), 0);
+                                                        float ep = qEpoch(F);
+                                                        bool _4309 = pass == 32;
+                                                        bool _4318;
+                                                        if (_4309)
                                                         {
-                                                            o = float4(0.0, 0.0, 0.0, 1.0);
+                                                            _4318 = abs(s_7.w - ep) > 0.5;
                                                         }
                                                         else
                                                         {
-                                                            float k_4 = F.clock.x / 7.0;
-                                                            int s_7 = int(floor(k_4)) % 5;
-                                                            float hold = smoothstep(0.0, 0.25, fract(k_4));
-                                                            int param_118 = s_7;
-                                                            float4 param_119 = r_2;
-                                                            float3 t = shape(param_118, param_119);
-                                                            float param_120 = F.flow.w * 0.3499999940395355224609375;
-                                                            float3 _3872 = t;
-                                                            float2 _3874 = rot(param_120) * _3872.xz;
-                                                            t.x = _3874.x;
-                                                            t.z = _3874.y;
-                                                            float3 f_3 = (t - x_1.xyz) * (2.0 + ((9.0 * hold) * (0.60000002384185791015625 + (0.800000011920928955078125 * r_2.w))));
-                                                            float3 w_3 = (x_1.xyz * 2.099999904632568359375) + float3(F.clock.x * 0.3499999940395355224609375);
-                                                            f_3 += (float3(sin(w_3.z) + cos(w_3.y), sin(w_3.x) + cos(w_3.z), sin(w_3.y) + cos(w_3.x)) * (1.89999997615814208984375 - (1.2000000476837158203125 * hold)));
-                                                            float R = length(x_1.xyz) + 0.0500000007450580596923828125;
-                                                            f_3 += (((x_1.xyz / float3(R)) * F.hit.x) * (6.0 + ((26.0 * r_2.z) * r_2.z)));
-                                                            float4 _3956 = v_2;
-                                                            float3 _3962 = (_3956.xyz + (f_3 * 0.01666666753590106964111328125)) * 0.965605437755584716796875;
-                                                            v_2.x = _3962.x;
-                                                            v_2.y = _3962.y;
-                                                            v_2.z = _3962.z;
-                                                            o = float4(fast::clamp(v_2.xyz, float3(-9.0), float3(9.0)), 1.0);
+                                                            _4318 = _4309;
+                                                        }
+                                                        bool fresh = _4318;
+                                                        float3 X = float3(0.0);
+                                                        if (fresh)
+                                                        {
+                                                            float param_116 = ep;
+                                                            X = qMeasure(uS1, uS1Smplr, param_116);
+                                                        }
+                                                        if (i_.y >= 800)
+                                                        {
+                                                            if (fresh)
+                                                            {
+                                                                float4 _4340;
+                                                                if (i_.x == 1)
+                                                                {
+                                                                    _4340 = float4(F.clock.x, 0.0, 0.0, ep);
+                                                                }
+                                                                else
+                                                                {
+                                                                    _4340 = float4(X, ep);
+                                                                }
+                                                                s_7 = _4340;
+                                                            }
+                                                            o = s_7;
+                                                        }
+                                                        else
+                                                        {
+                                                            int3 g_2 = int3(i_.x % 160, i_.y % 80, (i_.x / 160) + (8 * (i_.y / 80)));
+                                                            float3 c_6 = float3(g_2) + float3(0.5);
+                                                            if (fresh)
+                                                            {
+                                                                float3 d_4 = c_6 - X;
+                                                                float3 param_117 = X;
+                                                                float param_118 = ep;
+                                                                float3 k_4 = qKick(param_117, param_118, F);
+                                                                float A = exp((-dot(d_4, d_4)) / 35.279998779296875);
+                                                                float ph = dot(k_4, d_4);
+                                                                float3 param_119 = c_6;
+                                                                o = float4(A * cos(ph), A * sin(ph), qInk(param_119, F, uText, uTextSmplr) * (qWell(F) ? (-0.4199999868869781494140625) : 0.550000011920928955078125), ep);
+                                                            }
+                                                            else
+                                                            {
+                                                                int3 param_120 = g_2 + int3(1, 0, 0);
+                                                                int3 param_121 = g_2 + int3(-1, 0, 0);
+                                                                int3 param_122 = g_2 + int3(0, 1, 0);
+                                                                int3 param_123 = g_2 + int3(0, -1, 0);
+                                                                int3 param_124 = g_2 + int3(0, 0, 1);
+                                                                int3 param_125 = g_2 + int3(0, 0, -1);
+                                                                float2 l_3 = ((((qpsi(param_120, uS0, uS0Smplr) + qpsi(param_121, uS0, uS0Smplr)) + qpsi(param_122, uS0, uS0Smplr)) + qpsi(param_123, uS0, uS0Smplr)) + qpsi(param_124, uS0, uS0Smplr)) + qpsi(param_125, uS0, uS0Smplr);
+                                                                float2 Hs_2 = (s_7.xy * (3.0 + s_7.z)) - (l_3 * 0.5);
+                                                                if (pass == 32)
+                                                                {
+                                                                    s_7.x += (0.2800000011920928955078125 * Hs_2.y);
+                                                                }
+                                                                else
+                                                                {
+                                                                    s_7.y -= (0.2800000011920928955078125 * Hs_2.x);
+                                                                }
+                                                                o = s_7;
+                                                            }
                                                         }
                                                     }
                                                     else
                                                     {
-                                                        if (x_1.w < 0.5)
+                                                        if (pass == 34)
                                                         {
-                                                            int param_121 = 0;
-                                                            float4 param_122 = r_2;
-                                                            float3 d_4 = shape(param_121, param_122);
-                                                            o = float4(d_4 * (1.5 + (1.5 * r_2.w)), 1.0);
+                                                            float4 s_8 = uS0.read(uint2(i_), 0);
+                                                            if (i_.y >= 800)
+                                                            {
+                                                                float3 _4505;
+                                                                if (i_.x == 1)
+                                                                {
+                                                                    _4505 = float3(fast::max(F.clock.x - s_8.x, 0.0));
+                                                                }
+                                                                else
+                                                                {
+                                                                    _4505 = s_8.xyz / float3(160.0);
+                                                                }
+                                                                o = float4(_4505, 1.0);
+                                                            }
+                                                            else
+                                                            {
+                                                                int y = i_.y % 80;
+                                                                float P = dot(s_8.xy, s_8.xy);
+                                                                float param_126 = fast::max(F.clock.x - uS0.read(uint2(int2(1, 800)), 0).x, 0.0);
+                                                                float G = qGain(param_126);
+                                                                float S_3 = 0.0;
+                                                                for (int k_5 = 1; k_5 < 5; k_5++)
+                                                                {
+                                                                    if ((y + k_5) < 80)
+                                                                    {
+                                                                        float2 q = uS0.read(uint2((i_ + int2(0, k_5))), 0).xy;
+                                                                        S_3 += dot(q, q);
+                                                                    }
+                                                                }
+                                                                float _4584;
+                                                                if ((y + 4) < 80)
+                                                                {
+                                                                    _4584 = uS1.read(uint2((i_ + int2(0, 4))), 0).z;
+                                                                }
+                                                                else
+                                                                {
+                                                                    _4584 = 1.0;
+                                                                }
+                                                                float up = _4584;
+                                                                float4 v_2 = uS1.read(uint2(i_), 0);
+                                                                o = float4(s_8.xy * sqrt(G), up * exp((-0.04500000178813934326171875) * fast::min(S_3 * G, 20.0)), fast::max(P * G, v_2.w * 0.930000007152557373046875));
+                                                            }
                                                         }
                                                         else
                                                         {
-                                                            o = float4(fast::clamp(x_1.xyz + (v_2.xyz * 0.01666666753590106964111328125), float3(-6.0), float3(6.0)), 1.0);
+                                                            if (pass == 35)
+                                                            {
+                                                                int2 id = i_;
+                                                                float4 x_1 = uS0.read(uint2(id), 0);
+                                                                float4 v_3 = uS1.read(uint2(id), 0);
+                                                                float ep_1 = qEpoch(F);
+                                                                if (abs(floor(x_1.w) - ep_1) > 0.5)
+                                                                {
+                                                                    float param_127 = ep_1;
+                                                                    float3 param_128 = qMeasure(uS0, uS0Smplr, param_127);
+                                                                    int2 param_129 = id;
+                                                                    float param_130 = ep_1;
+                                                                    float3 n_2 = qBody(param_128, param_129, param_130);
+                                                                    float3 _4669;
+                                                                    if (x_1.w < 0.5)
+                                                                    {
+                                                                        _4669 = float3(0.0);
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        _4669 = x_1.xyz - n_2;
+                                                                    }
+                                                                    v_3 = float4(_4669, F.clock.x);
+                                                                }
+                                                                o = v_3;
+                                                            }
+                                                            else
+                                                            {
+                                                                if (pass == 36)
+                                                                {
+                                                                    int2 id_1 = i_;
+                                                                    float4 x_2 = uS0.read(uint2(id_1), 0);
+                                                                    float ep_2 = qEpoch(F);
+                                                                    float ph_1 = 0.5;
+                                                                    if (abs(floor(x_2.w) - ep_2) > 0.5)
+                                                                    {
+                                                                        float param_131 = ep_2;
+                                                                        float3 param_132 = qMeasure(uS0, uS0Smplr, param_131);
+                                                                        int2 param_133 = id_1;
+                                                                        float param_134 = ep_2;
+                                                                        float3 _4718 = qBody(param_132, param_133, param_134);
+                                                                        x_2.x = _4718.x;
+                                                                        x_2.y = _4718.y;
+                                                                        x_2.z = _4718.z;
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        float3 e_1;
+                                                                        for (int n_3 = 0; n_3 < 2; n_3++)
+                                                                        {
+                                                                            float3 y_1 = fast::clamp(x_2.xyz - float3(0.5), float3(-0.499000012874603271484375), float3(159.498992919921875, 79.49900054931640625, 79.49900054931640625));
+                                                                            int3 b_5 = int3(floor(y_1));
+                                                                            float3 f_3 = y_1 - float3(b_5);
+                                                                            float P_1 = 0.0;
+                                                                            float2 q_1 = float2(0.0);
+                                                                            for (int k_6 = 0; k_6 < 8; k_6++)
+                                                                            {
+                                                                                int3 h_1 = int3(k_6 & 1, (k_6 >> 1) & 1, k_6 >> 2);
+                                                                                float3 w_3 = mix(float3(1.0) - f_3, f_3, float3(h_1));
+                                                                                int3 param_135 = b_5 + h_1;
+                                                                                float2 z_1 = qbody(param_135, uS1, uS1Smplr);
+                                                                                float m = (w_3.x * w_3.y) * w_3.z;
+                                                                                P_1 += (m * dot(z_1, z_1));
+                                                                                q_1 += (z_1 * m);
+                                                                            }
+                                                                            for (int d_5 = 0; d_5 < 3; d_5++)
+                                                                            {
+                                                                                int3 u = int3(int(d_5 == 0), int(d_5 == 1), int(d_5 == 2));
+                                                                                float3 g_3 = y_1 - (float3(u) * 0.5);
+                                                                                int3 c_7 = int3(floor(g_3));
+                                                                                float3 r_2 = g_3 - float3(c_7);
+                                                                                float J = 0.0;
+                                                                                for (int k_7 = 0; k_7 < 8; k_7++)
+                                                                                {
+                                                                                    int3 h_2 = int3(k_7 & 1, (k_7 >> 1) & 1, k_7 >> 2);
+                                                                                    float3 w_4 = mix(float3(1.0) - r_2, r_2, float3(h_2));
+                                                                                    int3 param_136 = c_7 + h_2;
+                                                                                    float2 z0 = qbody(param_136, uS1, uS1Smplr);
+                                                                                    int3 param_137 = (c_7 + h_2) + u;
+                                                                                    float2 z1 = qbody(param_137, uS1, uS1Smplr);
+                                                                                    J += (((w_4.x * w_4.y) * w_4.z) * ((z0.x * z1.y) - (z0.y * z1.x)));
+                                                                                }
+                                                                                e_1[d_5] = J / fast::max(P_1, 9.9999999600419720025001879548654e-13);
+                                                                            }
+                                                                            float4 _4918 = x_2;
+                                                                            float3 _4930 = fast::clamp(_4918.xyz + (fast::clamp(e_1, float3(-3.0), float3(3.0)) * 0.4199999868869781494140625), float3(0.0199999995529651641845703125), float3(159.9799957275390625, 79.98000335693359375, 79.98000335693359375));
+                                                                            x_2.x = _4930.x;
+                                                                            x_2.y = _4930.y;
+                                                                            x_2.z = _4930.z;
+                                                                            ph_1 = (precise::atan2(q_1.y, q_1.x) / 6.283185482025146484375) + 0.5;
+                                                                        }
+                                                                    }
+                                                                    o = float4(x_2.xyz, (ep_2 + 0.0500000007450580596923828125) + (0.89999997615814208984375 * ph_1));
+                                                                }
+                                                                else
+                                                                {
+                                                                    if (pass == 37)
+                                                                    {
+                                                                        int param_138 = int(floor(F.txt.y / 8.0)) + (i_.y / 2);
+                                                                        float3 s_9 = oState(param_138);
+                                                                        float u_1 = float(i_.x) / 2047.0;
+                                                                        float v_4;
+                                                                        if ((i_.y % 2) == 0)
+                                                                        {
+                                                                            float3 param_139 = s_9;
+                                                                            float r_3 = u_1 * oRmax(param_139);
+                                                                            float q_2 = (2.0 * r_3) / s_9.x;
+                                                                            float N_1 = (s_9.x - s_9.y) - 1.0;
+                                                                            float al = (2.0 * s_9.y) + 1.0;
+                                                                            float L0 = 1.0;
+                                                                            float L1 = (1.0 + al) - q_2;
+                                                                            float lg = 0.0;
+                                                                            if (N_1 < 0.5)
+                                                                            {
+                                                                                L1 = 1.0;
+                                                                            }
+                                                                            for (float k_8 = 1.0; k_8 < (N_1 - 0.5); k_8 += 1.0)
+                                                                            {
+                                                                                float L2 = ((((((2.0 * k_8) + 1.0) + al) - q_2) * L1) - ((k_8 + al) * L0)) / (k_8 + 1.0);
+                                                                                L0 = L1;
+                                                                                L1 = L2;
+                                                                            }
+                                                                            float _5057 = N_1 + 1.0;
+                                                                            for (float k_9 = _5057; k_9 < ((s_9.x + s_9.y) + 0.5); k_9 += 1.0)
+                                                                            {
+                                                                                lg -= log(k_9);
+                                                                            }
+                                                                            lg = 0.5 * ((lg + (3.0 * log(2.0 / s_9.x))) - log(2.0 * s_9.x));
+                                                                            v_4 = (r_3 * L1) * exp(((s_9.y * log(fast::max(q_2, 9.999999717180685365747194737196e-10))) - (0.5 * q_2)) + lg);
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            float x_3 = (u_1 * 2.0) - 1.0;
+                                                                            float m_1 = s_9.z;
+                                                                            float a_4 = 1.0;
+                                                                            for (float k_10 = 1.0; k_10 < (m_1 + 0.5); k_10 += 1.0)
+                                                                            {
+                                                                                a_4 *= (((2.0 * k_10) + 1.0) / (2.0 * k_10));
+                                                                            }
+                                                                            float P0 = sqrt(a_4) * pow(fast::max(1.0 - (x_3 * x_3), 0.0), 0.5 * m_1);
+                                                                            float P1 = (x_3 * sqrt((2.0 * m_1) + 3.0)) * P0;
+                                                                            float _5160 = m_1 + 2.0;
+                                                                            for (float l_4 = _5160; l_4 < (s_9.y + 0.5); l_4 += 1.0)
+                                                                            {
+                                                                                float c_8 = sqrt((((4.0 * l_4) * l_4) - 1.0) / ((l_4 * l_4) - (m_1 * m_1)));
+                                                                                float d_6 = sqrt((((l_4 - 1.0) * (l_4 - 1.0)) - (m_1 * m_1)) / (((4.0 * (l_4 - 1.0)) * (l_4 - 1.0)) - 1.0));
+                                                                                float P2 = c_8 * ((x_3 * P1) - (d_6 * P0));
+                                                                                P0 = P1;
+                                                                                P1 = P2;
+                                                                            }
+                                                                            v_4 = P1;
+                                                                        }
+                                                                        o = float4(v_4, 0.0, 0.0, 1.0);
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        int2 id_2 = int2(gl_FragCoord.xy);
+                                                                        float4 x_4 = uS0.read(uint2(id_2), 0);
+                                                                        float4 v_5 = uS1.read(uint2(id_2), 0);
+                                                                        float2 q_3 = float2(id_2);
+                                                                        float2 param_140 = q_3 + float2(0.5);
+                                                                        float2 param_141 = (q_3 * 1.7000000476837158203125) + float2(91.0);
+                                                                        float4 r_4 = float4(h22(param_140), h22(param_141));
+                                                                        if (pass == 6)
+                                                                        {
+                                                                            if (x_4.w < 0.5)
+                                                                            {
+                                                                                o = float4(0.0, 0.0, 0.0, 1.0);
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                float k_11 = F.clock.x / 7.0;
+                                                                                int s_10 = int(floor(k_11)) % 5;
+                                                                                float hold = smoothstep(0.0, 0.25, fract(k_11));
+                                                                                int param_142 = s_10;
+                                                                                float4 param_143 = r_4;
+                                                                                float3 t = shape(param_142, param_143);
+                                                                                float param_144 = F.flow.w * 0.3499999940395355224609375;
+                                                                                float3 _5292 = t;
+                                                                                float2 _5294 = rot(param_144) * _5292.xz;
+                                                                                t.x = _5294.x;
+                                                                                t.z = _5294.y;
+                                                                                float3 f_4 = (t - x_4.xyz) * (2.0 + ((9.0 * hold) * (0.60000002384185791015625 + (0.800000011920928955078125 * r_4.w))));
+                                                                                float3 w_5 = (x_4.xyz * 2.099999904632568359375) + float3(F.clock.x * 0.3499999940395355224609375);
+                                                                                f_4 += (float3(sin(w_5.z) + cos(w_5.y), sin(w_5.x) + cos(w_5.z), sin(w_5.y) + cos(w_5.x)) * (1.89999997615814208984375 - (1.2000000476837158203125 * hold)));
+                                                                                float R = length(x_4.xyz) + 0.0500000007450580596923828125;
+                                                                                f_4 += (((x_4.xyz / float3(R)) * F.hit.x) * (6.0 + ((26.0 * r_4.z) * r_4.z)));
+                                                                                float4 _5376 = v_5;
+                                                                                float3 _5382 = (_5376.xyz + (f_4 * 0.01666666753590106964111328125)) * 0.965605437755584716796875;
+                                                                                v_5.x = _5382.x;
+                                                                                v_5.y = _5382.y;
+                                                                                v_5.z = _5382.z;
+                                                                                o = float4(fast::clamp(v_5.xyz, float3(-9.0), float3(9.0)), 1.0);
+                                                                            }
+                                                                        }
+                                                                        else
+                                                                        {
+                                                                            if (x_4.w < 0.5)
+                                                                            {
+                                                                                int param_145 = 0;
+                                                                                float4 param_146 = r_4;
+                                                                                float3 d_7 = shape(param_145, param_146);
+                                                                                o = float4(d_7 * (1.5 + (1.5 * r_4.w)), 1.0);
+                                                                            }
+                                                                            else
+                                                                            {
+                                                                                o = float4(fast::clamp(x_4.xyz + (v_5.xyz * 0.01666666753590106964111328125), float3(-6.0), float3(6.0)), 1.0);
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
                                                         }
                                                     }
                                                 }
