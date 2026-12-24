@@ -10,7 +10,7 @@ void usage(){
     "  --logo PATH      UBER card image, or a directory of cards\n  --no-logo        use the shader-drawn wordmark\n"
     "  --chapter N      start at chapter 1..53\n  --scroll TEXT    scroll text (default UBER)\n  --fullscreen     start fullscreen\n  --size WxH       window size\n"
     "  --no-hud         hide the ticker and chapter cards\n  --no-hidpi       render at logical resolution\n  --nosync         no vsync\n"
-    "  --gl             OpenGL instead of Metal (macOS)\n  --capture DIR    render every chapter to DIR/NN_NAME.ppm, print timings, exit\n"
+    "  --gl             OpenGL instead of Metal (macOS)\n  --capture DIR    render every chapter to DIR/NN_NAME.ppm, print timings, exit\n  --frames N       with --capture: frames to run before the picture (default 150)\n"
     "Keys: M music list (UP/DOWN, ENTER mix in, SHIFT+ENTER cut)  [ ] previous/next track  A automix\n"
     "      N/P chapter  SPACE pause  LEFT/RIGHT 10 s  HOME restart track  H hud  F fullscreen  F1 info  ESC quit\n"
     "      Drop a module on the window to mix it in.\n";
@@ -53,7 +53,7 @@ void App::capture(const Options&o){
   std::filesystem::create_directories(o.capture);std::vector<uint8_t>px;double total=0;
   const int first=o.chapter>0?o.chapter-1:0,last=o.chapter>0?first+1:Timeline::kSceneCount;
   for(int i=first;i<last;++i){
-    SyncEngine sync;constexpr double dt=1.0/60.0;constexpr int kFrames=150;   // long enough to fill the spectrum history
+    SyncEngine sync;constexpr double dt=1.0/60.0;const int kFrames=o.frames;   // the default is long enough to fill the spectrum history
     const double t0=(i*2+1)*demo::kOrder+4.7;double ms=0;
     for(int f=0;f<kFrames;++f){
       const double t=t0+f*dt;const auto d=demo::at(t,dt);auto c=sync.update(d.snap,d.imp,dt);std::copy_n(d.feat.spectrum,64,c.spectrum);std::copy_n(d.feat.wave,128,c.wave);c.pan=d.feat.pan;
@@ -160,7 +160,7 @@ int App::run(int argc,char**argv){
       if(a[i]=="-h"||a[i]=="--help"){usage();return 0;}
       else if(a[i]=="--logo")o.logo=value();else if(a[i]=="--no-logo")o.noLogo=true;
       else if(a[i]=="--scroll")o.scroll=value();
-      else if(a[i]=="--capture")o.capture=value();else if(a[i]=="--chapter")o.chapter=std::clamp(std::stoi(value()),1,Timeline::kSceneCount);
+      else if(a[i]=="--capture")o.capture=value();else if(a[i]=="--frames")o.frames=std::clamp(std::stoi(value()),20,20000);else if(a[i]=="--chapter")o.chapter=std::clamp(std::stoi(value()),1,Timeline::kSceneCount);
       else if(a[i]=="--size"){if(std::sscanf(value().c_str(),"%dx%d",&o.width,&o.height)!=2||o.width<64||o.height<64)throw std::invalid_argument("--size wants WxH");}
       else if(a[i]=="--no-hidpi")o.noHidpi=true;else if(a[i]=="--nosync")o.noSync=true;else if(a[i]=="--gl")o.forceGL=true;
       else if(a[i]=="--track")o.track=std::stoi(value());else if(a[i]=="--list")o.list=true;else if(a[i]=="--no-mix")o.noMix=true;
