@@ -1,6 +1,7 @@
 # Architecture
 
 ## Threads
+
 **Audio callback** (never waits for another thread): `Mixer` renders one or two decks, `SpectrumAnalyzer`
 runs, results go out through lock-free `TripleBuffer`s, onsets through atomics that the render
 thread consumes with `exchange`. New decks arrive, and finished ones leave, by atomic pointer.
@@ -65,8 +66,8 @@ contains one effect. `ResolutionGovernor` lowers only the chapter resolution und
 - **Eigenstate tables:** a 2048 x 4 float texture with r R(r) and the normalised Legendre function for the
   current state and the next. The volume is evaluated from these per pixel; there is no 3D grid.
 - **State:** one 32-bit float buffer shared by Gray-Scott, the Schrodinger equation (real and imaginary
-  part leapfrogged, absorbing border), the double pendula, ice growth, the superfluid and the sparks. It is cleared when its owner changes, so two
-  neighbouring chapters must not both use it.
+  part leapfrogged, absorbing border), the double pendula, ice growth, the superfluid and the
+  sparks. It is cleared when its owner changes, so two neighbouring chapters must not both use it.
 - **Prism:** beam tracing. Glass patches are refracted by Snell's law at 18 wavelengths; brightness
   is patch area over landing area.
 - **Mirror ball:** lamp to facet to wall, for every facet and four lamps.
@@ -87,3 +88,4 @@ The OpenGL backend refuses to start if their sizes differ.
 1. Append it to `SceneId` and `Timeline::name` (at most 15 characters, `A-Z 0-9`).
 2. Add the function and a `case` in `scene.frag`; for raymarching add a branch in `map()`.
 3. `tools/gen_msl.sh`, build, `nova --capture out --chapter N`.
+4. Add a row to `docs/SCENE_STORYBOARD.md`, then `tools/screenshots.sh build/nova N` for the README picture.

@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+*.icns binary
+metal/generated/* linguist-generated
+src/stb_image.h linguist-vendored
+*.vert linguist-language=GLSL
+*.frag linguist-language=GLSL

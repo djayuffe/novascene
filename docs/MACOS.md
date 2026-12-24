@@ -27,7 +27,7 @@ Output: `dist/NovaScene-macOS.zip` and SHA-256 sidecar.
 
 ## Bundle layout
 
-`NovaScene.app/Contents/MacOS/NovaScene` is the executable. Shaders live in `Contents/Resources/shaders` (GLSL) and `Contents/Resources/metal` (MSL). If `assets/music.s3m` exists at configure/build time it is embedded as `Contents/Resources/assets/music.s3m`.
+`NovaScene.app/Contents/MacOS/NovaScene` is the executable. Shaders live in `Contents/Resources/shaders` (GLSL) and `Contents/Resources/metal` (MSL). Modules in `assets/music/` at build time are copied to `Contents/Resources/assets/music`; `package_macos.sh` leaves them out unless `NOVA_BUNDLE_MUSIC=1`.
 
 The runtime resolves resources relative to the application bundle, so Finder launching does not depend on the current working directory.
 
