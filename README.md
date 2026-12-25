@@ -14,6 +14,13 @@ with classic scene modules mixed beat by beat, and lit by their real spectrum.
 
 ## Build and run
 
+Clone the project first:
+
+```sh
+git clone https://github.com/djayuffe/novascene.git
+cd novascene
+```
+
 macOS:
 
 ```sh
